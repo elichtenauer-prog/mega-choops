@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MEGA CHOOPS - le jeu d'aventure en blocs pour les 7-10 ans</title>
 <meta name="description" content="Un jeu d'aventure en blocs pour les 7-10 ans. On joue tout de suite dans le navigateur, sans pub ni achats cachés. 15 minutes gratuites, puis 4,99 € une seule fois.">
-<meta name="robots" content="noindex">
 <link rel="icon" href="a/logo.png">
 <style>
 @font-face{font-family:'Lilita One';src:url(a/lilita.woff2) format('woff2');font-display:swap}
@@ -248,7 +247,7 @@ footer a{display:inline-block;padding:10px 0;margin-right:18px}
           <li>Sur ordinateur, tablette et téléphone</li>
           <li>Les prochaines missions comprises, sans supplément</li>
         </ul>
-        <a class="btn" href="#prix" data-mock="paiement">Débloquer le jeu</a>
+        <a class="btn" href="acheter.php">Débloquer le jeu</a>
         <p class="said" role="status"></p>
         <p class="refund">Pas convaincus&nbsp;? Remboursé sous 14&nbsp;jours, sur simple mail.</p>
         <p class="note">Prix de lancement jusqu’au 6 janvier 2027, 6,99&nbsp;€ ensuite.</p>
@@ -300,7 +299,7 @@ footer a{display:inline-block;padding:10px 0;margin-right:18px}
 
 <footer>
   <div class="wrap">
-    <p><a href="#">Mentions légales</a><a href="#">Conditions de vente</a><a href="#">Confidentialité</a><a href="mailto:bonjour@megachoops.com">Contact</a></p>
+    <p><a href="infos.html#mentions">Mentions légales</a><a href="infos.html#vente">Conditions de vente</a><a href="infos.html#confidentialite">Confidentialité</a><a href="mailto:bonjour@megachoops.com">Contact</a></p>
     <p>MEGA CHOOPS, un jeu fait en famille.</p>
   </div>
 </footer>
@@ -310,8 +309,9 @@ footer a{display:inline-block;padding:10px 0;margin-right:18px}
 <script>
 // Paiement pas encore ouvert : ces boutons le disent, juste à côté d'eux.
 const T={paiement:"Le paiement ouvre dans quelques jours. En attendant, l'essai de 15 minutes est ouvert.",code:"Les codes seront actifs dès l'ouverture du paiement.",idee:"Cette option ouvrira après le lancement du jeu."};
-// Paiement en mode test : visible seulement avec ?test=1 tant que le vrai paiement n'est pas ouvert.
-if(new URLSearchParams(location.search).get('test')==='1')document.querySelectorAll('[data-mock=paiement]').forEach(b=>{b.href='https://buy.stripe.com/test_14A28raOL7DVaDagnC8bS00';b.removeAttribute('data-mock');});
+// Le bouton d'achat passe par acheter.php, qui choisit le bon lien de paiement.
+if(new URLSearchParams(location.search).get('test')==='1')document.querySelectorAll('a[href="acheter.php"]').forEach(b=>b.href='acheter.php?test=1');
+if(new URLSearchParams(location.search).get('bientot')==='1'){const o=document.querySelector('#prix .said');if(o){o.textContent="Le paiement ouvre dans quelques jours. En attendant, l'essai de 15 minutes est ouvert.";}}
 document.querySelectorAll('[data-mock]').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();
   let box=b.closest('.bar')?document.querySelector('#hero .said'):null,n=b.closest('p,form')||b;
   if(!box){box=b.parentElement.querySelector('.said');while(!box&&n){n=n.nextElementSibling;if(n&&n.classList.contains('said'))box=n;}}
