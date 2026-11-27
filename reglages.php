@@ -6,11 +6,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   $k = trim($_POST['key'] ?? ''); $w = trim($_POST['whsec'] ?? '');
   if (!preg_match('/^(sk|rk)_(test|live)_[A-Za-z0-9]{16,}$/', $k, $m)) $msg = "Cette clé n'a pas la bonne forme. Elle doit commencer par rk_test_, sk_test_, rk_live_ ou sk_live_.";
   elseif ($w !== '' && !preg_match('/^whsec_[A-Za-z0-9]{16,}$/', $w)) $msg = "Le secret de webhook doit commencer par whsec_.";
-  elseif (!empty($c[$m[2]]['key'])) $msg = "Une clé " . ($m[2] === 'live' ? 'réelle' : 'de test') . " est déjà enregistrée. Par sécurité, elle ne se remplace pas depuis cette page.";
+  elseif (!empty($c[$m[2]]['key']) && $w !== '' && empty($c[$m[2]]['whsec']) && hash_equals($c[$m[2]]['key'], $k)) { $c[$m[2]]['whsec'] = $w;
+    file_put_contents($dir . '/config.php', '<?php return ' . var_export($c, true) . ';', LOCK_EX); mc_cfg(true); $msg = 'Secret de webhook ajouté.'; }
+  elseif (!empty($c[$m[2]]['key'])) $msg = "Une clé " . ($m[2] === 'live' ? 'réelle' : 'de test') . " est déjà enregistrée. Par sécurité, elle ne se remplace pas depuis cette page. Pour ajouter le secret de webhook, recollez la même clé avec le secret.";
   else { if (!is_dir($dir)) { mkdir($dir, 0700, true); file_put_contents($dir . '/.htaccess', "Require all denied\n"); }
     if (empty($c['pepper'])) $c['pepper'] = bin2hex(random_bytes(32));
     $c[$m[2]] = ['key' => $k, 'whsec' => $w];
-    file_put_contents($dir . '/config.php', '<?php return ' . var_export($c, true) . ';', LOCK_EX); chmod($dir . '/config.php', 0600);
+    file_put_contents($dir . '/config.php', '<?php return ' . var_export($c, true) . ';', LOCK_EX); chmod($dir . '/config.php', 0600); mc_cfg(true);
     $ok = mc_stripe('checkout/sessions?limit=1', $m[2]) !== null;
     $msg = $ok ? "Clé enregistrée et vérifiée auprès de Stripe." : "Clé enregistrée, mais Stripe ne l'a pas acceptée pour lire les paiements. Vérifiez qu'elle a le droit « Checkout Sessions : lecture »."; } }
 $e = fn($mode) => empty($c[$mode]['key']) ? 'pas encore de clé' : 'clé enregistrée (...' . substr($c[$mode]['key'], -4) . ')' . (empty($c[$mode]['whsec']) ? ', sans secret de webhook' : ', avec secret de webhook'); ?>

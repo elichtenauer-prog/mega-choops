@@ -231,7 +231,7 @@ footer a{display:inline-block;padding:10px 0;margin-right:18px}
     <ol class="how" style="--x:0">
       <li style="background:var(--ink)"><h3>Votre enfant joue 15&nbsp;minutes</h3><p>Le vrai jeu, depuis le début. Sa partie est gardée.</p></li>
       <li style="background:var(--ink)"><h3>Vous débloquez le jeu</h3><p>4,99&nbsp;€, une seule fois. Carte, Apple Pay ou Google Pay, sur une page de paiement sécurisée.</p></li>
-      <li style="background:var(--ink)"><h3>Vous recevez un code</h3><p>Par mail, en quelques secondes. On le tape une fois, et la partie reprend là où elle s’était arrêtée.</p></li>
+      <li style="background:var(--ink)"><h3>Vous recevez un code</h3><p>Il s’affiche juste après le paiement et arrive aussi par mail. On le tape une fois, et la partie reprend là où elle s’était arrêtée.</p></li>
     </ol>
   </div>
 </section>
@@ -256,8 +256,8 @@ footer a{display:inline-block;padding:10px 0;margin-right:18px}
       <div class="r">
         <p class="note">Après le paiement, vous recevez par mail un code comme celui-ci&nbsp;:</p>
         <div class="codebox">CHOOPS-7K2M-9QXD</div>
-        <p class="note">Le code garde aussi la partie&nbsp;: tapez-le sur un autre appareil et votre enfant la retrouve. Valable sur 3 appareils.</p>
-        <p class="note">Code perdu&nbsp;? On vous le renvoie.</p>
+        <p class="note">Le code marche sur vos appareils&nbsp;: ordinateur, tablette, téléphone. La partie, elle, reste sur l’appareil où elle a été jouée.</p>
+        <p class="note">Code perdu&nbsp;? Écrivez à bonjour@megachoops.com, on vous le renvoie.</p>
       </div>
     </div>
   </div>
@@ -280,7 +280,7 @@ footer a{display:inline-block;padding:10px 0;margin-right:18px}
 <section id="code">
   <div class="wrap">
     <h2>J’ai déjà un code</h2>
-    <p class="sub" style="margin-bottom:0">Tapez-le ici, ou directement dans le jeu à la fin de l’essai.</p>
+    <p class="sub" style="margin-bottom:0">Tapez-le ici. Le jeu complet s’ouvre sur cet appareil.</p>
     <form class="redeem" onsubmit="return false">
       <input type="text" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" maxlength="20" placeholder="CHOOPS-XXXX-XXXX" aria-label="Votre code">
       <button class="btn sky small" id="redeem">Débloquer</button>
@@ -320,16 +320,17 @@ document.querySelectorAll('[data-mock]').forEach(b=>b.addEventListener('click',e
 // Codes d'accès : seules les empreintes sont ici, jamais les codes.
 const CODES=["b54f953790426c05227a8e7b7cc3530f4de98fbd36f4cbbc8a2dad3e4ca5bdc7"];
 document.getElementById('redeem').addEventListener('click',async e=>{const f=e.target.closest('form'),out=f.nextElementSibling,
-  v=f.querySelector('input').value.toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/^CHOOPS/,'').replace(/O/g,'0').replace(/[IL]/g,'1').replace(/U/g,'V');
+  v=f.querySelector('input').value.toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/^CH[O0][O0]PS/,'').replace(/O/g,'0').replace(/[IL]/g,'1').replace(/U/g,'V');
   const c='CHOOPS-'+v.slice(0,4)+'-'+v.slice(4,8),b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(c)),
   h=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
   const oui=j=>{try{localStorage.setItem('mc-debloque',j)}catch(_){}out.innerHTML='Code accepté : le jeu complet est débloqué sur cet appareil. <a href="jouer/" style="color:inherit">Jouer</a>';};
   if(CODES.includes(h))return oui(h);
+  if(v.length!==8){out.textContent="Un code a 8 caractères après CHOOPS. Vérifiez qu'il est complet.";return;}
   out.textContent='Vérification...';
   try{const r=await fetch('api/verifier.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:c})}),d=await r.json();
     if(d.ok)oui(d.jeton);else out.textContent=d.attendre?"Trop d'essais. Réessayez dans un quart d'heure.":"Ce code n'est pas reconnu. Vérifiez les lettres et les chiffres.";}
   catch(_){out.textContent="Impossible de vérifier le code pour l'instant. Vérifiez votre connexion et réessayez.";}});
-{const u=new URLSearchParams(location.search),k=u.get('code');if(k){document.querySelector('.redeem input').value=k;document.getElementById('redeem').click();}}
+{const u=new URLSearchParams(location.search),k=u.get('code');if(k){document.querySelector('.redeem input').value=k;let d=null;try{d=localStorage.getItem('mc-debloque')}catch(_){}if(d)document.querySelector('#code .said').innerHTML='Le jeu est déjà débloqué sur cet appareil. <a href="jouer/" style="color:inherit">Jouer</a>';else document.getElementById('redeem').click();}}
 // barre fixe : seulement quand le premier bouton est sorti de l'écran
 const bar=document.getElementById('bar'),first=document.querySelector('#hero .btn');
 if('IntersectionObserver'in window)new IntersectionObserver(([x])=>bar.classList.toggle('on',!x.isIntersecting)).observe(first);
