@@ -21,7 +21,7 @@ function mc_stripe($path, $mode) { $ch = curl_init('https://api.stripe.com/v1/' 
   $r = curl_exec($ch); $s = curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch); return $s === 200 ? json_decode($r, true) : null; }
 function mc_mail($to, $code) { $sujet = '=?UTF-8?B?' . base64_encode('Votre code MEGA CHOOPS') . '?=';
   $txt = "Bonjour,\r\n\r\nMerci pour votre achat. Voici votre code MEGA CHOOPS :\r\n\r\n    $code\r\n\r\nPour débloquer le jeu, ouvrez ce lien sur l'appareil de votre enfant :\r\nhttps://megachoops.com/?code=$code#code\r\n\r\nGardez ce mail : le code sert aussi sur un autre appareil.\r\n\r\nMEGA CHOOPS\r\nhttps://megachoops.com\r\n";
-  return @mail($to, $sujet, $txt, "From: MEGA CHOOPS <bonjour@megachoops.com>\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit", '-fbonjour@megachoops.com'); }
+  return @mail($to, $sujet, $txt, "From: MEGA CHOOPS <bonjour@megachoops.com>\r\nReply-To: remaks12@gmail.com\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit", '-fbonjour@megachoops.com'); }
 // Une seule fonction pour la page de retour et pour le webhook. Renvoie le code, ou null si la session n'est pas payée.
 function mc_livrer($sid) { if (!preg_match('/^cs_(test|live)_[A-Za-z0-9]+$/', $sid, $m)) return null; $mode = $m[1];
   if (empty(mc_cfg()[$mode]['key'])) return null; $s = mc_stripe('checkout/sessions/' . $sid, $mode);

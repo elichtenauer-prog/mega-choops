@@ -19,6 +19,6 @@ small{display:block;margin-top:22px;opacity:.8;font-size:15px}.t{background:#7fe
 <script>try{localStorage.setItem('mc-debloque',<?= json_encode(mc_h('jeton|' . $code)) ?>)}catch(e){}</script>
 <?php else: ?>
 <h1>On vérifie votre paiement</h1>
-<p>Le paiement n'est pas encore confirmé. Rechargez cette page dans une minute. Si vous avez été débité et que rien ne s'affiche, écrivez à bonjour@megachoops.com.</p>
+<p>Le paiement n'est pas encore confirmé. Rechargez cette page dans une minute. Si vous avez été débité et que rien ne s'affiche, écrivez à remaks12@gmail.com.</p>
 <a class="b" href="./">Retour au site</a>
 <?php endif; ?></main></body></html>
