@@ -283,7 +283,7 @@ footer a{display:inline-block;padding:10px 0;margin-right:18px}
     <p class="sub" style="margin-bottom:0">Tapez-le ici, ou directement dans le jeu à la fin de l’essai.</p>
     <form class="redeem" onsubmit="return false">
       <input type="text" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" maxlength="20" placeholder="CHOOPS-XXXX-XXXX" aria-label="Votre code">
-      <button class="btn sky small" data-mock="code">Débloquer</button>
+      <button class="btn sky small" id="redeem">Débloquer</button>
     </form>
     <p class="said" role="status"></p>
 
@@ -314,6 +314,15 @@ document.querySelectorAll('[data-mock]').forEach(b=>b.addEventListener('click',e
   let box=b.closest('.bar')?document.querySelector('#hero .said'):null,n=b.closest('p,form')||b;
   if(!box){box=b.parentElement.querySelector('.said');while(!box&&n){n=n.nextElementSibling;if(n&&n.classList.contains('said'))box=n;}}
   if(box){box.textContent=T[b.dataset.mock];if(b.closest('.bar'))box.scrollIntoView({block:'center'});}}));
+
+// Codes d'accès : seules les empreintes sont ici, jamais les codes.
+const CODES=["b54f953790426c05227a8e7b7cc3530f4de98fbd36f4cbbc8a2dad3e4ca5bdc7"];
+document.getElementById('redeem').addEventListener('click',async e=>{const f=e.target.closest('form'),out=f.nextElementSibling,
+  v=f.querySelector('input').value.toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/^CHOOPS/,'');
+  const c='CHOOPS-'+v.slice(0,4)+'-'+v.slice(4,8),b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(c)),
+  h=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+  if(CODES.includes(h)){try{localStorage.setItem('mc-debloque',h)}catch(_){}out.innerHTML='Code accepté : le jeu complet est débloqué sur cet appareil. <a href="jouer/" style="color:inherit">Jouer</a>';}
+  else out.textContent="Ce code n'est pas reconnu. Vérifiez les lettres et les chiffres.";});
 // barre fixe : seulement quand le premier bouton est sorti de l'écran
 const bar=document.getElementById('bar'),first=document.querySelector('#hero .btn');
 if('IntersectionObserver'in window)new IntersectionObserver(([x])=>bar.classList.toggle('on',!x.isIntersecting)).observe(first);
