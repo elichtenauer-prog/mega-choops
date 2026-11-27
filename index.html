@@ -318,7 +318,7 @@ document.querySelectorAll('[data-mock]').forEach(b=>b.addEventListener('click',e
 // Codes d'accès : seules les empreintes sont ici, jamais les codes.
 const CODES=["b54f953790426c05227a8e7b7cc3530f4de98fbd36f4cbbc8a2dad3e4ca5bdc7"];
 document.getElementById('redeem').addEventListener('click',async e=>{const f=e.target.closest('form'),out=f.nextElementSibling,
-  v=f.querySelector('input').value.toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/^CHOOPS/,'');
+  v=f.querySelector('input').value.toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/^CHOOPS/,'').replace(/O/g,'0').replace(/[IL]/g,'1').replace(/U/g,'V');
   const c='CHOOPS-'+v.slice(0,4)+'-'+v.slice(4,8),b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(c)),
   h=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
   if(CODES.includes(h)){try{localStorage.setItem('mc-debloque',h)}catch(_){}out.innerHTML='Code accepté : le jeu complet est débloqué sur cet appareil. <a href="jouer/" style="color:inherit">Jouer</a>';}
