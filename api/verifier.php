@@ -5,7 +5,7 @@ $db->prepare('DELETE FROM essais WHERE quand < ?')->execute([$t - 900]);
 $q = $db->prepare('SELECT COUNT(*) FROM essais WHERE ip = ?'); $q->execute([$ip]);
 if ($q->fetchColumn() >= 10) mc_json(['ok' => false, 'attendre' => true], 429);
 $code = mc_norm(json_decode(file_get_contents('php://input'), true)['code'] ?? '');
-$r = null; if ($code) { $q = $db->prepare('SELECT session, annule, activations FROM achats WHERE code_h = ?'); $q->execute([mc_h($code)]); $r = $q->fetch(PDO::FETCH_ASSOC); }
+$r = null; if ($code) { $q = $db->prepare('SELECT session, annule, activations FROM achats WHERE code_h = ? AND mode = ?'); $q->execute([mc_h($code), mc_mode()]); $r = $q->fetch(PDO::FETCH_ASSOC); }
 if (!$r || $r['annule'] || $r['activations'] >= 12) { $db->prepare('INSERT INTO essais VALUES(?,?)')->execute([$ip, $t]); mc_json(['ok' => false]); }
 $db->prepare('UPDATE achats SET activations = activations + 1 WHERE session = ?')->execute([$r['session']]);
 mc_json(['ok' => true, 'jeton' => mc_h('jeton|' . $code)]);
