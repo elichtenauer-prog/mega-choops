@@ -1,6 +1,7 @@
 <?php require __DIR__ . '/api/lib.php'; header('Cache-Control: no-store'); header('X-Robots-Tag: noindex');
-$code = null; try { if (mc_mode()) $code = mc_livrer($_GET['session_id'] ?? ''); } catch (Throwable $x) { $code = null; }
-$test = strpos($_GET['session_id'] ?? '', 'cs_test_') === 0; ?>
+$sid = is_string($_GET['session_id'] ?? null) ? $_GET['session_id'] : ''; $code = null;
+try { if (mc_mode() && !mc_trop('vues', 30, 600)) $code = mc_livrer($sid); } catch (Throwable $x) { $code = null; }
+$test = strpos($sid, 'cs_test_') === 0; ?>
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>Merci - MEGA CHOOPS</title>
 <style>@font-face{font-family:Lilita;src:url(a/lilita.woff2)format("woff2");font-display:swap}@font-face{font-family:Nunito;font-weight:800;src:url(a/nunito-800.woff2)format("woff2");font-display:swap}

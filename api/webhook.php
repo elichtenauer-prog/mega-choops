@@ -9,7 +9,7 @@ if (!is_array($e) || !is_string($e['id'] ?? null) || !is_string($e['type'] ?? nu
 if (($e['livemode'] ?? false) !== (mc_mode() === 'live')) exit('autre mode');
 $q = $db->prepare('SELECT 1 FROM evts WHERE id = ?'); $q->execute([$e['id']]); if ($q->fetchColumn()) exit('deja');
 $o = $e['data']['object'] ?? [];
-if ($e['type'] === 'checkout.session.completed' || $e['type'] === 'checkout.session.async_payment_succeeded') { if (($o['payment_status'] ?? '') === 'paid' && in_array((string)($o['payment_link'] ?? ''), MC_PLINKS[mc_mode()], true) && mc_livrer($o['id'] ?? '') === null) { http_response_code(500); exit('a refaire'); } }
-if ($e['type'] === 'charge.refunded' || $e['type'] === 'charge.dispute.created') { $pi = $o['payment_intent'] ?? ''; if ($pi) $db->prepare('UPDATE achats SET annule = 1 WHERE intent = ?')->execute([$pi]); }
+if ($e['type'] === 'checkout.session.completed' || $e['type'] === 'checkout.session.async_payment_succeeded') { if (($o['payment_status'] ?? '') === 'paid' && in_array((string)($o['payment_link'] ?? ''), MC_PLINKS[mc_mode()], true) && mc_livrer($o['id'] ?? '') === null) { $q = $db->prepare('SELECT annule FROM achats WHERE session = ?'); $q->execute([(string)($o['id'] ?? '')]); if (!$q->fetchColumn()) { http_response_code(500); exit('a refaire'); } } }
+if ($e['type'] === 'charge.refunded' || $e['type'] === 'charge.dispute.created') { $pi = $o['payment_intent'] ?? ''; if (is_string($pi) && $pi !== '') { $db->prepare('INSERT OR IGNORE INTO annulations VALUES(?)')->execute([$pi]); $db->prepare('UPDATE achats SET annule = 1 WHERE intent = ?')->execute([$pi]); } }
 $db->prepare('INSERT OR IGNORE INTO evts VALUES(?,?)')->execute([$e['id'], time()]);
 echo 'ok';
