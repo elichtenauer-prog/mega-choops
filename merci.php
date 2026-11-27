@@ -1,0 +1,24 @@
+<?php require __DIR__ . '/api/lib.php'; header('Cache-Control: no-store'); header('X-Robots-Tag: noindex');
+$code = null; try { if (mc_mode()) $code = mc_livrer($_GET['session_id'] ?? ''); } catch (Throwable $x) { $code = null; }
+$test = strpos($_GET['session_id'] ?? '', 'cs_test_') === 0; ?>
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Merci - MEGA CHOOPS</title>
+<style>@font-face{font-family:Lilita;src:url(a/lilita.woff2)format("woff2");font-display:swap}@font-face{font-family:Nunito;font-weight:800;src:url(a/nunito-800.woff2)format("woff2");font-display:swap}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#1b1438;color:#fff8e6;font:800 18px/1.5 Nunito,system-ui,sans-serif;padding:24px;box-sizing:border-box}
+main{max-width:520px;text-align:center}h1{font:400 clamp(34px,8vw,52px)/1.05 Lilita,system-ui,sans-serif;color:#ffe066;margin:0 0 16px}
+.code{font:400 clamp(30px,8vw,46px)/1 Lilita,ui-monospace,monospace;letter-spacing:.04em;background:#fff8e6;color:#1b1438;border-radius:16px;padding:22px 16px;margin:26px 0;box-shadow:0 8px 0 #0d0921;user-select:all}
+a.b{display:inline-block;background:#ffb21a;color:#1b1438;text-decoration:none;font-size:22px;padding:16px 28px;border-radius:14px;box-shadow:0 6px 0 #0d0921}a.b:focus-visible{outline:3px solid #fff;outline-offset:3px}
+small{display:block;margin-top:22px;opacity:.8;font-size:15px}.t{background:#7fe6ff;color:#1b1438;border-radius:8px;padding:4px 10px;font-size:14px;display:inline-block;margin-bottom:14px}</style></head><body><main>
+<?php if ($code): ?>
+<?php if ($test): ?><div class="t">Paiement de test : aucun argent n'a bougé</div><?php endif; ?>
+<h1>Merci ! Le jeu est débloqué.</h1>
+<p>Voici votre code. Il vous est aussi envoyé par mail.</p>
+<div class="code"><?= htmlspecialchars($code) ?></div>
+<a class="b" href="jouer/">Jouer maintenant</a>
+<small>Sur un autre appareil : ouvrez megachoops.com et tapez ce code dans « J'ai déjà un code ».</small>
+<script>try{localStorage.setItem('mc-debloque',<?= json_encode(mc_h('jeton|' . $code)) ?>)}catch(e){}</script>
+<?php else: ?>
+<h1>On vérifie votre paiement</h1>
+<p>Le paiement n'est pas encore confirmé. Rechargez cette page dans une minute. Si vous avez été débité et que rien ne s'affiche, écrivez à bonjour@megachoops.com.</p>
+<a class="b" href="./">Retour au site</a>
+<?php endif; ?></main></body></html>

@@ -310,6 +310,8 @@ footer a{display:inline-block;padding:10px 0;margin-right:18px}
 <script>
 // Paiement pas encore ouvert : ces boutons le disent, juste à côté d'eux.
 const T={paiement:"Le paiement ouvre dans quelques jours. En attendant, l'essai de 15 minutes est ouvert.",code:"Les codes seront actifs dès l'ouverture du paiement.",idee:"Cette option ouvrira après le lancement du jeu."};
+// Paiement en mode test : visible seulement avec ?test=1 tant que le vrai paiement n'est pas ouvert.
+if(new URLSearchParams(location.search).get('test')==='1')document.querySelectorAll('[data-mock=paiement]').forEach(b=>{b.href='https://buy.stripe.com/test_14A28raOL7DVaDagnC8bS00';b.removeAttribute('data-mock');});
 document.querySelectorAll('[data-mock]').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();
   let box=b.closest('.bar')?document.querySelector('#hero .said'):null,n=b.closest('p,form')||b;
   if(!box){box=b.parentElement.querySelector('.said');while(!box&&n){n=n.nextElementSibling;if(n&&n.classList.contains('said'))box=n;}}
@@ -321,8 +323,13 @@ document.getElementById('redeem').addEventListener('click',async e=>{const f=e.t
   v=f.querySelector('input').value.toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/^CHOOPS/,'').replace(/O/g,'0').replace(/[IL]/g,'1').replace(/U/g,'V');
   const c='CHOOPS-'+v.slice(0,4)+'-'+v.slice(4,8),b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(c)),
   h=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
-  if(CODES.includes(h)){try{localStorage.setItem('mc-debloque',h)}catch(_){}out.innerHTML='Code accepté : le jeu complet est débloqué sur cet appareil. <a href="jouer/" style="color:inherit">Jouer</a>';}
-  else out.textContent="Ce code n'est pas reconnu. Vérifiez les lettres et les chiffres.";});
+  const oui=j=>{try{localStorage.setItem('mc-debloque',j)}catch(_){}out.innerHTML='Code accepté : le jeu complet est débloqué sur cet appareil. <a href="jouer/" style="color:inherit">Jouer</a>';};
+  if(CODES.includes(h))return oui(h);
+  out.textContent='Vérification...';
+  try{const r=await fetch('api/verifier.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:c})}),d=await r.json();
+    if(d.ok)oui(d.jeton);else out.textContent=d.attendre?"Trop d'essais. Réessayez dans un quart d'heure.":"Ce code n'est pas reconnu. Vérifiez les lettres et les chiffres.";}
+  catch(_){out.textContent="Impossible de vérifier le code pour l'instant. Vérifiez votre connexion et réessayez.";}});
+{const u=new URLSearchParams(location.search),k=u.get('code');if(k){document.querySelector('.redeem input').value=k;document.getElementById('redeem').click();}}
 // barre fixe : seulement quand le premier bouton est sorti de l'écran
 const bar=document.getElementById('bar'),first=document.querySelector('#hero .btn');
 if('IntersectionObserver'in window)new IntersectionObserver(([x])=>bar.classList.toggle('on',!x.isIntersecting)).observe(first);

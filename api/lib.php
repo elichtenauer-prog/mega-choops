@@ -1,0 +1,34 @@
+<?php
+// MEGA CHOOPS - paiement et codes. Aucun secret dans ce dépôt : tout est dans un dossier privé hors du site.
+const MC_SETUP_HASH = '06dea5eca126e8b44b7bdfe6bc0a798f05e1bffa5512361455c7328a7b171a51';
+function mc_dir() { return dirname(__DIR__, 2) . '/mc-private'; }
+function mc_cfg() { static $c = null; if ($c === null) { $f = mc_dir() . '/config.php'; $c = is_file($f) ? (include $f) : []; } return $c; }
+function mc_mode() { $c = mc_cfg(); return !empty($c['live']['key']) ? 'live' : (!empty($c['test']['key']) ? 'test' : null); }
+function mc_db() { static $d = null; if ($d) return $d;
+  $d = new PDO('sqlite:' . mc_dir() . '/mc.sqlite'); $d->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+  $d->exec('CREATE TABLE IF NOT EXISTS achats(session TEXT PRIMARY KEY, code_h TEXT UNIQUE, mail_h TEXT, mode TEXT, cree INTEGER, mail_ok INTEGER DEFAULT 0, annule INTEGER DEFAULT 0, activations INTEGER DEFAULT 0, intent TEXT)');
+  $d->exec('CREATE TABLE IF NOT EXISTS evts(id TEXT PRIMARY KEY, cree INTEGER)');
+  $d->exec('CREATE TABLE IF NOT EXISTS essais(ip TEXT, quand INTEGER)');
+  return $d; }
+function mc_norm($s) { $v = preg_replace('/[^A-Z0-9]/', '', strtoupper((string)$s)); $v = preg_replace('/^CHOOPS/', '', $v);
+  $v = strtr($v, ['O' => '0', 'I' => '1', 'L' => '1', 'U' => 'V']); if (strlen($v) !== 8) return null;
+  return 'CHOOPS-' . substr($v, 0, 4) . '-' . substr($v, 4, 4); }
+function mc_code($session) { $A = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'; $h = hash_hmac('sha256', 'code|' . $session, mc_cfg()['pepper'], true); $o = '';
+  for ($i = 0; $i < 8; $i++) $o .= $A[ord($h[$i]) & 31]; return 'CHOOPS-' . substr($o, 0, 4) . '-' . substr($o, 4); }
+function mc_h($s) { return hash_hmac('sha256', $s, mc_cfg()['pepper']); }
+function mc_stripe($path, $mode) { $ch = curl_init('https://api.stripe.com/v1/' . $path);
+  curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_USERPWD => mc_cfg()[$mode]['key'] . ':', CURLOPT_TIMEOUT => 15, CURLOPT_HTTPHEADER => ['Stripe-Version: 2026-11-18.endive']]);
+  $r = curl_exec($ch); $s = curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch); return $s === 200 ? json_decode($r, true) : null; }
+function mc_mail($to, $code) { $sujet = '=?UTF-8?B?' . base64_encode('Votre code MEGA CHOOPS') . '?=';
+  $txt = "Bonjour,\r\n\r\nMerci pour votre achat. Voici votre code MEGA CHOOPS :\r\n\r\n    $code\r\n\r\nPour débloquer le jeu, ouvrez ce lien sur l'appareil de votre enfant :\r\nhttps://megachoops.com/?code=$code#code\r\n\r\nGardez ce mail : le code sert aussi sur un autre appareil.\r\n\r\nMEGA CHOOPS\r\nhttps://megachoops.com\r\n";
+  return @mail($to, $sujet, $txt, "From: MEGA CHOOPS <bonjour@megachoops.com>\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit", '-fbonjour@megachoops.com'); }
+// Une seule fonction pour la page de retour et pour le webhook. Renvoie le code, ou null si la session n'est pas payée.
+function mc_livrer($sid) { if (!preg_match('/^cs_(test|live)_[A-Za-z0-9]+$/', $sid, $m)) return null; $mode = $m[1];
+  if (empty(mc_cfg()[$mode]['key'])) return null; $s = mc_stripe('checkout/sessions/' . $sid, $mode);
+  if (!$s || ($s['payment_status'] ?? '') !== 'paid') return null; $code = mc_code($sid); $db = mc_db();
+  $mail = $s['customer_details']['email'] ?? '';
+  $db->prepare('INSERT OR IGNORE INTO achats(session, code_h, mail_h, mode, cree, intent) VALUES(?,?,?,?,?,?)')->execute([$sid, mc_h($code), $mail ? mc_h(strtolower($mail)) : '', $mode, time(), (string)($s['payment_intent'] ?? '')]);
+  $q = $db->prepare('UPDATE achats SET mail_ok = 1 WHERE session = ? AND mail_ok = 0'); $q->execute([$sid]);
+  if ($q->rowCount() === 1 && $mail && !mc_mail($mail, $code)) $db->prepare('UPDATE achats SET mail_ok = 0 WHERE session = ?')->execute([$sid]);
+  return $code; }
+function mc_json($a, $st = 200) { http_response_code($st); header('Content-Type: application/json; charset=utf-8'); header('Cache-Control: no-store'); echo json_encode($a); exit; }
