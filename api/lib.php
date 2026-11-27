@@ -3,7 +3,7 @@
 const MC_SETUP_HASH = '06dea5eca126e8b44b7bdfe6bc0a798f05e1bffa5512361455c7328a7b171a51';
 function mc_dir() { return dirname(__DIR__, 2) . '/mc-private'; }
 // Liens de paiement autorisés (identifiants publics, pas des secrets). Seul un paiement passé par eux donne un code.
-const MC_PLINKS = ['test' => ['plink_1UgWo4DWZX930Iz1onO5X2eJ'], 'live' => []];
+const MC_PLINKS = ['test' => ['plink_1UgWo4DWZX930Iz1onO5X2eJ'], 'live' => ['plink_1UgXz2D2p5lJttNw7i4j8iPA']];
 function mc_cfg($recharger = false) { static $c = null; if ($c === null || $recharger) { $f = mc_dir() . '/config.php'; $c = is_file($f) ? (include $f) : []; } return $c; }
 function mc_mode() { $c = mc_cfg(); return !empty($c['live']['key']) ? 'live' : (!empty($c['test']['key']) ? 'test' : null); }
 function mc_db() { static $d = null; if ($d) return $d;
