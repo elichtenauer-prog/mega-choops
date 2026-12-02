@@ -6,6 +6,14 @@
 <title>MEGA CHOOPS - le jeu d'aventure en blocs pour les 7-10 ans</title>
 <meta name="description" content="Un jeu d'aventure en blocs pour les 7-10 ans. On joue tout de suite dans le navigateur, sans pub ni achats cachés. 15 minutes gratuites, puis 4,99 € une seule fois.">
 <link rel="icon" href="a/logo.png">
+<link rel="apple-touch-icon" href="a/logo.png">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://megachoops.com/">
+<meta property="og:title" content="MEGA CHOOPS - le jeu d'aventure en blocs des 7-10 ans">
+<meta property="og:description" content="Fait par un papa et son fils. Sans pub, sans achat caché, avec du calcul mental dans l'aventure. On joue gratuitement tout de suite.">
+<meta property="og:image" content="https://megachoops.com/a/partage.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <style>
 @font-face{font-family:'Lilita One';src:url(a/lilita.woff2) format('woff2');font-display:swap}
 @font-face{font-family:Nunito;font-weight:700;src:url(a/nunito-700.woff2) format('woff2');font-display:swap}
@@ -55,6 +63,12 @@ a{color:inherit}
 .hero h1 em{font-style:normal;color:var(--gold);display:block}
 .hero .lead{font-size:22px;max-width:30ch;margin:22px 0 30px;color:#e9e2ff}
 .hero .under{margin-top:22px;font-size:16px;color:#cfc6f5;max-width:34ch}
+.hero .pitch{font-size:20px;color:#e9e2ff;max-width:30ch;margin-top:14px}
+.hero .c{padding-top:22px}
+.hero .under.first{margin-top:12px;color:var(--gold)}
+.hero .under a{color:var(--sky)}
+.chips{list-style:none;display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:18px 0 0}
+.chips li{font-size:14px;font-weight:900;color:var(--ink);background:var(--grass);border-radius:999px;padding:5px 12px}
 .phone{width:min(330px,78vw);aspect-ratio:9/16;border-radius:38px;border:8px solid var(--deep);background:var(--plum) url(a/poster.jpg) center/cover;
   box-shadow:14px 14px 0 var(--plum);overflow:hidden;transform:rotate(2.5deg)}
 .phone video{width:100%;height:100%;object-fit:cover;display:block}
@@ -141,6 +155,8 @@ footer a{display:inline-block;padding:10px 0;margin-right:18px}
   .phone{width:min(230px,58vw);transform:none;border-radius:30px;border-width:6px;box-shadow:10px 10px 0 var(--plum)}
   .hero .lead{font-size:18px;margin:16px auto 0;max-width:32ch}
   .hero .under{margin:16px auto 0;font-size:15px}
+  .hero .pitch{font-size:17px;margin:10px 0 0}
+  .chips{justify-content:center}
   .c .btn{display:block}
   ol.how{grid-template-columns:1fr;gap:56px}
   .mosaic{grid-template-columns:repeat(2,1fr);grid-auto-rows:170px}
@@ -157,7 +173,7 @@ footer a{display:inline-block;padding:10px 0;margin-right:18px}
 </style>
 </head>
 <body>
-<div class="mock">Prix de lancement : 4,99 € jusqu'au 6 janvier, ensuite 6,99 €.</div>
+<div class="mock">Gratuit tout de suite, sans compte ni carte bancaire</div>
 
 <div class="wrap">
   <header class="top">
@@ -167,8 +183,9 @@ footer a{display:inline-block;padding:10px 0;margin-right:18px}
 
   <div class="hero" id="hero">
     <div class="t">
-      <p class="age">Le jeu d’aventure des 7-10 ans</p>
+      <p class="age">Fait par un papa et son fils de 8 ans</p>
       <h1>Un monde en&nbsp;blocs <em>à sauver.</em></h1>
+      <p class="pitch">Le jeu d’aventure des 7-10 ans où les portes s’ouvrent avec du calcul mental.</p>
     </div>
     <div class="v">
       <div class="phone">
@@ -176,10 +193,12 @@ footer a{display:inline-block;padding:10px 0;margin-right:18px}
       </div>
     </div>
     <div class="c">
-      <a class="btn" href="jouer/">Jouer maintenant</a>
+      <a class="btn" href="jouer/">Jouer gratuitement maintenant</a>
+      <p class="under first">Ça démarre tout de suite, dans le navigateur. Rien à installer, pas de compte, pas de carte bancaire.</p>
       <p class="said" role="status"></p>
+      <ul class="chips"><li>Sans pub</li><li>Sans achat caché</li><li>Sans chat avec des inconnus</li></ul>
       <p class="lead">Construire, piloter, battre des boss. Et réviser ses tables sans s’en rendre compte.</p>
-      <p class="under">15&nbsp;minutes gratuites, sans compte ni carte bancaire. Puis 4,99&nbsp;€ une seule fois si le jeu lui plaît.</p>
+      <p class="under">15&nbsp;minutes gratuites. Si ça lui plaît&nbsp;: le jeu complet pour 4,99&nbsp;€, une seule fois. <a href="#prix">L’offrir pour Noël</a></p>
     </div>
   </div>
 </div>
@@ -188,7 +207,7 @@ footer a{display:inline-block;padding:10px 0;margin-right:18px}
 <section class="alt">
   <div class="wrap">
     <h2>Ce qu’il y a dedans</h2>
-    <p class="sub">Deux mondes, 27 missions, des dizaines d’heures de jeu.</p>
+    <p class="sub">Deux mondes, 27 missions, des boss géants et des véhicules à piloter.</p>
     <div class="mosaic">
       <figure class="tile big"><img src="a/construire.jpg" alt="Une maison en briques en construction" loading="lazy"><figcaption>Construire ce qu’on veut</figcaption></figure>
       <figure class="tile"><img src="a/jet.jpg" alt="Un jet en vol" loading="lazy"><figcaption>Piloter un jet</figcaption></figure>
@@ -199,7 +218,7 @@ footer a{display:inline-block;padding:10px 0;margin-right:18px}
       <figure class="tile"><img src="a/chien.jpg" alt="Un chien en blocs" loading="lazy"><figcaption>Adopter Biscuit, le chien</figcaption></figure>
       <figure class="tile"><img src="a/etoile.jpg" alt="Une île qui flotte dans le ciel" loading="lazy"><figcaption>Explorer 5 îles volantes</figcaption></figure>
     </div>
-    <p class="again"><a class="btn" href="jouer/">Jouer maintenant</a></p>
+    <p class="again"><a class="btn" href="jouer/">Jouer gratuitement</a></p>
     <p class="said" role="status"></p>
   </div>
 </section>
@@ -209,14 +228,14 @@ footer a{display:inline-block;padding:10px 0;margin-right:18px}
   <div class="wrap parents">
     <div>
       <h2>Pour les parents</h2>
-      <p class="sub" style="margin-bottom:0">MEGA CHOOPS a été créé par un papa pour son enfant de 8 ans. Tout ce qui nous agace dans les jeux pour enfants, on l’a laissé dehors.</p>
+      <p class="sub" style="margin-bottom:0">MEGA CHOOPS a été fait par un papa et son fils de 8 ans. Lui invente les boss, les véhicules et les pièges, le papa les construit le soir. Tout ce qui nous agace dans les jeux pour enfants, on l’a laissé dehors.</p>
       <figure class="quiz"><img src="a/quiz.jpg" alt="Un Bloc Mystère pose la question 8 fois 2" loading="lazy"><figcaption>Un Bloc Mystère : une bonne réponse, et le bloc s’ouvre.</figcaption></figure>
     </div>
     <ul class="checks">
       <li><div><b>Aucune publicité</b><span>Ni bannière, ni vidéo à regarder pour continuer.</span></div></li>
       <li><div><b>Aucun achat dans le jeu</b><span>Un seul paiement, et tout est débloqué pour toujours.</span></div></li>
       <li><div><b>Aucun inconnu</b><span>Pas de chat, pas de joueurs en ligne, pas de compte à créer.</span></div></li>
-      <li><div><b>Pas de sang</b><span>Les monstres disparaissent en petits blocs.</span></div></li>
+      <li><div><b>Des combats façon dessin animé</b><span>On affronte des monstres avec des canons, un tank ou un jet, mais il n’y a ni sang ni victimes&nbsp;: les monstres éclatent en petits blocs.</span></div></li>
       <li><div><b>Des maths et du français cachés</b><span>Les Blocs Mystère posent des questions de son niveau&nbsp;: tables, calcul, orthographe.</span></div></li>
     </ul>
   </div>
@@ -244,13 +263,15 @@ footer a{display:inline-block;padding:10px 0;margin-right:18px}
         <p class="price">4,99&nbsp;€<small>une seule fois</small></p>
         <ul>
           <li>Les deux mondes et les 27 missions</li>
+          <li>Un seul achat pour toute la famille</li>
           <li>Sur ordinateur, tablette et téléphone</li>
           <li>Les prochaines missions comprises, sans supplément</li>
         </ul>
-        <a class="btn" href="acheter.php">Débloquer le jeu</a>
+        <a class="btn" href="acheter.php">Acheter le jeu complet</a>
         <p class="said" role="status"></p>
         <p class="refund">Pas convaincus&nbsp;? Remboursé sous 14&nbsp;jours, sur simple mail.</p>
         <p class="note">Prix de lancement jusqu’au 6 janvier 2027, 6,99&nbsp;€ ensuite.</p>
+        <p class="note"><b>Un cadeau qui ne se perd pas sous le sapin&nbsp;:</b> après le paiement, imprimez la carte cadeau avec le code et glissez-la dans une carte de vœux. Rien à livrer.</p>
       </div>
       <div class="r">
         <p class="note">Après le paiement, vous recevez par mail un code comme celui-ci&nbsp;:</p>
@@ -269,9 +290,12 @@ footer a{display:inline-block;padding:10px 0;margin-right:18px}
     <details><summary>Comment on joue sur téléphone&nbsp;?</summary><p>Avec les pouces&nbsp;: une manette à gauche pour se déplacer, des boutons à droite pour sauter, construire et tirer. Sur ordinateur, au clavier et à la souris.</p></details>
     <details><summary>Faut-il télécharger quelque chose&nbsp;?</summary><p>Non. Le jeu se lance depuis cette page.</p></details>
     <details><summary>Que se passe-t-il à la fin de l’essai&nbsp;?</summary><p>Le jeu se met en pause et propose de le débloquer. La partie est gardée&nbsp;: avec le code, votre enfant reprend là où il en était.</p></details>
+    <details><summary>Y a-t-il de la violence&nbsp;?</summary><p>Des combats façon dessin animé&nbsp;: on affronte des monstres et des boss avec des canons, un tank ou un jet, mais il n’y a ni sang ni victimes. Les monstres éclatent en petits blocs.</p></details>
+    <details><summary>Mon enfant ne connaît pas encore ses tables, c’est grave&nbsp;?</summary><p>Non. On choisit l’âge des exercices au début (6-7, 8-9 ou 10-11 ans), et une erreur ne fait jamais perdre la partie&nbsp;: le jeu montre la bonne réponse et pose une autre question.</p></details>
+    <details><summary>Mes enfants peuvent-ils jouer chacun sur leur appareil&nbsp;?</summary><p>Oui, un seul achat débloque le jeu sur tous les appareils de la famille.</p></details>
     <details><summary>Est-ce un abonnement&nbsp;?</summary><p>Non. Un seul paiement, rien d’autre ensuite.</p></details>
     <details><summary>Que faites-vous de mon adresse mail&nbsp;?</summary><p>Elle sert à vous envoyer le code et à vous le renvoyer si vous le perdez. Aucune publicité, aucune revente, et nous ne demandons rien sur votre enfant.</p></details>
-    <p class="again"><a class="btn" href="jouer/">Jouer maintenant</a></p>
+    <p class="again"><a class="btn" href="jouer/">Jouer gratuitement</a></p>
     <p class="said" role="status"></p>
   </div>
 </section>
@@ -289,10 +313,10 @@ footer a{display:inline-block;padding:10px 0;margin-right:18px}
     <div class="idea" style="margin-top:72px">
       <div>
         <h3>Une idée pour le jeu&nbsp;?</h3>
-        <p>Un animal, un véhicule, un boss, une île&nbsp;? Pour 19,90&nbsp;€, on l’ajoute au jeu, pour tous les joueurs. 10 places par mois.</p>
+        <p>Un animal, un véhicule, un boss, une île&nbsp;? Écrivez-nous avec votre enfant. Chaque mois, on en choisit une et on l’ajoute au jeu, pour tout le monde.</p>
         <p class="said" role="status"></p>
       </div>
-      <a class="btn sky small" href="#" data-mock="idee">Proposer une idée</a>
+      <a class="btn sky small" href="mailto:bonjour@megachoops.com?subject=Une%20id%C3%A9e%20pour%20MEGA%20CHOOPS">Envoyer une idée</a>
     </div>
   </div>
 </section>
@@ -304,8 +328,15 @@ footer a{display:inline-block;padding:10px 0;margin-right:18px}
   </div>
 </footer>
 
-<div class="bar" id="bar"><a class="btn" href="jouer/">Jouer 15 min gratuitement</a></div>
+<div class="bar" id="bar"><a class="btn" href="jouer/">Jouer gratuitement</a></div>
 
+<script>
+// compteur anonyme (totaux par jour, sans cookie ni identifiant) : d'où viennent les visiteurs, combien lancent l'essai
+(function(){var src='';try{var q=new URLSearchParams(location.search).get('s');if(q&&/^[a-z0-9_-]{1,20}$/.test(q)){localStorage.setItem('mc-src',q)}src=localStorage.getItem('mc-src')||''}catch(e){}
+function b(e){try{navigator.sendBeacon&&navigator.sendBeacon('api/compte.php',new URLSearchParams({e:e,s:src}))}catch(x){}}
+b('page');document.querySelectorAll('a[href="jouer/"]').forEach(function(a){a.addEventListener('click',function(){b('clic_jouer')})});
+document.querySelectorAll('a[href^="acheter.php"]').forEach(function(a){a.addEventListener('click',function(){b('clic_payer')})})})();
+</script>
 <script>
 // Paiement pas encore ouvert : ces boutons le disent, juste à côté d'eux.
 const T={paiement:"Le paiement ouvre dans quelques jours. En attendant, l'essai de 15 minutes est ouvert.",code:"Les codes seront actifs dès l'ouverture du paiement.",idee:"Cette option ouvrira après le lancement du jeu."};

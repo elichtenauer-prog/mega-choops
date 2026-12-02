@@ -13,6 +13,7 @@ function mc_db() { static $d = null; if ($d) return $d;
   $d->exec('CREATE TABLE IF NOT EXISTS essais(ip TEXT, quand INTEGER)');
   $d->exec('CREATE TABLE IF NOT EXISTS annulations(intent TEXT PRIMARY KEY)');
   $d->exec('CREATE TABLE IF NOT EXISTS vues(ip TEXT, quand INTEGER)');
+  $d->exec('CREATE TABLE IF NOT EXISTS vues_cpt(ip TEXT, quand INTEGER)');
   return $d; }
 function mc_norm($s) { $v = preg_replace('/[^A-Z0-9]/', '', strtoupper((string)$s)); $v = preg_replace('/^CH[O0][O0]PS/', '', $v);
   $v = strtr($v, ['O' => '0', 'I' => '1', 'L' => '1', 'U' => 'V']); if (strlen($v) !== 8) return null;
