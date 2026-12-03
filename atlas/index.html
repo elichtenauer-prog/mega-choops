@@ -1,0 +1,14 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Atlas"><meta name="theme-color" content="#111111"><link rel="apple-touch-icon" href="icon.png"><title>Atlas</title>
+<style>html,body{margin:0;height:100%;background:#111;color:#fff;font:600 16px -apple-system,system-ui,sans-serif}body{display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box}b{font-size:44px;letter-spacing:-1px}b i{color:#E32821;font-style:normal}p{color:#aaa;font-weight:500}</style></head>
+<body><div><b>ATLAS<i>.</i></b><p id="m">Chargement</p></div><script>
+(async()=>{const m=document.getElementById("m");try{
+let k=(location.hash.match(/k=([A-Za-z0-9_-]+)/)||[])[1]; try{ if(k) localStorage.setItem("atlas-k",k); else k=localStorage.getItem("atlas-k") }catch(e){}
+if(!k){ m.textContent="Ouvre Atlas avec ton lien complet."; return }
+const b=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));
+const key=await crypto.subtle.importKey("raw",b(k),"AES-GCM",false,["decrypt"]);
+const r=await fetch("atlas.bin?v=62d00b2f",{cache:"no-cache"}); const buf=new Uint8Array(await r.arrayBuffer());
+const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:buf.slice(0,12)},key,buf.slice(12));
+const html=await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+document.open(); document.write(html); document.close();
+}catch(e){ m.textContent="Atlas ne s'ouvre pas : "+(e&&e.message||e) }})();
+</script></body></html>
