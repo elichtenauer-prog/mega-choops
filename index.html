@@ -2,358 +2,418 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MEGA CHOOPS - le jeu d'aventure en blocs pour les 7-10 ans</title>
-<meta name="description" content="Un jeu d'aventure en blocs pour les 7-10 ans. On joue tout de suite dans le navigateur, sans pub ni achats cachés. 15 minutes gratuites, puis 4,99 € une seule fois.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MEGA CHOOPS - le jeu d'aventure en blocs des 7-10 ans</title>
+<meta name="description" content="Avions, boss géants, îles dans le ciel et calcul mental caché dans l'aventure. Le jeu des 7-10 ans inventé par un garçon de 8 ans. 15 minutes gratuites dans le navigateur, puis 4,99 € une seule fois. Sans pub, sans abonnement.">
 <link rel="icon" href="a/logo.png">
 <link rel="apple-touch-icon" href="a/logo.png">
+<link rel="preload" href="a/lilita.woff2" as="font" type="font/woff2" crossorigin>
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://megachoops.com/">
 <meta property="og:title" content="MEGA CHOOPS - le jeu d'aventure en blocs des 7-10 ans">
-<meta property="og:description" content="Fait par un papa et son fils. Sans pub, sans achat caché, avec du calcul mental dans l'aventure. On joue gratuitement tout de suite.">
+<meta property="og:description" content="Inventé par un garçon de 8 ans, programmé par son papa. Sans pub, sans abonnement. On joue gratuitement tout de suite.">
 <meta property="og:image" content="https://megachoops.com/a/partage.jpg">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1b1438">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"MEGA CHOOPS","url":"https://megachoops.com/","description":"Jeu d'aventure en blocs pour les 7-10 ans, avec du calcul mental dans l'aventure. Se joue dans le navigateur.","genre":["Aventure","Jeu éducatif"],"gamePlatform":["Navigateur web","iPhone","Android","Ordinateur"],"typicalAgeRange":"7-10","inLanguage":"fr","offers":{"@type":"Offer","price":"4.99","priceCurrency":"EUR","availability":"https://schema.org/InStock"}}</script>
 <style>
+/* VOICE occasion : une affiche de jeu vidéo pour enfants, lue par un parent pressé qui arrive de TikTok
+   IDEA la jaquette de jeu : ce qu'on voit d'abord, c'est le jeu en mouvement, puis le dos de la boîte (ce qu'il y a dedans, pour qui, combien)
+   PICTURE la vraie partie en plein écran (l'avion qui frôle le village, puis kart, boss, sous-marin, dino, jet)
+   COLOUR nuit #1b1438, or #ffe066 pour l'action, ciel #7fe6ff pour l'info, herbe #5fd35a pour les garanties
+   TYPE Lilita One (la police du jeu) + Nunito 700-900
+   LAYOUT téléphone : vidéo plein écran, titre et bouton posés dessus en bas, prix visible ; ordinateur : texte à gauche, grande vidéo verticale à droite */
 @font-face{font-family:'Lilita One';src:url(a/lilita.woff2) format('woff2');font-display:swap}
 @font-face{font-family:Nunito;font-weight:700;src:url(a/nunito-700.woff2) format('woff2');font-display:swap}
 @font-face{font-family:Nunito;font-weight:800;src:url(a/nunito-800.woff2) format('woff2');font-display:swap}
 @font-face{font-family:Nunito;font-weight:900;src:url(a/nunito-900.woff2) format('woff2');font-display:swap}
-:root{
-  --ink:#1b1438; --night:#2a1f5c; --plum:#3a2c7a; --deep:#0d0921;
-  --gold:#ffe066; --amber:#ffb21a; --sky:#7fe6ff; --grass:#5fd35a; --paper:#fff8e6;
-  --block:8px;
-}
-*{box-sizing:border-box}
+:root{--ink:#1b1438;--night:#2a1f5c;--plum:#3a2c7a;--deep:#0d0921;--gold:#ffe066;--amber:#ffb21a;--sky:#7fe6ff;--grass:#5fd35a;--paper:#fff8e6;--soft:#d8d0fa;--block:8px;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth}
-body{margin:0;background:var(--ink);color:var(--paper);font:700 18px/1.55 Nunito,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-h1,h2,h3{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;line-height:1.02;margin:0;letter-spacing:.2px;text-wrap:balance}
+body{margin:0;background:var(--ink);color:var(--paper);font:700 17px/1.55 Nunito,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;line-height:1.04;margin:0;text-wrap:balance}
 p{margin:0}
 a{color:inherit}
-.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+img{max-width:100%;display:block}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
 :focus-visible{outline:4px solid var(--sky);outline-offset:4px}
-
-.mock{background:var(--sky);color:var(--ink);text-align:center;font-weight:900;font-size:13px;padding:6px 12px}
-
-.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 0}
-.brand{display:flex;align-items:center;gap:10px;text-decoration:none}
-.brand img{width:44px;height:44px;border-radius:12px;border:2px solid var(--plum)}
-.brand b{font-family:"Lilita One";font-weight:400;font-size:24px;color:var(--gold);white-space:nowrap}
-.brand b span{color:var(--sky)}
-.top a.code{font-size:15px;font-weight:800;text-underline-offset:5px;white-space:nowrap}
+section{padding-block:clamp(56px,8vw,104px)}
+h2{font-size:clamp(34px,5vw,60px);margin-bottom:14px}
+.sub{color:var(--soft);max-width:58ch;font-size:18px}
 
 /* bouton bloc : ombre dure décalée, comme un bloc posé */
-.btn{display:inline-block;font-family:"Lilita One";font-weight:400;font-size:26px;line-height:1;text-decoration:none;text-align:center;color:var(--ink);
-  background:var(--gold);padding:20px 30px 22px;border:4px solid var(--ink);border-radius:14px;
-  box-shadow:0 var(--block) 0 var(--amber),0 var(--block) 0 4px var(--ink);transition:transform .08s,box-shadow .08s;cursor:pointer}
+.btn{display:inline-block;font-family:"Lilita One";font-weight:400;font-size:25px;line-height:1;text-decoration:none;text-align:center;color:var(--ink);background:var(--gold);padding:19px 30px 21px;border:4px solid var(--ink);border-radius:14px;box-shadow:0 var(--block) 0 var(--amber),0 var(--block) 0 4px var(--ink);transition:transform .09s cubic-bezier(.34,1.56,.64,1),box-shadow .09s;cursor:pointer}
 .btn:hover{transform:translateY(2px);box-shadow:0 6px 0 var(--amber),0 6px 0 4px var(--ink)}
 .btn:active{transform:translateY(var(--block));box-shadow:0 0 0 var(--amber),0 0 0 4px var(--ink)}
 .btn.sky{background:var(--sky);box-shadow:0 var(--block) 0 #39b9da,0 var(--block) 0 4px var(--ink)}
 .btn.small{font-size:20px;padding:14px 22px 16px}
-.said{margin-top:14px;font-weight:900;color:var(--sky);min-height:1.5em;font-size:16px}
-.ticket .said{color:var(--night)}
+.said{margin-top:12px;font-weight:900;color:var(--sky);min-height:1.5em;font-size:16px}
 
-/* héros */
-.hero{display:grid;grid-template-columns:1.15fr .85fr;grid-template-areas:"t v" "c v";column-gap:56px;align-items:center;padding:28px 0 92px}
-.hero .t{grid-area:t;align-self:end}
-.hero .c{grid-area:c;align-self:start}
-.hero .v{grid-area:v;justify-self:center}
-.age{font-weight:900;color:var(--sky);font-size:18px;margin-bottom:12px}
-.hero h1{font-size:clamp(44px,7.2vw,92px);color:var(--paper);text-shadow:0 5px 0 var(--plum)}
-.hero h1 em{font-style:normal;color:var(--gold);display:block}
-.hero .lead{font-size:22px;max-width:30ch;margin:22px 0 30px;color:#e9e2ff}
-.hero .under{margin-top:22px;font-size:16px;color:#cfc6f5;max-width:34ch}
-.hero .pitch{font-size:20px;color:#e9e2ff;max-width:30ch;margin-top:14px}
-.hero .c{padding-top:22px}
-.hero .under.first{margin-top:12px;color:var(--gold)}
-.hero .under a{color:var(--sky)}
-.chips{list-style:none;display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:18px 0 0}
-.chips li{font-size:14px;font-weight:900;color:var(--ink);background:var(--grass);border-radius:999px;padding:5px 12px}
-.phone{width:min(330px,78vw);aspect-ratio:9/16;border-radius:38px;border:8px solid var(--deep);background:var(--plum) url(a/poster.jpg) center/cover;
-  box-shadow:14px 14px 0 var(--plum);overflow:hidden;transform:rotate(2.5deg)}
-.phone video{width:100%;height:100%;object-fit:cover;display:block}
+/* 1. héros : la vraie partie en plein écran */
+.hero{position:relative;background:var(--deep)}
+.top{position:absolute;inset:0 0 auto;z-index:3;padding-top:calc(14px + env(safe-area-inset-top,0px))}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none}
+.brand img{width:42px;height:42px;border-radius:11px;border:2px solid var(--plum);transition:transform .4s cubic-bezier(.34,1.56,.64,1)}
+.brand:hover img{transform:rotate(-12deg) scale(1.08)}
+.brand b{font-family:"Lilita One";font-weight:400;font-size:23px;color:var(--gold);white-space:nowrap;text-shadow:0 2px 0 var(--deep)}
+.brand b span{color:var(--sky)}
+.top .code{font-size:15px;font-weight:900;text-underline-offset:5px;white-space:nowrap;background:rgba(13,9,33,.55);padding:8px 12px;border-radius:10px}
+.screen{position:relative;height:100svh;min-height:600px;max-height:980px;overflow:hidden}
+.screen video,.screen .poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.screen::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(13,9,33,.55) 0,rgba(13,9,33,0) 18%,rgba(13,9,33,.15) 30%,rgba(13,9,33,.88) 46%,var(--deep) 62%)}
+.hcopy{position:absolute;left:0;right:0;bottom:0;z-index:2;padding-bottom:calc(26px + env(safe-area-inset-bottom,0px))}
+.kicker{font-weight:900;color:var(--sky);font-size:16px;margin-bottom:8px}
+.hero h1{font-size:clamp(42px,11.5vw,96px);color:var(--paper);text-shadow:0 5px 0 var(--plum)}
+.hero h1 span{color:var(--gold);display:block}
+.hero .pitch{font-size:19px;color:#ece6ff;max-width:34ch;margin:14px 0 20px}
+.hero .btn{display:block;max-width:440px}
+.reassure{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:16px;font-size:15px;font-weight:900;color:var(--paper)}
+.reassure li{list-style:none;display:flex;gap:6px;align-items:center}
+.reassure li::before{content:"";width:16px;height:16px;border-radius:5px;background:var(--grass) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%231b1438' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/12px no-repeat}
+.reassure{padding:0}
+.then{margin-top:10px;font-size:15px;color:var(--soft)}
+.then a{color:var(--sky)}
+.sound{position:absolute;right:max(5vw,16px);top:calc(72px + env(safe-area-inset-top,0px));z-index:3;font:900 13px Nunito;color:var(--paper);background:rgba(13,9,33,.55);border-radius:999px;padding:6px 11px;pointer-events:none}
 
-/* bande en escalier (pixels) entre deux fonds */
-.steps-edge{height:24px;background:
-  linear-gradient(var(--night),var(--night)) 0 0/100% 8px no-repeat,
-  repeating-linear-gradient(90deg,var(--night) 0 48px,transparent 48px 96px) 0 8px/100% 8px no-repeat,
-  repeating-linear-gradient(90deg,var(--night) 0 24px,transparent 24px 144px) 0 16px/100% 8px no-repeat}
-.steps-edge.up{transform:scaleY(-1)}
+/* 2. ce qu'on a laissé dehors : des mots barrés, énormes */
+.out{background:var(--grass);color:var(--ink);padding-block:clamp(40px,6vw,72px)}
+.out h2{font-size:clamp(26px,3.6vw,40px);margin-bottom:18px}
+.struck{display:flex;flex-wrap:wrap;gap:6px 28px;padding:0;margin:0}
+.struck li{list-style:none;font-family:"Lilita One";font-size:clamp(30px,5.6vw,64px);line-height:1.1;position:relative;white-space:nowrap}
+.struck li::after{content:"";position:absolute;left:-4px;right:-4px;top:52%;height:.14em;background:#e5394d;border-radius:4px;transform:rotate(-3deg) scaleX(0);transform-origin:left;transition:transform .5s cubic-bezier(.34,1.56,.64,1)}
+.out.on .struck li::after{transform:rotate(-3deg) scaleX(1)}
+.out.on .struck li:nth-child(2)::after{transition-delay:.12s}.out.on .struck li:nth-child(3)::after{transition-delay:.24s}.out.on .struck li:nth-child(4)::after{transition-delay:.36s}.out.on .struck li:nth-child(5)::after{transition-delay:.48s}
+.out p{margin-top:18px;font-weight:800;max-width:62ch}
 
-section{padding:84px 0}
-.alt{background:var(--night)}
-h2{font-size:clamp(32px,4.6vw,56px);margin-bottom:14px}
-.sub{color:#d8d0fa;max-width:56ch;margin-bottom:40px}
-.again{margin-top:44px}
-
-/* mosaïque : tailles inégales, la construction en grand */
-.mosaic{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:210px;gap:14px}
+/* 3. dos de la boîte : chiffres + mosaïque */
+.box{background:var(--night)}
+.nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:30px 0 34px}
+.nums div{background:var(--ink);border:4px solid var(--deep);border-radius:16px;padding:16px 18px}
+.nums b{display:block;font-family:"Lilita One";font-weight:400;font-size:clamp(40px,5vw,60px);line-height:1;color:var(--gold)}
+.nums span{font-size:15px;color:var(--soft)}
+.mosaic{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:210px;gap:14px}
 .tile{position:relative;border-radius:16px;overflow:hidden;border:4px solid var(--deep);margin:0}
-.tile img{width:100%;height:100%;object-fit:cover;display:block}
-.tile figcaption{position:absolute;left:10px;bottom:10px;right:10px;width:fit-content;background:var(--ink);color:var(--paper);font-weight:900;font-size:16px;line-height:1.25;padding:6px 12px;border-radius:9px}
+.tile img{width:100%;height:100%;object-fit:cover;transition:transform .5s cubic-bezier(.34,1.56,.64,1)}
+.tile:hover img{transform:scale(1.06)}
+.tile figcaption{position:absolute;left:10px;bottom:10px;right:10px;width:fit-content;background:var(--ink);color:var(--paper);font-weight:900;font-size:15px;line-height:1.25;padding:6px 11px;border-radius:9px}
 .tile.big{grid-column:span 2;grid-row:span 2}
 .tile.wide{grid-column:span 2}
 
-/* parents */
-.parents{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:start}
-.quiz{margin:28px 0 0;border-radius:16px;overflow:hidden;border:4px solid var(--deep);max-width:420px}
-.quiz img{display:block;width:100%}
-.quiz figcaption{background:var(--ink);font-size:15px;padding:10px 14px;color:#d8d0fa}
-.checks{list-style:none;margin:0;padding:0;display:grid;gap:18px}
-.checks li{display:grid;grid-template-columns:44px 1fr;gap:16px;align-items:start}
-.checks li::before{content:"";width:40px;height:40px;border-radius:10px;background:var(--grass) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%231b1438' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/26px no-repeat;border:3px solid var(--deep)}
-.checks b{display:block;font-size:20px;color:var(--paper)}
-.checks span{color:#d8d0fa;font-size:17px}
+/* 4. le calcul caché */
+.brain{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:center}
+.quiz{margin:0;border-radius:18px;overflow:hidden;border:4px solid var(--deep);box-shadow:12px 12px 0 var(--plum);transform:rotate(-1.5deg)}
+.quiz figcaption{background:var(--night);font-size:15px;padding:10px 14px;color:var(--soft)}
+.ages{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 18px;padding:0}
+.ages li{list-style:none;font-family:"Lilita One";font-size:22px;background:var(--sky);color:var(--ink);border:3px solid var(--deep);border-radius:12px;padding:8px 14px 9px}
+.brain ul.plain{margin:0;padding-left:20px;color:var(--soft)}
+.brain ul.plain li{margin:6px 0}
 
-/* 3 étapes : une vraie suite, donc numérotée */
-ol.how{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;counter-reset:s;margin:40px 0 0;padding:0}
-.how li{list-style:none;counter-increment:s;background:var(--night);border:4px solid var(--deep);border-radius:18px;padding:26px 24px 28px}
-.how li::before{content:counter(s);font-family:"Lilita One";font-weight:400;font-size:54px;line-height:1;color:var(--ink);background:var(--sky);width:74px;height:74px;display:grid;place-items:center;border-radius:14px;border:4px solid var(--deep);margin:-58px 0 18px;box-shadow:0 6px 0 #39b9da}
-.how h3{font-size:26px;color:var(--gold);margin-bottom:8px}
+/* 5. le game designer a 8 ans */
+.maker{background:var(--paper);color:var(--ink)}
+.maker .grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:56px;align-items:center}
+.maker h2{color:var(--ink)}
+.maker .sub{color:#4a4170}
+.ideas{display:grid;gap:12px;margin:0;padding:0}
+.ideas li{list-style:none;display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;background:#fff;border:3px solid var(--ink);border-radius:14px;padding:12px 16px;box-shadow:0 5px 0 var(--ink)}
+.ideas li b{font-family:"Lilita One";font-weight:400;font-size:22px}
+.ideas li span{font-weight:800;color:#4a4170;font-size:15px}
+.ideas li i{font-style:normal;font-family:"Lilita One";font-size:14px;background:var(--gold);border:2px solid var(--ink);border-radius:8px;padding:3px 8px;white-space:nowrap}
 
-/* prix : un ticket avec le code */
-.ticket{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);background:var(--paper);color:var(--ink);border-radius:22px;border:5px solid var(--deep);box-shadow:12px 12px 0 var(--amber);overflow:hidden}
-.ticket .l{padding:38px 40px 36px}
-.ticket .r{padding:38px 40px;background:var(--gold);border-left:5px dashed var(--ink);display:flex;flex-direction:column;justify-content:center;gap:14px}
-.price{font-family:"Lilita One";font-size:clamp(64px,9vw,112px);line-height:.85;margin:10px 0 0}
-.price small{font-size:.3em;display:block;margin-top:6px;font-weight:400}
-.ticket ul{margin:16px 0 26px;padding-left:22px}
-.ticket li{margin:4px 0}
-.codebox{font-family:"Lilita One";font-weight:400;font-size:clamp(16px,5vw,30px);letter-spacing:1px;white-space:nowrap;background:var(--ink);color:var(--gold);padding:16px 12px;border-radius:12px;text-align:center}
-.note{font-size:15px;font-weight:800}
-.refund{margin-top:18px;font-size:16px;font-weight:900}
+/* 6. les épisodes TikTok */
+.eps{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(200px,1fr);gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 2px 18px;margin-top:28px}
+.ep{scroll-snap-align:start;text-decoration:none;display:block}
+.ep img{aspect-ratio:9/16;width:100%;object-fit:cover;border-radius:16px;border:4px solid var(--deep);box-shadow:8px 8px 0 var(--plum);transition:transform .25s cubic-bezier(.34,1.56,.64,1)}
+.ep:hover img{transform:translateY(-6px) rotate(-1deg)}
+.ep b{display:block;margin-top:12px;font-size:16px}
+.ep span{font-size:14px;color:var(--soft)}
 
-/* questions */
-details{border-bottom:3px solid var(--plum);padding:18px 0}
-summary{cursor:pointer;font-family:"Lilita One";font-weight:400;font-size:24px;line-height:1.15;list-style:none;display:flex;justify-content:space-between;gap:16px}
+/* 7. prix + cadeau */
+.price-band{background:var(--night)}
+.deal{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:28px;align-items:stretch}
+.ticket{background:var(--paper);color:var(--ink);border-radius:22px;border:5px solid var(--deep);box-shadow:12px 12px 0 var(--amber);padding:34px 36px}
+.ticket h2{color:var(--ink);font-size:clamp(30px,3.6vw,44px)}
+.price{font-family:"Lilita One";font-size:clamp(72px,10vw,120px);line-height:.85;margin:12px 0 4px;display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}
+.price small{font-size:20px;line-height:1.2;font-family:Nunito;font-weight:900;padding-bottom:8px}
+.later{font-weight:900;color:#b33a2c;font-size:15px}
+.ticket ul{margin:16px 0 24px;padding:0;display:grid;gap:8px}
+.ticket li{list-style:none;padding-left:30px;position:relative;font-weight:800}
+.ticket li::before{content:"";position:absolute;left:0;top:3px;width:20px;height:20px;border-radius:6px;background:var(--grass) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%231b1438' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat}
+.ticket .btn{display:block}
+.ticket .said{color:var(--night)}
+.guarantee{display:flex;gap:12px;align-items:center;margin-top:20px;background:#eaf9e6;border:3px solid var(--ink);border-radius:14px;padding:12px 14px;font-size:15px;font-weight:900}
+.guarantee b{flex-shrink:0;font-family:"Lilita One";font-weight:400;font-size:30px;line-height:1;color:var(--ink);background:var(--grass);border:3px solid var(--ink);border-radius:12px;padding:6px 9px;white-space:nowrap}
+.pay{margin-top:12px;font-size:14px;color:#4a4170;font-weight:800}
+.gift{background:#e5394d;border:5px solid var(--deep);border-radius:22px;padding:34px 32px;display:flex;flex-direction:column;gap:16px;position:relative;overflow:hidden}
+.gift h3{font-size:clamp(30px,3.6vw,42px);color:var(--paper)}
+.gift p{color:#ffe9ec;font-weight:800}
+.card{background:var(--paper);color:var(--ink);border:3px dashed var(--ink);border-radius:16px;padding:18px 18px 16px;transform:rotate(-2.5deg);box-shadow:8px 10px 0 rgba(13,9,33,.35);text-align:center;margin:6px 8px}
+.card strong{display:block;font-family:"Lilita One";font-weight:400;font-size:26px}
+.card .codebox{font-family:"Lilita One";font-size:clamp(18px,4.4vw,26px);letter-spacing:1px;background:var(--ink);color:var(--gold);border-radius:10px;padding:10px 8px;margin:10px 0;white-space:nowrap}
+.card small{font-size:13px;font-weight:800;display:block}
+.gift .btn{background:var(--paper);box-shadow:0 var(--block) 0 #c9b98f,0 var(--block) 0 4px var(--ink);align-self:flex-start}
+.ribbon{position:absolute;top:0;bottom:0;right:44px;width:26px;background:var(--gold);opacity:.9}
+.gift>*{position:relative}
+
+/* 8. questions */
+.faq{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:48px}
+details{border-bottom:3px solid var(--plum);padding:16px 0}
+summary{cursor:pointer;font-family:"Lilita One";font-weight:400;font-size:22px;line-height:1.2;list-style:none;display:flex;justify-content:space-between;gap:16px}
 summary::-webkit-details-marker{display:none}
-summary::after{content:"+";color:var(--gold);font-size:30px;line-height:.8}
+summary::after{content:"+";color:var(--gold);font-size:28px;line-height:.8}
 details[open] summary::after{content:"-"}
-details p{margin-top:10px;color:#d8d0fa;max-width:68ch}
+details p{margin-top:10px;color:var(--soft);max-width:64ch}
 
-/* j'ai un code */
-.redeem{display:flex;gap:14px;flex-wrap:wrap;align-items:stretch;margin-top:22px;max-width:580px}
-.redeem input{flex:1 1 260px;min-width:0;font:900 22px Nunito;letter-spacing:2px;text-transform:uppercase;padding:16px 18px;border-radius:14px;border:4px solid var(--deep);background:var(--paper);color:var(--ink)}
+/* 9. code + idée + pied */
+.codezone{background:var(--night)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.panel{background:var(--ink);border:4px solid var(--deep);border-radius:20px;padding:28px 28px 26px}
+.panel h3{font-size:30px;color:var(--gold);margin-bottom:8px}
+.panel p{color:var(--soft)}
+.redeem{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+.redeem input{flex:1 1 220px;font:900 20px Nunito;letter-spacing:2px;text-transform:uppercase;padding:14px 16px;border-radius:14px;border:4px solid var(--deep);background:var(--paper);color:var(--ink)}
 .redeem input::placeholder{color:#6b6488;letter-spacing:1px}
-
-/* idée */
-.idea{display:grid;grid-template-columns:1fr auto;gap:32px;align-items:center;background:var(--plum);border:4px solid var(--deep);border-radius:20px;padding:30px 34px}
-.idea h3{font-size:30px;color:var(--gold);margin-bottom:8px}
-.idea .btn{justify-self:start}
-
-footer{padding:36px 0 110px;color:#b9b0e6;font-size:15px}
+.panel .btn{margin-top:18px}
+.final{text-align:center}
+.final h2{margin-bottom:10px}
+.final .btn{margin-top:22px}
+footer{padding:30px 0 120px;color:#b9b0e6;font-size:15px;border-top:3px solid var(--plum)}
 footer a{display:inline-block;padding:10px 0;margin-right:18px}
 
-/* barre fixe sur téléphone, une fois le premier écran passé */
+/* barre fixe sur téléphone, après le premier écran */
 .bar{display:none}
 
-@media (max-width:860px){
-  .hero{grid-template-columns:1fr;grid-template-areas:"t" "v" "c";row-gap:22px;padding:8px 0 64px}
-  .hero .c{text-align:center}
-  .hero h1{font-size:clamp(40px,12vw,64px)}
-  .age{font-size:16px;margin-bottom:8px}
-  .phone{width:min(230px,58vw);transform:none;border-radius:30px;border-width:6px;box-shadow:10px 10px 0 var(--plum)}
-  .hero .lead{font-size:18px;margin:16px auto 0;max-width:32ch}
-  .hero .under{margin:16px auto 0;font-size:15px}
-  .hero .pitch{font-size:17px;margin:10px 0 0}
-  .chips{justify-content:center}
-  .c .btn{display:block}
-  ol.how{grid-template-columns:1fr;gap:56px}
-  .mosaic{grid-template-columns:repeat(2,1fr);grid-auto-rows:170px}
-  .parents,.ticket,.idea{grid-template-columns:minmax(0,1fr)}
-  .parents{gap:36px}
-  .ticket .l,.ticket .r{padding:28px 22px}
-  .ticket .r{border-left:0;border-top:5px dashed var(--ink)}
-  section{padding:60px 0}
-  .bar{display:block;position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--deep);padding:10px 16px calc(10px + env(safe-area-inset-bottom));visibility:hidden}
-  .bar.on{visibility:visible}
-  .bar .btn{display:block;font-size:21px;padding:13px 16px 15px;box-shadow:0 5px 0 var(--amber),0 5px 0 4px var(--ink)}
+@media (min-width:900px){
+  .screen{height:min(100svh,900px)}
+  .screen::after{background:linear-gradient(90deg,var(--deep) 0,rgba(13,9,33,.92) 34%,rgba(13,9,33,.15) 62%,rgba(13,9,33,0) 100%)}
+  .screen video,.screen .poster{left:auto;width:min(62%,820px);object-position:center 40%;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 28%);mask-image:linear-gradient(90deg,transparent 0,#000 28%)}
+  .hcopy{top:0;display:flex;align-items:center;padding-bottom:0}
+  .hcopy .wrap{width:100%}
+  .hcopy .in{max-width:560px}
+  .hero h1{font-size:clamp(56px,6vw,84px)}
+  .sound{display:none}
 }
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn{transition:none}}
+@media (max-width:899px){
+  .screen video,.screen .poster{height:66%}
+  .nums{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mosaic{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:170px}
+  .brain,.maker .grid,.deal,.faq,.two{grid-template-columns:minmax(0,1fr)}
+  .brain{gap:36px}
+  .quiz{order:2}
+  .bar{display:block;position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--deep);padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));transform:translateY(110%);transition:transform .3s cubic-bezier(.34,1.3,.64,1)}
+  .bar.on{transform:none}
+  .bar .btn{display:block;font-size:21px;padding:13px 16px 15px;box-shadow:0 5px 0 var(--amber),0 5px 0 4px var(--ink)}
+  .bar small{display:block;text-align:center;color:var(--soft);font-size:12px;margin-top:8px}
+  .ticket,.gift{padding:28px 22px}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}.struck li::after{transform:rotate(-3deg) scaleX(1)}}
 </style>
 </head>
 <body>
-<div class="mock">Gratuit tout de suite, sans compte ni carte bancaire</div>
+<!-- Psst. Tape « biscuit » au clavier n'importe où sur la page. -->
 
-<div class="wrap">
-  <header class="top">
-    <a class="brand" href="#"><img src="a/logo.png" alt=""><b>MEGA <span>CHOOPS</span></b></a>
+<header class="hero" id="hero">
+  <div class="top"><div class="wrap">
+    <a class="brand" href="#hero" aria-label="MEGA CHOOPS, haut de page"><img src="a/logo.png" alt=""><b>MEGA <span>CHOOPS</span></b></a>
     <a class="code" href="#code">J’ai un code</a>
-  </header>
-
-  <div class="hero" id="hero">
-    <div class="t">
-      <p class="age">Fait par un papa et son fils de 8 ans</p>
-      <h1>Un monde en&nbsp;blocs <em>à sauver.</em></h1>
-      <p class="pitch">Le jeu d’aventure des 7-10 ans où les portes s’ouvrent avec du calcul mental.</p>
-    </div>
-    <div class="v">
-      <div class="phone">
-        <video src="a/hero.mp4" poster="a/poster.jpg" autoplay muted loop playsinline aria-label="Extraits du jeu"></video>
-      </div>
-    </div>
-    <div class="c">
-      <a class="btn" href="jouer/">Jouer gratuitement maintenant</a>
-      <p class="under first">Ça démarre tout de suite, dans le navigateur. Rien à installer, pas de compte, pas de carte bancaire.</p>
+  </div></div>
+  <div class="screen">
+    <img class="poster" src="a/v2-poster.jpg" alt="" fetchpriority="high">
+    <video id="hv" muted loop playsinline preload="none" poster="a/v2-poster.jpg" aria-hidden="true" data-webm="a/v2-hero.webm" data-mp4="a/v2-hero.mp4"></video>
+    <span class="sound">Vraie partie, sans montage</span>
+    <div class="hcopy"><div class="wrap"><div class="in">
+      <p class="kicker">Le jeu d’aventure en blocs des 7-10 ans</p>
+      <h1>Pilote. Construis. <span>Bats VORTAX.</span></h1>
+      <p class="pitch">Avions, boss géants, îles dans le ciel. Et des portes qui s’ouvrent avec du calcul mental.</p>
+      <a class="btn" href="jouer/">Jouer gratuitement</a>
       <p class="said" role="status"></p>
-      <ul class="chips"><li>Sans pub</li><li>Sans achat caché</li><li>Sans chat avec des inconnus</li></ul>
-      <p class="lead">Construire, piloter, battre des boss. Et réviser ses tables sans s’en rendre compte.</p>
-      <p class="under">15&nbsp;minutes gratuites. Si ça lui plaît&nbsp;: le jeu complet pour 4,99&nbsp;€, une seule fois. <a href="#prix">L’offrir pour Noël</a></p>
-    </div>
+      <ul class="reassure"><li>15 min offertes</li><li>Sans compte</li><li>Rien à installer</li></ul>
+      <p class="then">Ça lui plaît&nbsp;? 4,99&nbsp;€ une seule fois, pas d’abonnement. <a href="#prix">L’offrir pour Noël</a></p>
+    </div></div></div>
   </div>
-</div>
+</header>
 
-<div class="steps-edge up"></div>
-<section class="alt">
+<section class="out" id="dehors">
   <div class="wrap">
-    <h2>Ce qu’il y a dedans</h2>
-    <p class="sub">Deux mondes, 27 missions, des boss géants et des véhicules à piloter.</p>
+    <h2>Ce qu’on a laissé dehors</h2>
+    <ul class="struck"><li>Les pubs</li><li>Les achats cachés</li><li>L’abonnement</li><li>Le chat avec des inconnus</li><li>Le compte à créer</li></ul>
+    <p>Un seul paiement débloque tout, pour toute la famille. Pas de joueurs en ligne, pas de vidéo à regarder pour continuer, rien qu’on vous demande sur votre enfant.</p>
+  </div>
+</section>
+
+<section class="box">
+  <div class="wrap">
+    <h2>Ce qu’il y a dans la boîte</h2>
+    <p class="sub">Un vrai jeu d’aventure, pas une appli de devoirs déguisée.</p>
+    <div class="nums">
+      <div><b>27</b><span>missions à suivre</span></div>
+      <div><b>2</b><span>mondes, du ciel aux abysses</span></div>
+      <div><b>8</b><span>véhicules à piloter</span></div>
+      <div><b>4</b><span>boss géants à battre</span></div>
+    </div>
     <div class="mosaic">
-      <figure class="tile big"><img src="a/construire.jpg" alt="Une maison en briques en construction" loading="lazy"><figcaption>Construire ce qu’on veut</figcaption></figure>
+      <figure class="tile big"><img src="a/construire.jpg" alt="Une maison en briques construite bloc par bloc" loading="lazy"><figcaption>Construire ce qu’on veut</figcaption></figure>
       <figure class="tile"><img src="a/jet.jpg" alt="Un jet en vol" loading="lazy"><figcaption>Piloter un jet</figcaption></figure>
       <figure class="tile"><img src="a/dino.jpg" alt="Un dinosaure vert monté par le héros" loading="lazy"><figcaption>Chevaucher Bambou, le dino</figcaption></figure>
       <figure class="tile wide"><img src="a/fulgor2.jpg" alt="Le boss Fulgor entouré d'éclairs" loading="lazy"><figcaption>Affronter Fulgor, le géant de foudre</figcaption></figure>
-      <figure class="tile"><img src="a/kart2.jpg" alt="Une course de karts sur un arc-en-ciel" loading="lazy"><figcaption>Faire la course en kart</figcaption></figure>
+      <figure class="tile"><img src="a/kart2.jpg" alt="Une course de karts sur un arc-en-ciel" loading="lazy"><figcaption>Course de kart sur un arc-en-ciel</figcaption></figure>
       <figure class="tile"><img src="a/sousmarin2.jpg" alt="Un sous-marin jaune sous l'eau" loading="lazy"><figcaption>Plonger dans les Abysses</figcaption></figure>
-      <figure class="tile"><img src="a/chien.jpg" alt="Un chien en blocs" loading="lazy"><figcaption>Adopter Biscuit, le chien</figcaption></figure>
-      <figure class="tile"><img src="a/etoile.jpg" alt="Une île qui flotte dans le ciel" loading="lazy"><figcaption>Explorer 5 îles volantes</figcaption></figure>
+      <figure class="tile"><img src="a/chien.jpg" alt="Biscuit, le chien en blocs" loading="lazy"><figcaption>Adopter Biscuit, le chien</figcaption></figure>
+      <figure class="tile"><img src="a/etoile.jpg" alt="Une île qui flotte dans le ciel" loading="lazy"><figcaption>Explorer les îles volantes</figcaption></figure>
     </div>
-    <p class="again"><a class="btn" href="jouer/">Jouer gratuitement</a></p>
-    <p class="said" role="status"></p>
   </div>
 </section>
-<div class="steps-edge"></div>
 
 <section>
-  <div class="wrap parents">
+  <div class="wrap brain">
+    <figure class="quiz"><img src="a/quiz.jpg" alt="Un Bloc Mystère pose la question 8 fois 2 avec quatre réponses" loading="lazy"><figcaption>Un Bloc Mystère : bonne réponse, le bloc s’ouvre.</figcaption></figure>
     <div>
-      <h2>Pour les parents</h2>
-      <p class="sub" style="margin-bottom:0">MEGA CHOOPS a été fait par un papa et son fils de 8 ans. Lui invente les boss, les véhicules et les pièges, le papa les construit le soir. Tout ce qui nous agace dans les jeux pour enfants, on l’a laissé dehors.</p>
-      <figure class="quiz"><img src="a/quiz.jpg" alt="Un Bloc Mystère pose la question 8 fois 2" loading="lazy"><figcaption>Un Bloc Mystère : une bonne réponse, et le bloc s’ouvre.</figcaption></figure>
+      <h2>Il révise ses tables sans s’en rendre compte</h2>
+      <p class="sub">Les Blocs Mystère et les grandes grilles posent des questions de son niveau. Pour avancer, il faut trouver la réponse. Personne n’a besoin de lui dire « fais tes devoirs ».</p>
+      <ul class="ages" aria-label="Niveaux des exercices"><li>6-7 ans</li><li>8-9 ans</li><li>10-11 ans</li></ul>
+      <ul class="plain">
+        <li>Tables, calcul mental et orthographe, au niveau choisi au début.</li>
+        <li>Une erreur ne fait jamais perdre : le jeu montre la bonne réponse et en pose une autre.</li>
+        <li>Combats façon dessin animé : pas de sang, les monstres éclatent en petits blocs.</li>
+      </ul>
     </div>
-    <ul class="checks">
-      <li><div><b>Aucune publicité</b><span>Ni bannière, ni vidéo à regarder pour continuer.</span></div></li>
-      <li><div><b>Aucun achat dans le jeu</b><span>Un seul paiement, et tout est débloqué pour toujours.</span></div></li>
-      <li><div><b>Aucun inconnu</b><span>Pas de chat, pas de joueurs en ligne, pas de compte à créer.</span></div></li>
-      <li><div><b>Des combats façon dessin animé</b><span>On affronte des monstres avec des canons, un tank ou un jet, mais il n’y a ni sang ni victimes&nbsp;: les monstres éclatent en petits blocs.</span></div></li>
-      <li><div><b>Des maths et du français cachés</b><span>Les Blocs Mystère posent des questions de son niveau&nbsp;: tables, calcul, orthographe.</span></div></li>
+  </div>
+</section>
+
+<section class="maker">
+  <div class="wrap grid">
+    <div>
+      <h2>Le game designer a 8 ans</h2>
+      <p class="sub">Il voulait SON jeu vidéo. Alors son papa le programme le soir, et lui décide de tout : les boss, les véhicules, les pièges. Quand une idée ne lui plaît pas, elle saute.</p>
+      <p class="sub" style="margin-top:14px">Vos enfants peuvent aussi proposer la leur. Chaque mois, on en choisit une et on l’ajoute au jeu, pour tout le monde.</p>
+    </div>
+    <ul class="ideas">
+      <li><i>Son idée</i><div><b>Des îles dans le ciel</b><br><span>reliées par des routes où l’on drifte en voiture</span></div></li>
+      <li><i>Son idée</i><div><b>Des avions à piloter</b><br><span>pour voler d’une île à l’autre</span></div></li>
+      <li><i>Son idée</i><div><b>Des monstres-toilettes</b><br><span>oui, vraiment</span></div></li>
+      <li><i>Son idée</i><div><b>Des zombies mutants</b><br><span>et un zombie géant, pour avoir un peu peur</span></div></li>
     </ul>
   </div>
 </section>
 
-<div class="steps-edge up"></div>
-<section class="alt" id="essai">
+<section>
   <div class="wrap">
-    <h2>D’abord on joue. Ensuite on décide.</h2>
-    <p class="sub">Votre enfant essaie le vrai jeu. Vous payez seulement s’il veut continuer.</p>
-    <ol class="how" style="--x:0">
-      <li style="background:var(--ink)"><h3>Votre enfant joue 15&nbsp;minutes</h3><p>Le vrai jeu, depuis le début. Sa partie est gardée.</p></li>
-      <li style="background:var(--ink)"><h3>Vous débloquez le jeu</h3><p>4,99&nbsp;€, une seule fois. Carte, Apple Pay ou Google Pay, sur une page de paiement sécurisée.</p></li>
-      <li style="background:var(--ink)"><h3>Vous recevez un code</h3><p>Il s’affiche juste après le paiement et arrive aussi par mail. On le tape une fois, et la partie reprend là où elle s’était arrêtée.</p></li>
-    </ol>
-  </div>
-</section>
-<div class="steps-edge"></div>
-
-<section id="prix">
-  <div class="wrap">
-    <div class="ticket">
-      <div class="l">
-        <h2>Le jeu complet</h2>
-        <p class="price">4,99&nbsp;€<small>une seule fois</small></p>
-        <ul>
-          <li>Les deux mondes et les 27 missions</li>
-          <li>Un seul achat pour toute la famille</li>
-          <li>Sur ordinateur, tablette et téléphone</li>
-          <li>Les prochaines missions comprises, sans supplément</li>
-        </ul>
-        <a class="btn" href="acheter.php">Acheter le jeu complet</a>
-        <p class="said" role="status"></p>
-        <p class="refund">Pas convaincus&nbsp;? Remboursé sous 14&nbsp;jours, sur simple mail.</p>
-        <p class="note">Prix de lancement jusqu’au 6 janvier 2027, 6,99&nbsp;€ ensuite.</p>
-        <p class="note"><b>Un cadeau qui ne se perd pas sous le sapin&nbsp;:</b> après le paiement, imprimez la carte cadeau avec le code et glissez-la dans une carte de vœux. Rien à livrer.</p>
-      </div>
-      <div class="r">
-        <p class="note">Après le paiement, vous recevez par mail un code comme celui-ci&nbsp;:</p>
-        <div class="codebox">CHOOPS-7K2M-9QXD</div>
-        <p class="note">Le code marche sur vos appareils&nbsp;: ordinateur, tablette, téléphone. La partie, elle, reste sur l’appareil où elle a été jouée.</p>
-        <p class="note">Code perdu&nbsp;? Écrivez à bonjour@megachoops.com, on vous le renvoie.</p>
-      </div>
+    <h2>Les aventures continuent sur TikTok</h2>
+    <p class="sub">Un nouvel épisode tourné dans le jeu chaque jour sur @megachoops.</p>
+    <div class="eps" tabindex="0" aria-label="Épisodes TikTok">
+      <a class="ep" href="https://www.tiktok.com/@megachoops"><img src="a/ep-pique.jpg" alt="Épisode : l'avion pique vers le village" loading="lazy"><b>Il va s’écraser ?!</b><span>Avion, épisode 4</span></a>
+      <a class="ep" href="https://www.tiktok.com/@megachoops"><img src="a/ep-redresse.jpg" alt="Épisode : l'avion redresse au dernier moment" loading="lazy"><b>Il redresse… ou pas ?</b><span>Avion, épisode 5</span></a>
+      <a class="ep" href="https://www.tiktok.com/@megachoops"><img src="a/ep-touche.jpg" alt="Épisode : le pilote tourne en rond" loading="lazy"><b>Mauvaise touche</b><span>Premier vol</span></a>
+      <a class="ep" href="https://www.tiktok.com/@megachoops"><img src="a/ep-vortax.jpg" alt="Épisode : VORTAX face à Biscuit" loading="lazy"><b>VORTAX contre Biscuit</b><span>Épisode 1</span></a>
     </div>
   </div>
 </section>
 
-<section class="alt">
-  <div class="wrap">
-    <h2>Questions fréquentes</h2>
-    <details><summary>Sur quels appareils ça marche&nbsp;?</summary><p>Sur un ordinateur, une tablette ou un téléphone récent, dans Chrome, Safari, Edge ou Firefox. Sur téléphone, on peut l’ajouter à l’écran d’accueil pour jouer en plein écran.</p></details>
-    <details><summary>Comment on joue sur téléphone&nbsp;?</summary><p>Avec les pouces&nbsp;: une manette à gauche pour se déplacer, des boutons à droite pour sauter, construire et tirer. Sur ordinateur, au clavier et à la souris.</p></details>
-    <details><summary>Faut-il télécharger quelque chose&nbsp;?</summary><p>Non. Le jeu se lance depuis cette page.</p></details>
-    <details><summary>Que se passe-t-il à la fin de l’essai&nbsp;?</summary><p>Le jeu se met en pause et propose de le débloquer. La partie est gardée&nbsp;: avec le code, votre enfant reprend là où il en était.</p></details>
-    <details><summary>Y a-t-il de la violence&nbsp;?</summary><p>Des combats façon dessin animé&nbsp;: on affronte des monstres et des boss avec des canons, un tank ou un jet, mais il n’y a ni sang ni victimes. Les monstres éclatent en petits blocs.</p></details>
-    <details><summary>Mon enfant ne connaît pas encore ses tables, c’est grave&nbsp;?</summary><p>Non. On choisit l’âge des exercices au début (6-7, 8-9 ou 10-11 ans), et une erreur ne fait jamais perdre la partie&nbsp;: le jeu montre la bonne réponse et pose une autre question.</p></details>
-    <details><summary>Mes enfants peuvent-ils jouer chacun sur leur appareil&nbsp;?</summary><p>Oui, un seul achat débloque le jeu sur tous les appareils de la famille.</p></details>
-    <details><summary>Est-ce un abonnement&nbsp;?</summary><p>Non. Un seul paiement, rien d’autre ensuite.</p></details>
-    <details><summary>Que faites-vous de mon adresse mail&nbsp;?</summary><p>Elle sert à vous envoyer le code et à vous le renvoyer si vous le perdez. Aucune publicité, aucune revente, et nous ne demandons rien sur votre enfant.</p></details>
-    <p class="again"><a class="btn" href="jouer/">Jouer gratuitement</a></p>
-    <p class="said" role="status"></p>
+<section class="price-band" id="prix">
+  <div class="wrap deal">
+    <div class="ticket">
+      <h2>Le jeu complet</h2>
+      <p class="price">4,99&nbsp;€<small>une seule fois<br>pour toute la famille</small></p>
+      <p class="later">Prix de lancement jusqu’au 6 janvier 2027, 6,99&nbsp;€ ensuite.</p>
+      <ul>
+        <li>Les 2 mondes et les 27 missions</li>
+        <li>Sur ordinateur, tablette et téléphone</li>
+        <li>Les prochaines missions comprises, sans supplément</li>
+        <li>La partie de l’essai continue là où elle s’est arrêtée</li>
+      </ul>
+      <a class="btn" href="acheter.php">Débloquer le jeu complet</a>
+      <p class="said" role="status"></p>
+      <p class="guarantee"><b>14 j</b><span>Pas convaincus ? Remboursé sous 14 jours, sur simple mail. Sans justification.</span></p>
+      <p class="pay">Carte, Apple Pay ou Google Pay, sur la page de paiement sécurisée Stripe. Le code arrive tout de suite à l’écran et par mail.</p>
+    </div>
+    <div class="gift">
+      <span class="ribbon" aria-hidden="true"></span>
+      <h3>Le cadeau qui ne se perd pas sous le sapin</h3>
+      <p>Après le paiement, imprimez la carte cadeau avec le code et glissez-la dans une carte de vœux. Rien à livrer, rien à emballer, prêt en deux minutes.</p>
+      <div class="card" aria-label="Exemple de carte cadeau">
+        <strong>MEGA CHOOPS</strong>
+        <small>Ce code ouvre le jeu complet</small>
+        <div class="codebox">CHOOPS-7K2M-9QXD</div>
+        <small>megachoops.com, puis « J’ai déjà un code »</small>
+      </div>
+      <a class="btn" href="acheter.php">Offrir le jeu, 4,99&nbsp;€</a>
+      <p class="said" role="status"></p>
+    </div>
   </div>
 </section>
 
-<section id="code">
-  <div class="wrap">
-    <h2>J’ai déjà un code</h2>
-    <p class="sub" style="margin-bottom:0">Tapez-le ici. Le jeu complet s’ouvre sur cet appareil.</p>
-    <form class="redeem" onsubmit="return false">
-      <input type="text" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" maxlength="20" placeholder="CHOOPS-XXXX-XXXX" aria-label="Votre code">
-      <button class="btn sky small" id="redeem">Débloquer</button>
-    </form>
-    <p class="said" role="status"></p>
+<section>
+  <div class="wrap faq">
+    <div>
+      <h2>Questions de parents</h2>
+      <p class="sub">Une autre question ? Écrivez à bonjour@megachoops.com, on répond nous-mêmes.</p>
+    </div>
+    <div>
+      <details><summary>Sur quels appareils ça marche ?</summary><p>Ordinateur, tablette ou téléphone récent, dans Chrome, Safari, Edge ou Firefox. Sur téléphone, on peut l’ajouter à l’écran d’accueil pour jouer en plein écran. Au clavier et à la souris sur ordinateur, avec les pouces sur téléphone.</p></details>
+      <details><summary>Que se passe-t-il à la fin des 15 minutes ?</summary><p>Le jeu se met en pause et propose de le débloquer. La partie est gardée : avec le code, votre enfant reprend là où il en était.</p></details>
+      <details><summary>Est-ce un abonnement ?</summary><p>Non. Un seul paiement, rien d’autre ensuite. Et remboursé sous 14 jours si ça ne lui plaît pas.</p></details>
+      <details><summary>Mes enfants peuvent-ils jouer chacun sur leur appareil ?</summary><p>Oui, un seul achat débloque le jeu sur tous les appareils de la famille. Chaque appareil garde sa propre partie.</p></details>
+      <details><summary>Mon enfant ne connaît pas encore ses tables, c’est grave ?</summary><p>Non. On choisit le niveau au début (6-7, 8-9 ou 10-11 ans), et une erreur ne fait jamais perdre la partie.</p></details>
+      <details><summary>Que faites-vous de mon adresse mail ?</summary><p>Elle sert à vous envoyer le code et à vous le renvoyer si vous le perdez. Aucune publicité, aucune revente, et nous ne demandons rien sur votre enfant.</p></details>
+    </div>
+  </div>
+</section>
 
-    <div class="idea" style="margin-top:72px">
-      <div>
-        <h3>Une idée pour le jeu&nbsp;?</h3>
-        <p>Un animal, un véhicule, un boss, une île&nbsp;? Écrivez-nous avec votre enfant. Chaque mois, on en choisit une et on l’ajoute au jeu, pour tout le monde.</p>
-        <p class="said" role="status"></p>
-      </div>
+<section class="codezone" id="code">
+  <div class="wrap two">
+    <div class="panel">
+      <h3>J’ai déjà un code</h3>
+      <p>Tapez-le ici. Le jeu complet s’ouvre sur cet appareil.</p>
+      <form class="redeem" onsubmit="return false">
+        <input id="code-in" type="text" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" maxlength="20" placeholder="CHOOPS-XXXX-XXXX" aria-label="Votre code">
+        <button class="btn sky small" id="redeem">Débloquer</button>
+      </form>
+      <p class="said" role="status"></p>
+    </div>
+    <div class="panel">
+      <h3>Une idée pour le jeu ?</h3>
+      <p>Un animal, un véhicule, un boss, une île ? Écrivez-nous avec votre enfant à bonjour@megachoops.com.</p>
       <a class="btn sky small" href="mailto:bonjour@megachoops.com?subject=Une%20id%C3%A9e%20pour%20MEGA%20CHOOPS">Envoyer une idée</a>
     </div>
+  </div>
+  <div class="wrap final" style="margin-top:72px">
+    <h2>Le plus simple, c’est d’essayer.</h2>
+    <p class="sub" style="margin:0 auto">15 minutes, le vrai jeu depuis le début. Vous déciderez après.</p>
+    <a class="btn" href="jouer/">Jouer gratuitement</a>
+    <p class="said" role="status"></p>
   </div>
 </section>
 
 <footer>
   <div class="wrap">
-    <p><a href="infos.html#mentions">Mentions légales</a><a href="infos.html#vente">Conditions de vente</a><a href="infos.html#confidentialite">Confidentialité</a><a href="mailto:bonjour@megachoops.com">Contact</a></p>
+    <p><a href="infos.html#mentions">Mentions légales</a><a href="infos.html#vente">Conditions de vente</a><a href="infos.html#confidentialite">Confidentialité</a><a href="mailto:bonjour@megachoops.com">bonjour@megachoops.com</a></p>
     <p>MEGA CHOOPS, un jeu fait en famille.</p>
   </div>
 </footer>
 
-<div class="bar" id="bar"><a class="btn" href="jouer/">Jouer gratuitement</a></div>
+<div class="bar" id="bar"><a class="btn" href="jouer/">Jouer gratuitement</a><small>15 min offertes · puis 4,99 € une fois</small></div>
 
 <script>
 // compteur anonyme (totaux par jour, sans cookie ni identifiant) : d'où viennent les visiteurs, combien lancent l'essai
 (function(){var src='';try{var q=new URLSearchParams(location.search).get('s');if(q&&/^[a-z0-9_-]{1,20}$/.test(q)){localStorage.setItem('mc-src',q)}src=localStorage.getItem('mc-src')||''}catch(e){}
 function b(e){try{navigator.sendBeacon&&navigator.sendBeacon('api/compte.php',new URLSearchParams({e:e,s:src}))}catch(x){}}
 b('page');document.querySelectorAll('a[href="jouer/"]').forEach(function(a){a.addEventListener('click',function(){b('clic_jouer')})});
-document.querySelectorAll('a[href^="acheter.php"]').forEach(function(a){a.addEventListener('click',function(){b('clic_payer')})})})();
+document.querySelectorAll('a[href^="acheter.php"]').forEach(function(a){a.addEventListener('click',function(){b(a.closest('.gift')?'cadeau':'clic_payer')})})})();
 </script>
 <script>
-// Paiement pas encore ouvert : ces boutons le disent, juste à côté d'eux.
-const T={paiement:"Le paiement ouvre dans quelques jours. En attendant, l'essai de 15 minutes est ouvert.",code:"Les codes seront actifs dès l'ouverture du paiement.",idee:"Cette option ouvrira après le lancement du jeu."};
+{
 // Le bouton d'achat passe par acheter.php, qui choisit le bon lien de paiement.
-if(new URLSearchParams(location.search).get('test')==='1')document.querySelectorAll('a[href="acheter.php"]').forEach(b=>b.href='acheter.php?test=1');
-if(new URLSearchParams(location.search).get('bientot')==='1'){const o=document.querySelector('#prix .said');if(o){o.textContent="Le paiement ouvre dans quelques jours. En attendant, l'essai de 15 minutes est ouvert.";}}
-document.querySelectorAll('[data-mock]').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();
-  let box=b.closest('.bar')?document.querySelector('#hero .said'):null,n=b.closest('p,form')||b;
-  if(!box){box=b.parentElement.querySelector('.said');while(!box&&n){n=n.nextElementSibling;if(n&&n.classList.contains('said'))box=n;}}
-  if(box){box.textContent=T[b.dataset.mock];if(b.closest('.bar'))box.scrollIntoView({block:'center'});}}));
+const Q=new URLSearchParams(location.search);
+if(Q.get('test')==='1')document.querySelectorAll('a[href="acheter.php"]').forEach(b=>b.href='acheter.php?test=1');
+if(Q.get('bientot')==='1'){const o=document.querySelector('#prix .said');if(o)o.textContent="Le paiement ouvre dans quelques jours. En attendant, l'essai de 15 minutes est ouvert.";}
 
 // Codes d'accès : seules les empreintes sont ici, jamais les codes.
 const CODES=["b54f953790426c05227a8e7b7cc3530f4de98fbd36f4cbbc8a2dad3e4ca5bdc7"];
 document.getElementById('redeem').addEventListener('click',async e=>{const f=e.target.closest('form'),out=f.nextElementSibling,
   v=f.querySelector('input').value.toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/^CH[O0][O0]PS/,'').replace(/O/g,'0').replace(/[IL]/g,'1').replace(/U/g,'V');
-  const c='CHOOPS-'+v.slice(0,4)+'-'+v.slice(4,8),b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(c)),
-  h=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+  const c='CHOOPS-'+v.slice(0,4)+'-'+v.slice(4,8),bf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(c)),
+  h=[...new Uint8Array(bf)].map(x=>x.toString(16).padStart(2,'0')).join('');
   const oui=j=>{try{localStorage.setItem('mc-debloque',j)}catch(_){}out.innerHTML='Code accepté : le jeu complet est débloqué sur cet appareil. <a href="jouer/" style="color:inherit">Jouer</a>';};
   if(CODES.includes(h))return oui(h);
   if(v.length!==8){out.textContent="Un code a 8 caractères après CHOOPS. Vérifiez qu'il est complet.";return;}
@@ -361,12 +421,27 @@ document.getElementById('redeem').addEventListener('click',async e=>{const f=e.t
   try{const r=await fetch('api/verifier.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:c})}),d=await r.json();
     if(d.ok)oui(d.jeton);else out.textContent=d.attendre?"Trop d'essais. Réessayez dans un quart d'heure.":"Ce code n'est pas reconnu. Vérifiez les lettres et les chiffres.";}
   catch(_){out.textContent="Impossible de vérifier le code pour l'instant. Vérifiez votre connexion et réessayez.";}});
-{const u=new URLSearchParams(location.search),k=u.get('code');if(k){document.querySelector('.redeem input').value=k;let d=null;try{d=localStorage.getItem('mc-debloque')}catch(_){}if(d)document.querySelector('#code .said').innerHTML='Le jeu est déjà débloqué sur cet appareil. <a href="jouer/" style="color:inherit">Jouer</a>';else document.getElementById('redeem').click();}}
-// barre fixe : seulement quand le premier bouton est sorti de l'écran
+{const k=Q.get('code');if(k){document.querySelector('.redeem input').value=k;let d=null;try{d=localStorage.getItem('mc-debloque')}catch(_){}if(d)document.querySelector('#code .said').innerHTML='Le jeu est déjà débloqué sur cet appareil. <a href="jouer/" style="color:inherit">Jouer</a>';else document.getElementById('redeem').click();}}
+
+// héros en trois temps : l'image d'abord, la vidéo ensuite (sauf si on a demandé moins d'animations ou en mode économie de données)
+const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches,save=navigator.connection&&navigator.connection.saveData;
+const hv=document.getElementById('hv');
+if(!reduce&&!save){const s=document.createElement('source'),m=document.createElement('source');
+  s.src=hv.dataset.webm;s.type='video/webm';m.src=hv.dataset.mp4;m.type='video/mp4';hv.append(s,m);hv.preload='auto';
+  const go=()=>{hv.play().then(()=>{document.querySelector('.screen .poster').style.opacity=0}).catch(()=>{})};
+  hv.addEventListener('canplay',go,{once:true});addEventListener('load',()=>hv.load(),{once:true});}
+
+// barre fixe : seulement quand le bouton du héros est sorti de l'écran
 const bar=document.getElementById('bar'),first=document.querySelector('#hero .btn');
-if('IntersectionObserver'in window)new IntersectionObserver(([x])=>bar.classList.toggle('on',!x.isIntersecting)).observe(first);
-// vidéo à l'arrêt si la personne a demandé moins d'animations
-if(matchMedia('(prefers-reduced-motion:reduce)').matches){const v=document.querySelector('video');v.removeAttribute('autoplay');v.pause();}
+const io=new IntersectionObserver(([x])=>bar.classList.toggle('on',!x.isIntersecting&&x.boundingClientRect.top<0));io.observe(first);
+// les mots se barrent quand la bande arrive
+const out=document.getElementById('dehors');
+const io2=new IntersectionObserver(([x])=>{if(x.isIntersecting){out.classList.add('on');io2.disconnect()}},{threshold:.4});io2.observe(out);
+
+// easter egg : taper « biscuit »
+let typed='';addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;typed=(typed+e.key).slice(-7).toLowerCase();
+  if(typed==='biscuit'){const im=document.querySelector('.brand img');im.style.transform='rotate(720deg) scale(1.3)';document.querySelector('.brand b').textContent='WOUF WOUF';setTimeout(()=>{im.style.transform='';document.querySelector('.brand b').innerHTML='MEGA <span>CHOOPS</span>'},1800)}});
+}
 </script>
 </body>
 </html>
