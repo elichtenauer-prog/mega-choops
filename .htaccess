@@ -1,5 +1,7 @@
 Options -Indexes
 RedirectMatch 404 /\.(git|nojekyll|htaccess)
+# Pages d'autres projets ou de test présentes dans le dépôt : pas servies sur megachoops.com
+RedirectMatch 404 ^/(atlas|jouer-test|index-v1\.html)(/|$)
 <IfModule mod_rewrite.c>
 RewriteEngine On
 RewriteCond %{HTTPS} off
