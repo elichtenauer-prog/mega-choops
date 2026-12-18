@@ -42,6 +42,12 @@ section{padding-block:clamp(56px,8vw,104px)}
 h2{font-size:clamp(34px,5vw,60px);margin-bottom:14px}
 .sub{color:var(--soft);max-width:58ch;font-size:18px}
 
+.amis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:22px;margin-top:32px}
+.amis figure{margin:0;background:var(--night);color:var(--paper);border:4px solid var(--ink);border-radius:18px;overflow:hidden;box-shadow:0 var(--block) 0 var(--amber)}
+.amis img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}
+.amis figcaption{padding:16px 18px 20px}
+.amis b{display:block;font-family:"Lilita One";font-weight:400;font-size:25px;line-height:1.1;color:var(--gold);margin-bottom:6px}
+
 /* bouton bloc : ombre dure décalée, comme un bloc posé */
 .btn{display:inline-block;font-family:"Lilita One";font-weight:400;font-size:25px;line-height:1;text-decoration:none;text-align:center;color:var(--ink);background:var(--gold);padding:19px 30px 21px;border:4px solid var(--ink);border-radius:14px;box-shadow:0 var(--block) 0 var(--amber),0 var(--block) 0 4px var(--ink);transition:transform .09s cubic-bezier(.34,1.56,.64,1),box-shadow .09s;cursor:pointer}
 .btn:hover{transform:translateY(2px);box-shadow:0 6px 0 var(--amber),0 6px 0 4px var(--ink)}
@@ -221,15 +227,15 @@ footer a{display:inline-block;padding:10px 0;margin-right:18px}
   <div class="screen">
     <img class="poster" src="a/v2-poster.jpg" alt="" fetchpriority="high">
     <video id="hv" muted loop playsinline preload="none" poster="a/v2-poster.jpg" aria-hidden="true" data-webm="a/v2-hero.webm" data-mp4="a/v2-hero.mp4"></video>
-    <span class="sound">Vraie partie, sans montage</span>
+    <span class="sound">Images du jeu</span>
     <div class="hcopy"><div class="wrap"><div class="in">
       <p class="kicker">Le jeu d’aventure en blocs des 7-10 ans</p>
-      <h1>Pilote. Construis. <span>Bats VORTAX.</span></h1>
-      <p class="pitch">Avions, boss géants, îles dans le ciel. Et des portes qui s’ouvrent avec du calcul mental.</p>
+      <h1>L’aventure qui <span>fait calculer.</span></h1>
+      <p class="pitch">Avions, boss géants, îles dans le ciel. Et des grilles qui s’ouvrent quand votre enfant trouve la bonne réponse.</p>
       <a class="btn" href="jouer/">Jouer gratuitement</a>
       <p class="said" role="status"></p>
       <ul class="reassure"><li>15 min offertes</li><li>Sans compte</li><li>Rien à installer</li></ul>
-      <p class="then">Ça lui plaît&nbsp;? 4,99&nbsp;€ une seule fois, pas d’abonnement. <a href="#prix">L’offrir pour Noël</a></p>
+      <p class="then">Sur téléphone, on joue à l’horizontale. Puis 4,99&nbsp;€ une seule fois. <a href="#cadeau">L’offrir pour Noël</a></p>
     </div></div></div>
   </div>
 </header>
@@ -269,14 +275,26 @@ footer a{display:inline-block;padding:10px 0;margin-right:18px}
   <div class="wrap brain">
     <figure class="quiz"><img src="a/quiz.jpg" alt="Un Bloc Mystère pose la question 8 fois 2 avec quatre réponses" loading="lazy"><figcaption>Un Bloc Mystère : bonne réponse, le bloc s’ouvre.</figcaption></figure>
     <div>
-      <h2>Il révise ses tables sans s’en rendre compte</h2>
+      <h2>Les tables font partie de l’aventure</h2>
       <p class="sub">Les Blocs Mystère et les grandes grilles posent des questions de son niveau. Pour avancer, il faut trouver la réponse. Personne n’a besoin de lui dire « fais tes devoirs ».</p>
       <ul class="ages" aria-label="Niveaux des exercices"><li>6-7 ans</li><li>8-9 ans</li><li>10-11 ans</li></ul>
       <ul class="plain">
         <li>Tables, calcul mental et orthographe, au niveau choisi au début.</li>
         <li>Une erreur ne fait jamais perdre : le jeu montre la bonne réponse et en pose une autre.</li>
-        <li>Combats façon dessin animé : pas de sang, les monstres éclatent en petits blocs.</li>
+        <li>Il y a des combats et des armes de jeu (pistolet, lance-roquettes, pioche), contre des monstres en blocs. Pas de sang.</li>
       </ul>
+    </div>
+  </div>
+</section>
+
+<section class="box" id="camp">
+  <div class="wrap">
+    <h2>Nouveau : le Camp des Amis</h2>
+    <p class="sub">Dès l’arrivée sur la première île, la bande attend autour du feu. Trois personnages ont besoin d’un coup de main, chacun avec sa petite histoire.</p>
+    <div class="amis">
+      <figure><img src="a/ami-pikou.jpg" alt="Pikou, un bébé dragon turquoise, à côté de son œuf" width="900" height="675" loading="lazy"><figcaption><b>Le secret de l’œuf</b><span>Un œuf tout froid, trois pierres chaudes à trouver, deux calculs. Et voilà Pikou, un bébé dragon qui suit votre enfant partout.</span></figcaption></figure>
+      <figure><img src="a/ami-moustache.jpg" alt="Capitaine Moustache, un pirate à la grande moustache rousse" width="900" height="675" loading="lazy"><figcaption><b>Les pirates du ciel</b><span>Le vent a emporté les cinq pièces d’or de Capitaine Moustache. Pour partager le trésor, il faut savoir compter.</span></figcaption></figure>
+      <figure><img src="a/ami-yeti.jpg" alt="Bébé Yéti dans la neige avec sa maman" width="900" height="675" loading="lazy"><figcaption><b>Rentrer à la maison</b><span>Bébé Yéti a glissé de son île en faisant de la luge. On le raccompagne jusqu’à sa maman.</span></figcaption></figure>
     </div>
   </div>
 </section>
@@ -286,7 +304,7 @@ footer a{display:inline-block;padding:10px 0;margin-right:18px}
     <div>
       <h2>Le game designer a 8 ans</h2>
       <p class="sub">Il voulait SON jeu vidéo. Alors son papa le programme le soir, et lui décide de tout : les boss, les véhicules, les pièges. Quand une idée ne lui plaît pas, elle saute.</p>
-      <p class="sub" style="margin-top:14px">Vos enfants peuvent aussi proposer la leur. Chaque mois, on en choisit une et on l’ajoute au jeu, pour tout le monde.</p>
+      <p class="sub" style="margin-top:14px">Vos enfants peuvent aussi proposer la leur, par mail. On lit tout.</p>
     </div>
     <ul class="ideas">
       <li><i>Son idée</i><div><b>Des îles dans le ciel</b><br><span>reliées par des routes où l’on drifte en voiture</span></div></li>
@@ -297,19 +315,6 @@ footer a{display:inline-block;padding:10px 0;margin-right:18px}
   </div>
 </section>
 
-<section>
-  <div class="wrap">
-    <h2>Les aventures continuent sur TikTok</h2>
-    <p class="sub">Un nouvel épisode tourné dans le jeu chaque jour sur @megachoops.</p>
-    <div class="eps" tabindex="0" aria-label="Épisodes TikTok">
-      <a class="ep" href="https://www.tiktok.com/@megachoops"><img src="a/ep-pique.jpg" alt="Épisode : l'avion pique vers le village" loading="lazy"><b>Il va s’écraser ?!</b><span>Avion, épisode 4</span></a>
-      <a class="ep" href="https://www.tiktok.com/@megachoops"><img src="a/ep-redresse.jpg" alt="Épisode : l'avion redresse au dernier moment" loading="lazy"><b>Il redresse… ou pas ?</b><span>Avion, épisode 5</span></a>
-      <a class="ep" href="https://www.tiktok.com/@megachoops"><img src="a/ep-touche.jpg" alt="Épisode : le pilote tourne en rond" loading="lazy"><b>Mauvaise touche</b><span>Premier vol</span></a>
-      <a class="ep" href="https://www.tiktok.com/@megachoops"><img src="a/ep-vortax.jpg" alt="Épisode : VORTAX face à Biscuit" loading="lazy"><b>VORTAX contre Biscuit</b><span>Épisode 1</span></a>
-    </div>
-  </div>
-</section>
-
 <section class="price-band" id="prix">
   <div class="wrap deal">
     <div class="ticket">
@@ -317,20 +322,20 @@ footer a{display:inline-block;padding:10px 0;margin-right:18px}
       <p class="price">4,99&nbsp;€<small>une seule fois<br>pour toute la famille</small></p>
       <p class="later">Prix de lancement jusqu’au 6 janvier 2027, 6,99&nbsp;€ ensuite.</p>
       <ul>
-        <li>Les 2 mondes et les 27 missions</li>
+        <li>Les 2 mondes, les 27 missions et le Camp des Amis</li>
         <li>Sur ordinateur, tablette et téléphone</li>
         <li>Les prochaines missions comprises, sans supplément</li>
-        <li>La partie de l’essai continue là où elle s’est arrêtée</li>
+        <li>La partie de l’essai reprend sur le même appareil</li>
       </ul>
-      <a class="btn" href="acheter.php">Débloquer le jeu complet</a>
+      <a class="btn" href="acheter.php">Acheter le jeu, 4,99&nbsp;€</a>
       <p class="said" role="status"></p>
       <p class="guarantee"><b>14 j</b><span>Pas convaincus ? Remboursé sous 14 jours, sur simple mail. Sans justification.</span></p>
       <p class="pay">Carte, Apple Pay ou Google Pay, sur la page de paiement sécurisée Stripe. Le code arrive tout de suite à l’écran et par mail.</p>
     </div>
-    <div class="gift">
+    <div class="gift" id="cadeau">
       <span class="ribbon" aria-hidden="true"></span>
       <h3>Le cadeau qui ne se perd pas sous le sapin</h3>
-      <p>Après le paiement, imprimez la carte cadeau avec le code et glissez-la dans une carte de vœux. Rien à livrer, rien à emballer, prêt en deux minutes.</p>
+      <p>Juste après le paiement, le code s’affiche avec une carte cadeau à imprimer. Pas d’imprimante ? Recopiez le code dans une carte de vœux. Il n’y a rien à livrer.</p>
       <div class="card" aria-label="Exemple de carte cadeau">
         <strong>MEGA CHOOPS</strong>
         <small>Ce code ouvre le jeu complet</small>
@@ -356,6 +361,19 @@ footer a{display:inline-block;padding:10px 0;margin-right:18px}
       <details><summary>Mes enfants peuvent-ils jouer chacun sur leur appareil ?</summary><p>Oui, un seul achat débloque le jeu sur tous les appareils de la famille. Chaque appareil garde sa propre partie.</p></details>
       <details><summary>Mon enfant ne connaît pas encore ses tables, c’est grave ?</summary><p>Non. On choisit le niveau au début (6-7, 8-9 ou 10-11 ans), et une erreur ne fait jamais perdre la partie.</p></details>
       <details><summary>Que faites-vous de mon adresse mail ?</summary><p>Elle sert à vous envoyer le code et à vous le renvoyer si vous le perdez. Aucune publicité, aucune revente, et nous ne demandons rien sur votre enfant.</p></details>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Les aventures continuent sur TikTok</h2>
+    <p class="sub">Des petites histoires tournées dans le jeu, à suivre sur @megachoops.</p>
+    <div class="eps" tabindex="0" aria-label="Épisodes TikTok">
+      <a class="ep" href="https://www.tiktok.com/@megachoops"><img src="a/ep-pique.jpg" alt="Épisode : l'avion pique vers le village" loading="lazy"><b>Il va s’écraser ?!</b><span>Avion, épisode 4</span></a>
+      <a class="ep" href="https://www.tiktok.com/@megachoops"><img src="a/ep-redresse.jpg" alt="Épisode : l'avion redresse au dernier moment" loading="lazy"><b>Il redresse… ou pas ?</b><span>Avion, épisode 5</span></a>
+      <a class="ep" href="https://www.tiktok.com/@megachoops"><img src="a/ep-touche.jpg" alt="Épisode : le pilote tourne en rond" loading="lazy"><b>Mauvaise touche</b><span>Premier vol</span></a>
+      <a class="ep" href="https://www.tiktok.com/@megachoops"><img src="a/ep-vortax.jpg" alt="Épisode : VORTAX face à Biscuit" loading="lazy"><b>VORTAX contre Biscuit</b><span>Épisode 1</span></a>
     </div>
   </div>
 </section>
