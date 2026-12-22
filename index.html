@@ -434,8 +434,8 @@ document.getElementById('redeem').addEventListener('click',async e=>{const f=e.t
   h=[...new Uint8Array(bf)].map(x=>x.toString(16).padStart(2,'0')).join('');
   const oui=j=>{try{localStorage.setItem('mc-debloque',j)}catch(_){}out.innerHTML='Code accepté : le jeu complet est débloqué sur cet appareil. <a href="jouer/" style="color:inherit">Jouer</a>';};
   // code de Paul : on débloque, puis on réunit sa partie avec celle de l'appareil
-  const paul=async d=>{oui(d.jeton);try{await new Promise((ok,ko)=>{const t=document.createElement('script');t.src='jouer/paul.js?v=1';t.onload=ok;t.onerror=ko;document.head.appendChild(t);});
-      MCPaul.installer(JSON.parse(d.partie));out.innerHTML='Bienvenue Paul ! Ta partie est prête, avec ta maison. <a href="jouer/" style="color:inherit">Jouer</a>';}
+  const paul=async d=>{oui(d.jeton);try{await new Promise((ok,ko)=>{const t=document.createElement('script');t.src='jouer/paul.js?v=2';t.onload=ok;t.onerror=ko;document.head.appendChild(t);});
+      MCPaul.installer(JSON.parse(d.partie),d.rev,d.jeton);out.innerHTML='Bienvenue Paul ! Ta partie est prête, avec ta maison. <a href="jouer/" style="color:inherit">Jouer</a>';}
     catch(_){out.innerHTML='Le jeu est débloqué, mais ta partie n\'a pas pu être chargée. Réessaie avec le code. <a href="jouer/" style="color:inherit">Jouer</a>';}};
   if(CODES.includes(h))return oui(h);
   if(v.length!==8){out.textContent="Un code a 8 caractères après CHOOPS. Vérifiez qu'il est complet.";return;}

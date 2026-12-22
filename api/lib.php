@@ -49,3 +49,16 @@ function mc_trop($table, $max, $duree) { $db = mc_db(); $ip = (string)($_SERVER[
   $db->prepare("DELETE FROM $table WHERE quand < ?")->execute([time() - $duree]); $q = $db->prepare("SELECT COUNT(*) FROM $table WHERE ip = ?"); $q->execute([$ip]);
   if ($q->fetchColumn() >= $max) return true; $db->prepare("INSERT INTO $table VALUES(?,?)")->execute([$ip, time()]); return false; }
 function mc_json($a, $st = 200) { http_response_code($st); header('Content-Type: application/json; charset=utf-8'); header('Cache-Control: no-store'); echo json_encode($a); exit; }
+// Partie de Paul : une base à part de celle des paiements. Numéro 0 = son ancienne partie avec la maison, tant que rien n'a été enregistré.
+function mc_paul_jeton() { return mc_h('paul|' . MC_PAUL); }
+function mc_paul_db() { static $d = null; if ($d) return $d;
+  $d = new PDO('sqlite:' . mc_dir() . '/parties.sqlite'); $d->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION); $d->exec('PRAGMA busy_timeout = 4000');
+  $d->exec('CREATE TABLE IF NOT EXISTS paul(rev INTEGER PRIMARY KEY, quand INTEGER, jour TEXT, partie BLOB)'); return $d; }
+function mc_paul_lire() { $r = mc_paul_db()->query('SELECT rev, partie FROM paul ORDER BY rev DESC LIMIT 1')->fetch(PDO::FETCH_ASSOC);
+  return $r ? ['rev' => (int)$r['rev'], 'partie' => gzdecode($r['partie'])] : ['rev' => 0, 'partie' => require __DIR__ . '/partie-paul.php']; }
+// Enregistre si l'appareil partait bien de la dernière version, sinon null. Garde les 10 dernières et la dernière de chaque jour sur 60 jours.
+function mc_paul_garder($json, $base) { $d = mc_paul_db(); $d->exec('BEGIN IMMEDIATE');
+  $rev = (int)$d->query('SELECT COALESCE(MAX(rev), 0) FROM paul')->fetchColumn(); if ($rev !== $base) { $d->exec('ROLLBACK'); return null; }
+  $q = $d->prepare('INSERT INTO paul VALUES(?,?,?,?)'); $q->bindValue(1, $rev + 1, PDO::PARAM_INT); $q->bindValue(2, time(), PDO::PARAM_INT); $q->bindValue(3, date('Y-m-d')); $q->bindValue(4, gzencode($json, 6), PDO::PARAM_LOB); $q->execute();
+  $d->prepare('DELETE FROM paul WHERE rev <= ? AND (quand < ? OR rev NOT IN (SELECT MAX(rev) FROM paul GROUP BY jour))')->execute([$rev - 9, time() - 60 * 86400]);
+  $d->exec('COMMIT'); return $rev + 1; }

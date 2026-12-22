@@ -63,18 +63,107 @@
     return r;
   }
 
-  // Pose la partie de Paul sur l'appareil. Si elle y est déjà et qu'il a continué à jouer, on n'y touche pas.
-  function installer(maison) {
-    var brut = localStorage.getItem(CLE), ici = null;
-    try { ici = JSON.parse(brut); } catch (e) { /* illisible : on repart de l'ancienne partie */ }
-    if (localStorage.getItem(FAIT) && valide(ici) && ici.gs.time >= maison.gs.time) return 'gardee';
-    var r = JSON.stringify(fusion(ici, maison));
-    if (brut) try { localStorage.setItem(AVANT, brut); } catch (e) { /* pas de place pour la copie de secours */ }
-    try { localStorage.setItem(CLE, r); } catch (e) { localStorage.removeItem(AVANT); localStorage.setItem(CLE, r); }
-    localStorage.setItem(FAIT, '1');
-    if (!localStorage.getItem('mc-prenom')) localStorage.setItem('mc-prenom', 'Paul');
-    return valide(ici) ? 'fusion' : 'posee';
+  /* La partie est aussi gardée sur le site : chaque appareil où Paul a tapé son code la lit en arrivant et l'envoie à chaque sauvegarde du jeu.
+     mc-paul-rev : dernière version du site connue ici ; mc-paul-vu : empreinte, temps de jeu et nombre de blocs à ce moment-là. */
+  var JETON = 'mc-paul-jeton', REV = 'mc-paul-rev', VU = 'mc-paul-vu', REPRISE = 'megachoops-reprise-import';
+  function lis(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function objet(t) { try { return JSON.parse(t); } catch (e) { return null; } }
+  function sig(t) { t = t.replace(/"date":\d+/, ''); var h = 2166136261; for (var i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h >>> 0) + '.' + t.length; }
+  function noter(rev, texte, s) { localStorage.setItem(REV, String(rev)); localStorage.setItem(VU, JSON.stringify([sig(texte), s.gs.time || 0, s.edits.length / 4])); }
+  // une partie importée ou recommencée à zéro ne doit pas remplacer la grande partie
+  function recule(s) { var v = objet(lis(VU)); return !!v && ((s.gs.time || 0) < v[1] - 60 || s.edits.length / 4 < v[2] - 200); }
+  function poser(texte) {
+    var brut = lis(CLE);
+    if (brut && brut !== texte) try { localStorage.setItem(AVANT, brut); } catch (e) { /* pas de place pour la copie de secours */ }
+    try { localStorage.setItem(CLE, texte); } catch (e) { localStorage.removeItem(AVANT); localStorage.setItem(CLE, texte); }
   }
+
+  // Met d'accord l'appareil et le site. Rend 'gardee' (rien changé ici), 'posee' (version du site) ou 'fusion' (les deux réunies).
+  function accorder(nuage, rev) {
+    var brut = lis(CLE), ici = objet(brut), base = lis(REV), vu = objet(lis(VU)), r, texte;
+    if (!valide(nuage)) throw new Error('partie de Paul illisible');
+    var tn = JSON.stringify(nuage);
+    if (!valide(ici)) { poser(tn); noter(rev, tn, nuage); return 'posee'; }
+    var change = !vu || sig(brut) !== vu[0];
+    if (base === String(rev) && !recule(ici)) return 'gardee';
+    if (base !== null && !change) { poser(tn); noter(rev, tn, nuage); return 'posee'; }
+    r = fusion(ici, nuage); texte = JSON.stringify(r); poser(texte); noter(rev, tn, nuage); return 'fusion';
+  }
+
+  // Page d'accueil, quand le code est accepté
+  function installer(nuage, rev, jeton) {
+    var r = accorder(nuage, rev);
+    localStorage.setItem(FAIT, '1'); localStorage.setItem(JETON, jeton);
+    if (!lis('mc-prenom')) localStorage.setItem('mc-prenom', 'Paul');
+    return r;
+  }
+
+  function appel(quoi, corps, garder) {
+    return fetch('../api/partie.php?' + quoi, { method: 'POST', headers: { 'X-MC-Jeton': lis(JETON), 'Content-Type': 'application/octet-stream' }, body: corps || '', cache: 'no-store', keepalive: !!garder })
+      .then(function (r) { return r.json().then(function (d) { d.st = r.status; return d; }); });
+  }
+  function serrer(t) {
+    if (typeof CompressionStream === 'undefined') return Promise.resolve(new Blob([t]));
+    return new Response(new Blob([t]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
+  }
+
+  // Page du jeu
+  function jeu() {
+    var bloque = false, conflit = false, enCours = false, encore = false, minuteur = 0, cacheA = 0, ligne = null, ecrire = Storage.prototype.setItem;
+    function dire(t) {
+      var m = document.querySelector('#menu .menu-btns'); if (!m) { if (document.readyState !== 'complete') addEventListener('load', function () { dire(t); }, { once: true }); return; }
+      if (!ligne) { ligne = document.createElement('div'); ligne.style.cssText = 'font-weight:800;font-size:14px;text-align:center;margin-top:8px;color:#fff;text-shadow:0 2px 0 #0008'; m.appendChild(ligne); }
+      ligne.textContent = t;
+    }
+    // le jeu écrit sa sauvegarde lui-même : on part de là pour l'envoyer, et on l'arrête pendant un rechargement
+    Storage.prototype.setItem = function (k, v) { if (k === CLE && bloque) return; ecrire.call(this, k, v); if (k === CLE) { clearTimeout(minuteur); minuteur = setTimeout(envoyer, 800); } };
+    function recharger(reprendre) { bloque = true; if (reprendre) try { sessionStorage.setItem(REPRISE, '1'); } catch (e) { /* on passera par le menu */ } location.reload(); }
+
+    function envoyer(vite) {
+      if (bloque) return Promise.resolve();
+      if (enCours) { encore = true; return Promise.resolve(); }
+      var texte = lis(CLE), s = objet(texte), vu = objet(lis(VU)), base = lis(REV);
+      if (!valide(s) || (vu && vu[0] === sig(texte))) return Promise.resolve();
+      enCours = true;
+      var suite;
+      if (!conflit && recule(s)) {
+        conflit = true;
+        // partie importée : on la réunit tout de suite avec la grande et on reprend. Nouvelle partie : on laisse jouer, la grande reste à l'abri.
+        if (s.gs.time >= 120) suite = appel('a=lire').then(function (d) { if (!d.ok) return; accorder(objet(d.partie), d.rev); recharger(true); });
+      }
+      if (!suite) suite = conflit
+        ? appel('a=lire').then(function (d) { if (d.ok) return serrer(JSON.stringify(fusion(s, objet(d.partie)))).then(function (b) { return appel('base=' + d.rev, b); }); })
+        : serrer(texte).then(function (b) { return appel('base=' + base, b, vite === true && b.size < 63000); }).then(function (d) {
+            if (d.ok) { noter(d.rev, texte, s); dire('☁️ Partie enregistrée sur le site'); }
+            else if (d.st === 409) { conflit = true; encore = true; } // un autre appareil a joué entre-temps
+            else if (d.st === 403) dire('☁️ Retape ton code sur le site pour enregistrer ta partie');
+          });
+      return suite.catch(function () { dire('☁️ Pas de connexion : ta partie est gardée ici et sera envoyée plus tard'); })
+        .then(function () { enCours = false; if (encore) { encore = false; clearTimeout(minuteur); minuteur = setTimeout(envoyer, 800); } });
+    }
+
+    // En arrivant (ou en revenant sur la page) : si un autre appareil a joué, on prend sa version avant de continuer
+    function arriver(voile) {
+      return appel('a=lire&rev=' + lis(REV)).then(function (d) {
+        if (!d.ok) { if (d.st === 403) dire('☁️ Retape ton code sur le site pour enregistrer ta partie'); return; }
+        if (d.partie === undefined && !recule(objet(lis(CLE)) || { gs: {}, edits: [] })) { dire('☁️ Partie enregistrée sur le site'); return envoyer(); }
+        if (voile && !voile.isConnected) { conflit = true; return; } // réponse trop tardive : il joue déjà
+        return (d.partie === undefined ? appel('a=lire') : Promise.resolve(d)).then(function (e) { if (e.ok && accorder(objet(e.partie), e.rev) !== 'gardee') recharger(false); });
+      }).catch(function () { dire('☁️ Pas de connexion : ta partie est gardée ici et sera envoyée plus tard'); });
+    }
+    var voile = document.createElement('div');
+    voile.textContent = 'On va chercher ta partie...';
+    voile.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:#1b1436;color:#fff;font:800 22px Nunito,sans-serif';
+    document.documentElement.appendChild(voile);
+    var fin = setTimeout(function () { voile.remove(); }, 6000);
+    arriver(voile).then(function () { clearTimeout(fin); if (!bloque) voile.remove(); });
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) { cacheA = Date.now(); clearTimeout(minuteur); setTimeout(function () { envoyer(true); }, 0); }
+      else if (cacheA && Date.now() - cacheA > 30000) arriver(null);
+    });
+    addEventListener('online', function () { envoyer(); });
+  }
+
   window.MCPaul = { fusion: fusion, installer: installer };
-  if (typeof module !== 'undefined') module.exports = window.MCPaul;
+  if (/\/jouer\//.test(location.pathname) && lis(JETON)) jeu();
 })();
