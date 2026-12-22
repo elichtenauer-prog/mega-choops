@@ -2,6 +2,8 @@
 // MEGA CHOOPS - paiement et codes. Aucun secret dans ce dépôt : tout est dans un dossier privé hors du site.
 const MC_SETUP_HASH = '06dea5eca126e8b44b7bdfe6bc0a798f05e1bffa5512361455c7328a7b171a51';
 function mc_dir() { return dirname(__DIR__, 2) . '/mc-private'; }
+// Code personnel de Paul (empreinte) : ouvre le jeu et rend sa partie, sans achat.
+const MC_PAUL = 'd7dc35c2e4ff67df332615abda1a24b8c1e7644b421d1cd6cf143e5306926d91';
 // Liens de paiement autorisés (identifiants publics, pas des secrets). Seul un paiement passé par eux donne un code.
 const MC_PLINKS = ['test' => ['plink_1UgWo4DWZX930Iz1onO5X2eJ'], 'live' => ['plink_1UgXz2D2p5lJttNw7i4j8iPA']];
 function mc_cfg($recharger = false) { static $c = null; if ($c === null || $recharger) { $f = mc_dir() . '/config.php'; $c = is_file($f) ? (include $f) : []; } return $c; }
