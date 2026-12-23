@@ -79,6 +79,7 @@
     function bruit(genre, moment) { // moment : 0 on enlève le chargeur, 1 on remet, 2 prêt
       var a = g.audio, ctx = a.ctx;
       if (!ctx || I.muted || !a.sfxBus) return;
+      if (a.recharge) { a.recharge(genre, moment); return; } // sons.js
       var t = ctx.currentTime, gain = ctx.createGain(), src;
       gain.connect(a.sfxBus);
       if (genre === 'magie') {

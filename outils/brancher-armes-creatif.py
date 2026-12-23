@@ -12,7 +12,7 @@ def une(a, b):
     if n != 1: sys.exit(f'point de branchement trouvé {n} fois : {a[:60]}')
     s = s.replace(a, b)
 une('this.exposeTestHooks(),window.MCMobile', f'this.exposeTestHooks(),window.MCPlus&&window.MCPlus(this,{kit}),window.MCMobile')
-une('<script src="mobile.js?v=1"></script>', '<script src="mobile.js?v=1"></script><script src="armes-creatif.js?v=1"></script>')
+une('<script src="mobile.js?v=1"></script>', '<script src="mobile.js?v=1"></script><script src="armes-creatif.js?v=2"></script>')
 # aide du menu
 une('<kbd>1</kbd>…<kbd>9</kbd> ou molette : changer<br>', '<kbd>1</kbd>…<kbd>9</kbd> ou molette : changer · <kbd>R</kbd> recharger<br>')
 une('<kbd>B</kbd> changer · <kbd>C</kbd> tous les blocs</div>', '<kbd>B</kbd> changer · <kbd>C</kbd> tous les blocs<br><kbd>N</kbd> <b>Creative Mode</b> : voler et construire</div>')
