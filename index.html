@@ -3,24 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>MEGA CHOOPS - le jeu d'aventure en blocs des 7-10 ans</title>
-<meta name="description" content="Avions, boss géants, îles dans le ciel et calcul mental caché dans l'aventure. Le jeu des 7-10 ans inventé par un garçon de 8 ans. 15 minutes gratuites dans le navigateur, puis 4,99 € une seule fois. Sans pub, sans abonnement.">
+<title>MEGA CHOOPS - le jeu d'aventure inventé par un enfant de 8 ans</title>
+<meta name="description" content="Avions, boss géants, îles dans le ciel et calcul mental caché dans l'aventure. Le jeu des 7-10 ans inventé par un garçon de 8 ans, programmé par son papa. 15 minutes gratuites dans le navigateur, puis 4,99 € une seule fois. Sans pub, sans abonnement.">
 <link rel="icon" href="a/logo.png">
 <link rel="apple-touch-icon" href="a/logo.png">
+<link rel="preload" as="image" href="a/hd-hero-v.jpg" media="(max-width:899px)" fetchpriority="high">
+<link rel="preload" as="image" href="a/hd-hero-w.jpg" media="(min-width:900px)" fetchpriority="high">
 <link rel="preload" href="a/lilita.woff2" as="font" type="font/woff2" crossorigin>
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://megachoops.com/">
-<meta property="og:title" content="MEGA CHOOPS - le jeu d'aventure en blocs des 7-10 ans">
+<meta property="og:title" content="MEGA CHOOPS - le jeu d'aventure inventé par un enfant de 8 ans">
 <meta property="og:description" content="Inventé par un garçon de 8 ans, programmé par son papa. Sans pub, sans abonnement. On joue gratuitement tout de suite.">
-<meta property="og:image" content="https://megachoops.com/a/partage.jpg">
+<meta property="og:image" content="https://megachoops.com/a/hd-partage.jpg">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#1b1438">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"MEGA CHOOPS","url":"https://megachoops.com/","description":"Jeu d'aventure en blocs pour les 7-10 ans, avec du calcul mental dans l'aventure. Se joue dans le navigateur.","genre":["Aventure","Jeu éducatif"],"gamePlatform":["Navigateur web","iPhone","Android","Ordinateur"],"typicalAgeRange":"7-10","inLanguage":"fr","offers":{"@type":"Offer","price":"4.99","priceCurrency":"EUR","availability":"https://schema.org/InStock"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"MEGA CHOOPS","image":"https://megachoops.com/a/hd-partage.jpg","url":"https://megachoops.com/","description":"Jeu d'aventure en blocs pour les 7-10 ans, avec du calcul mental dans l'aventure. Se joue dans le navigateur.","genre":["Aventure","Jeu éducatif"],"gamePlatform":["Navigateur web","iPhone","Android","Ordinateur"],"typicalAgeRange":"7-10","inLanguage":"fr","offers":{"@type":"Offer","price":"4.99","priceCurrency":"EUR","availability":"https://schema.org/InStock"}}</script>
 <style>
 /* VOICE occasion : une affiche de jeu vidéo pour enfants, lue par un parent pressé qui arrive de TikTok
    IDEA la jaquette de jeu : ce qu'on voit d'abord, c'est le jeu en mouvement, puis le dos de la boîte (ce qu'il y a dedans, pour qui, combien)
-   PICTURE la vraie partie en plein écran (l'avion qui frôle le village, puis kart, boss, sous-marin, dino, jet)
+   PICTURE la bande des 4 qui court vers nous avec Biscuit et Pikou, l'avion passe au-dessus (graphismes Blocs HD)
    COLOUR nuit #1b1438, or #ffe066 pour l'action, ciel #7fe6ff pour l'info, herbe #5fd35a pour les garanties
    TYPE Lilita One (la police du jeu) + Nunito 700-900
    LAYOUT téléphone : vidéo plein écran, titre et bouton posés dessus en bas, prix visible ; ordinateur : texte à gauche, grande vidéo verticale à droite */
@@ -214,6 +216,81 @@ footer a{display:inline-block;padding:10px 0;margin-right:18px}
   .ticket,.gift{padding:28px 22px}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}.struck li::after{transform:rotate(-3deg) scaleX(1)}}
+
+/* --- décembre 2026 : images Blocs HD, boss, série TikTok --- */
+.screen .poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .6s}
+.screen video{opacity:0;transition:opacity .6s}
+.screen video.on{opacity:1}
+.tile img{background:var(--ink)}
+.bossband{background:var(--deep);overflow:hidden}
+.bossband h2 span{color:var(--gold);display:block}
+.bosses{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(150px,1fr);gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;max-width:1180px;margin:30px auto 0;padding:14px max(5vw,16px) 26px;scrollbar-width:thin;scrollbar-color:var(--plum) transparent}
+.boss{margin:0;position:relative;scroll-snap-align:center;border-radius:18px;overflow:hidden;border:4px solid var(--ink);box-shadow:0 var(--block) 0 var(--c);background:var(--ink);transition:transform .28s cubic-bezier(.34,1.56,.64,1)}
+.boss:nth-child(odd){transform:rotate(-1.2deg)}.boss:nth-child(even){transform:rotate(1deg) translateY(10px)}
+.boss:hover{transform:translateY(-8px) rotate(0) scale(1.03);z-index:1}
+.boss img{width:100%;height:auto;aspect-ratio:3/4;object-fit:cover}
+.boss figcaption{position:absolute;left:0;right:0;bottom:0;padding:44px 14px 14px;background:linear-gradient(180deg,rgba(13,9,33,0),rgba(13,9,33,.92) 58%)}
+.boss b{display:block;font-family:"Lilita One";font-weight:400;font-size:28px;line-height:1;color:var(--c)}
+.boss span{display:block;font-size:14px;line-height:1.25;font-weight:900;color:var(--paper);min-height:2.5em;margin-top:5px}
+.boss.secret .q{aspect-ratio:3/4;display:grid;place-items:center;padding-bottom:40%;font:400 clamp(80px,9vw,120px)/1 "Lilita One";color:#0d0921;-webkit-text-stroke:3px #5fd3ff;background:radial-gradient(circle at 50% 38%,#12466b 0,#0b1d3d 55%,#070b1f 100%)}
+.duel{margin:36px 0 0;position:relative;border-radius:20px;overflow:hidden;border:4px solid var(--ink);box-shadow:12px 12px 0 var(--plum)}
+.duel img{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
+.duel figcaption{background:var(--night);padding:14px 18px;font-weight:800;color:var(--soft);font-size:16px}
+.bande{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:44px;align-items:center}
+.bande img{width:100%;height:auto;border-radius:20px;border:4px solid var(--deep);box-shadow:-12px 12px 0 var(--amber);transform:rotate(-1.2deg)}
+.serie{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr);gap:22px;align-items:center;text-decoration:none;background:var(--ink);color:var(--paper);border:4px solid var(--ink);border-radius:24px;padding:20px;box-shadow:10px 10px 0 #e5394d;transition:transform .25s cubic-bezier(.34,1.56,.64,1)}
+.serie:hover{transform:translateY(-6px) rotate(-.6deg)}
+.phone{display:block;position:relative;border-radius:18px;overflow:hidden;border:3px solid var(--plum);transform:rotate(-3deg)}
+.phone img{width:100%;height:auto;aspect-ratio:9/16;object-fit:cover}
+.phone::after{content:"";position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px;border-radius:50%;background:var(--gold) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 6.5v11l9-5.500z' fill='%231b1438'/%3E%3C/svg%3E") center/30px no-repeat;border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink)}
+.serie-txt{display:grid;gap:8px}
+.serie-txt small{font-weight:900;color:var(--sky);font-size:14px}
+.serie-txt b{font-family:"Lilita One";font-weight:400;font-size:clamp(30px,3.4vw,40px);line-height:1;color:var(--gold)}
+.serie-txt span{font-size:16px;color:var(--soft)}
+.serie-txt em{font-style:normal;font-weight:900;text-decoration:underline;text-underline-offset:5px;margin-top:4px}
+.maker .ideas{margin-top:22px}
+.share{margin-top:22px}
+.share button{font:900 16px Nunito,system-ui,sans-serif;color:var(--sky);background:none;border:0;padding:12px 8px;text-decoration:underline;text-underline-offset:5px;cursor:pointer}
+.hero .said:empty,.final .said:empty{display:none}
+.tel{display:none;margin-top:8px;font-size:14px;font-weight:800;color:var(--soft)}
+.nums span i{font-style:normal}
+.lvl{margin:20px 0 -12px;font-weight:900;color:var(--soft);font-size:15px}
+.struck li::after,.out.on .struck li::after{height:.09em;top:58%}
+.out.on .struck li::after,.struck li::after{rotate:2deg}
+.gift{background:#c92a40}
+.gift .btn{align-self:stretch;text-align:center;margin-top:auto}
+.bar.on.off{transform:translateY(120%)}
+@media (min-width:900px){
+  .screen video,.screen .poster img{left:0;width:100%;object-position:60% 30%;-webkit-mask-image:none;mask-image:none}
+  .screen::after{background:linear-gradient(90deg,var(--deep) 0,rgba(13,9,33,.94) 30%,rgba(13,9,33,.55) 46%,rgba(13,9,33,0) 66%),linear-gradient(0deg,rgba(13,9,33,.75) 0,rgba(13,9,33,0) 22%)}
+  .hero h1{font-size:clamp(50px,5.2vw,76px)}
+  .hcopy .in{max-width:540px}
+}
+@media (max-width:899px){
+  .screen .poster img{height:66%}
+  .hero h1{font-size:clamp(38px,10.4vw,64px)}
+  .bande,.serie{grid-template-columns:minmax(0,1fr)}
+  .tel{display:block}
+  .screen::after{background:linear-gradient(180deg,rgba(13,9,33,.55) 0,rgba(13,9,33,0) 16%,rgba(13,9,33,.12) 28%,rgba(13,9,33,.88) 40%,var(--deep) 56%)}
+  .nums{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .nums div{padding:10px 6px;text-align:center;border-width:3px}
+  .nums b{font-size:34px}.nums span{font-size:12.5px}.nums span i{display:none}
+  .tile figcaption{font-size:13px;padding:5px 9px;left:7px;bottom:7px}
+  .amis{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:78vw;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:calc(-1*max(5vw,16px));padding:4px max(5vw,16px) 22px;gap:14px}
+  .amis figure{scroll-snap-align:center}
+  .bande{gap:26px}
+  .bosses{grid-auto-columns:64vw}
+  .boss:nth-child(n){transform:none}
+  .serie{grid-template-columns:minmax(0,120px) minmax(0,1fr);padding:16px;gap:16px}
+  .duel{box-shadow:6px 6px 0 var(--plum)}
+}
+@media (prefers-reduced-motion:reduce){.boss,.boss:hover,.serie:hover{transform:none}}
+@media (max-width:899px) and (max-height:760px){
+  .hero .pitch{display:none}
+  .hero h1{font-size:clamp(34px,9.4vw,52px)}
+  .screen .poster img,.screen video{height:58%;object-position:50% 20%}
+}
+@media (max-width:899px) and (max-height:760px){.hero .btn{margin-top:16px}}
 </style>
 </head>
 <body>
@@ -221,21 +298,24 @@ footer a{display:inline-block;padding:10px 0;margin-right:18px}
 
 <header class="hero" id="hero">
   <div class="top"><div class="wrap">
-    <a class="brand" href="#hero" aria-label="MEGA CHOOPS, haut de page"><img src="a/logo.png" alt=""><b>MEGA <span>CHOOPS</span></b></a>
+    <a class="brand" href="#hero" aria-label="MEGA CHOOPS, haut de page"><img src="a/logo.png" alt="" width="42" height="42"><b>MEGA <span>CHOOPS</span></b></a>
     <a class="code" href="#code">J’ai un code</a>
   </div></div>
   <div class="screen">
-    <img class="poster" src="a/v2-poster.jpg" alt="" fetchpriority="high">
-    <video id="hv" muted loop playsinline preload="none" poster="a/v2-poster.jpg" aria-hidden="true" data-webm="a/v2-hero.webm" data-mp4="a/v2-hero.mp4"></video>
-    <span class="sound">Images du jeu</span>
+    <picture class="poster">
+      <source media="(min-width:900px)" srcset="a/hd-hero-w.jpg" width="1280" height="720">
+      <img src="a/hd-hero-v.jpg" alt="" width="720" height="960" fetchpriority="high">
+    </picture>
+    <video id="hv" muted loop playsinline preload="none" aria-hidden="true"></video>
     <div class="hcopy"><div class="wrap"><div class="in">
-      <p class="kicker">Le jeu d’aventure en blocs des 7-10 ans</p>
-      <h1>L’aventure qui <span>fait calculer.</span></h1>
-      <p class="pitch">Avions, boss géants, îles dans le ciel. Et des grilles qui s’ouvrent quand votre enfant trouve la bonne réponse.</p>
+      <p class="kicker">Jeu d’aventure en blocs · 7-10 ans</p>
+      <h1>Le jeu vidéo inventé par <span>un enfant de 8 ans.</span></h1>
+      <p class="pitch">Il décide de tout, son papa programme. Avions, boss géants, et des tables de multiplication cachées dans l’aventure.</p>
       <a class="btn" href="jouer/">Jouer gratuitement</a>
       <p class="said" role="status"></p>
       <ul class="reassure"><li>15 min offertes</li><li>Sans compte</li><li>Rien à installer</li></ul>
-      <p class="then">Sur téléphone, on joue à l’horizontale. Puis 4,99&nbsp;€ une seule fois. <a href="#cadeau">L’offrir pour Noël</a></p>
+      <p class="tel">Sur téléphone, on joue à l’horizontale.</p>
+      <p class="then">Puis 4,99&nbsp;€ une seule fois. Sans pub, sans abonnement. <a href="#cadeau">L’offrir en cadeau</a></p>
     </div></div></div>
   </div>
 </header>
@@ -244,30 +324,46 @@ footer a{display:inline-block;padding:10px 0;margin-right:18px}
   <div class="wrap">
     <h2>Ce qu’on a laissé dehors</h2>
     <ul class="struck"><li>Les pubs</li><li>Les achats cachés</li><li>L’abonnement</li><li>Le chat avec des inconnus</li><li>Le compte à créer</li></ul>
-    <p>Un seul paiement débloque tout, pour toute la famille. Pas de joueurs en ligne, pas de vidéo à regarder pour continuer, rien qu’on vous demande sur votre enfant.</p>
+    <p>Un seul paiement débloque tout, pour toute la famille. Pas de monnaie virtuelle, pas de joueurs en ligne, pas de vidéo à regarder pour continuer, rien qu’on vous demande sur votre enfant.</p>
   </div>
 </section>
 
-<section class="box">
+<section class="box" id="jeu">
   <div class="wrap">
     <h2>Ce qu’il y a dans la boîte</h2>
-    <p class="sub">Un vrai jeu d’aventure, pas une appli de devoirs déguisée.</p>
+    <p class="sub">Un vrai jeu d’aventure, pas une appli de devoirs déguisée. Toutes les images de cette page sortent du jeu.</p>
     <div class="nums">
-      <div><b>27</b><span>missions à suivre</span></div>
-      <div><b>2</b><span>mondes, du ciel aux abysses</span></div>
-      <div><b>8</b><span>véhicules à piloter</span></div>
-      <div><b>4</b><span>boss géants à battre</span></div>
+      <div><b>27</b><span>missions<i> à suivre</i></span></div>
+      <div><b>2</b><span>mondes<i>, du ciel aux abysses</i></span></div>
+      <div><b>8</b><span>véhicules<i> à piloter</i></span></div>
+      <div><b>6</b><span>boss<i> géants à battre</i></span></div>
     </div>
     <div class="mosaic">
-      <figure class="tile big"><img src="a/construire.jpg" alt="Une maison en briques construite bloc par bloc" loading="lazy"><figcaption>Construire ce qu’on veut</figcaption></figure>
-      <figure class="tile"><img src="a/jet.jpg" alt="Un jet en vol" loading="lazy"><figcaption>Piloter un jet</figcaption></figure>
-      <figure class="tile"><img src="a/dino.jpg" alt="Un dinosaure vert monté par le héros" loading="lazy"><figcaption>Chevaucher Bambou, le dino</figcaption></figure>
-      <figure class="tile wide"><img src="a/fulgor2.jpg" alt="Le boss Fulgor entouré d'éclairs" loading="lazy"><figcaption>Affronter Fulgor, le géant de foudre</figcaption></figure>
-      <figure class="tile"><img src="a/kart2.jpg" alt="Une course de karts sur un arc-en-ciel" loading="lazy"><figcaption>Course de kart sur un arc-en-ciel</figcaption></figure>
-      <figure class="tile"><img src="a/sousmarin2.jpg" alt="Un sous-marin jaune sous l'eau" loading="lazy"><figcaption>Plonger dans les Abysses</figcaption></figure>
-      <figure class="tile"><img src="a/chien.jpg" alt="Biscuit, le chien en blocs" loading="lazy"><figcaption>Adopter Biscuit, le chien</figcaption></figure>
-      <figure class="tile"><img src="a/etoile.jpg" alt="Une île qui flotte dans le ciel" loading="lazy"><figcaption>Explorer les îles volantes</figcaption></figure>
+      <figure class="tile big"><img src="a/hd-ciel.webp" alt="Un avion survole une île qui flotte au-dessus des nuages, reliée aux autres par des routes" width="1280" height="720" loading="lazy"><figcaption>Voler d’île en île</figcaption></figure>
+      <figure class="tile wide"><img src="a/hd-toilettes.webp" alt="Trois monstres-toilettes sautillent dans l'herbe" width="960" height="540" loading="lazy"><figcaption>Les monstres-toilettes (oui, vraiment)</figcaption></figure>
+      <figure class="tile"><img src="a/hd-kart.webp" alt="Le héros dans un kart rouge sur une piste arc-en-ciel" width="960" height="540" loading="lazy"><figcaption>La course arc-en-ciel</figcaption></figure>
+      <figure class="tile"><img src="a/hd-mystere.webp" alt="Une héroïne lève le bras vers un Bloc Mystère doré" width="960" height="540" loading="lazy"><figcaption>Ouvrir les Blocs Mystère</figcaption></figure>
+      <figure class="tile wide"><img src="a/hd-camp.webp" alt="Les héros, un pirate, un dragon et un chien autour d'un feu de camp" width="960" height="540" loading="lazy"><figcaption>Les copains au feu de camp</figcaption></figure>
+      <figure class="tile wide"><img src="a/hd-construire.webp" alt="Deux héros et Biscuit devant une maison en briques qu'ils sont en train de construire" width="960" height="540" loading="lazy"><figcaption>Construire ce qu’on veut, bloc par bloc</figcaption></figure>
     </div>
+  </div>
+</section>
+
+<section class="bossband" id="boss">
+  <div class="wrap">
+    <h2>Six boss géants. <span>Un seul petit chien.</span></h2>
+    <p class="sub">Chaque boss a son arène et ses attaques à apprendre. Biscuit, lui, n’a peur de rien.</p>
+  </div>
+  <div class="wrap">
+    <figure class="duel"><img src="a/hd-vortax-biscuit.webp" alt="Biscuit, le petit chien en blocs, fait face à Vortax, dix fois plus grand que lui" width="1280" height="720" loading="lazy"><figcaption>Vortax, l’empereur du chaos, contre Biscuit. Devinez qui ne recule pas.</figcaption></figure>
+  </div>
+  <div class="bosses" tabindex="0" aria-label="Les boss du jeu">
+    <figure class="boss" style="--c:#ffe066"><img src="a/hd-boss-fulgor.webp" alt="Fulgor, un géant de pierre couvert d'éclairs jaunes" width="600" height="800" loading="lazy"><figcaption><b>Fulgor</b><span>Le seigneur de l’orage</span></figcaption></figure>
+    <figure class="boss" style="--c:#8fe3ff"><img src="a/hd-boss-gelidor.webp" alt="Gélidor, un golem de glace bleu aux yeux lumineux" width="600" height="800" loading="lazy"><figcaption><b>Gélidor</b><span>Le golem de givre</span></figcaption></figure>
+    <figure class="boss" style="--c:#ff7cf0"><img src="a/hd-boss-boss.webp" alt="Obscurion, une silhouette noire aux yeux roses dans un monde blanc" width="600" height="800" loading="lazy"><figcaption><b>Obscurion</b><span>Le roi du Néant</span></figcaption></figure>
+    <figure class="boss" style="--c:#ff6a3a"><img src="a/hd-boss-vortax.webp" alt="Vortax, un colosse noir et or aux ailes roses" width="600" height="800" loading="lazy"><figcaption><b>Vortax</b><span>L’empereur du chaos</span></figcaption></figure>
+    <figure class="boss" style="--c:#b89cff"><img src="a/hd-boss-mornax.webp" alt="Mornax, un sorcier gris qui flotte au-dessus d'un monde sans couleurs" width="600" height="800" loading="lazy"><figcaption><b>Mornax</b><span>Le dévoreur de couleurs</span></figcaption></figure>
+    <figure class="boss secret" style="--c:#5fd3ff"><div class="q" aria-hidden="true">?</div><figcaption><b>Profondor</b><span>L’anguille-titan. À découvrir en jouant.</span></figcaption></figure>
   </div>
 </section>
 
@@ -277,11 +373,12 @@ footer a{display:inline-block;padding:10px 0;margin-right:18px}
     <div>
       <h2>Les tables font partie de l’aventure</h2>
       <p class="sub">Les Blocs Mystère et les grandes grilles posent des questions de son niveau. Pour avancer, il faut trouver la réponse. Personne n’a besoin de lui dire « fais tes devoirs ».</p>
+      <p class="lvl">Niveau des questions, au choix :</p>
       <ul class="ages" aria-label="Niveaux des exercices"><li>6-7 ans</li><li>8-9 ans</li><li>10-11 ans</li></ul>
       <ul class="plain">
         <li>Tables, calcul mental et orthographe, au niveau choisi au début.</li>
         <li>Une erreur ne fait jamais perdre : le jeu montre la bonne réponse et en pose une autre.</li>
-        <li>Il y a des combats et des armes de jeu (pistolet, lance-roquettes, pioche), contre des monstres en blocs. Pas de sang.</li>
+        <li>Le calcul sert à avancer dans l’histoire. Il n’y a rien à acheter pour aller plus vite.</li>
       </ul>
     </div>
   </div>
@@ -289,29 +386,37 @@ footer a{display:inline-block;padding:10px 0;margin-right:18px}
 
 <section class="box" id="camp">
   <div class="wrap">
-    <h2>Nouveau : le Camp des Amis</h2>
-    <p class="sub">Dès l’arrivée sur la première île, la bande attend autour du feu. Trois personnages ont besoin d’un coup de main, chacun avec sa petite histoire.</p>
+    <div class="bande">
+      <img src="a/hd-bande.webp" alt="Léo, Maya, Nao et Zoé courent dans l'herbe avec Biscuit le chien, un avion passe au-dessus d'eux" width="1056" height="594" loading="lazy">
+      <div>
+        <h2>La bande et le Camp des Amis</h2>
+        <p class="sub">Léo, Maya, Nao ou Zoé : votre enfant choisit son héros. Dès la première île, les autres l’attendent autour du feu, avec trois personnages qui ont besoin d’un coup de main.</p>
+      </div>
+    </div>
     <div class="amis">
-      <figure><img src="a/ami-pikou.jpg" alt="Pikou, un bébé dragon turquoise, à côté de son œuf" width="900" height="675" loading="lazy"><figcaption><b>Le secret de l’œuf</b><span>Un œuf tout froid, trois pierres chaudes à trouver, deux calculs. Et voilà Pikou, un bébé dragon qui suit votre enfant partout.</span></figcaption></figure>
-      <figure><img src="a/ami-moustache.jpg" alt="Capitaine Moustache, un pirate à la grande moustache rousse" width="900" height="675" loading="lazy"><figcaption><b>Les pirates du ciel</b><span>Le vent a emporté les cinq pièces d’or de Capitaine Moustache. Pour partager le trésor, il faut savoir compter.</span></figcaption></figure>
-      <figure><img src="a/ami-yeti.jpg" alt="Bébé Yéti dans la neige avec sa maman" width="900" height="675" loading="lazy"><figcaption><b>Rentrer à la maison</b><span>Bébé Yéti a glissé de son île en faisant de la luge. On le raccompagne jusqu’à sa maman.</span></figcaption></figure>
+      <figure><img src="a/hd-pikou.webp" alt="Pikou, un bébé dragon turquoise, à côté de son œuf" width="800" height="600" loading="lazy"><figcaption><b>Le secret de l’œuf</b><span>Un œuf tout froid, trois pierres chaudes à trouver, deux calculs. Et voilà Pikou, un bébé dragon qui suit votre enfant partout.</span></figcaption></figure>
+      <figure><img src="a/hd-moustache.webp" alt="Capitaine Moustache, un pirate à la grande moustache rousse" width="800" height="600" loading="lazy"><figcaption><b>Les pirates du ciel</b><span>Le vent a emporté les cinq pièces d’or de Capitaine Moustache. Pour partager le trésor, il faut savoir compter.</span></figcaption></figure>
+      <figure><img src="a/hd-yeti.webp" alt="Bébé Yéti lève la patte à côté de sa maman" width="800" height="600" loading="lazy"><figcaption><b>Rentrer à la maison</b><span>Bébé Yéti a glissé de son île en faisant de la luge. On le raccompagne jusqu’à sa maman.</span></figcaption></figure>
     </div>
   </div>
 </section>
 
-<section class="maker">
+<section class="maker" id="patron">
   <div class="wrap grid">
     <div>
       <h2>Le game designer a 8 ans</h2>
       <p class="sub">Il voulait SON jeu vidéo. Alors son papa le programme le soir, et lui décide de tout : les boss, les véhicules, les pièges. Quand une idée ne lui plaît pas, elle saute.</p>
-      <p class="sub" style="margin-top:14px">Vos enfants peuvent aussi proposer la leur, par mail. On lit tout.</p>
+      <ul class="ideas">
+        <li><i>Son idée</i><div><b>Des îles dans le ciel</b><br><span>reliées par des routes où l’on drifte en voiture</span></div></li>
+        <li><i>Son idée</i><div><b>Des monstres-toilettes</b><br><span>et un zombie géant, pour avoir un peu peur</span></div></li>
+        <li><i>Son ordre</i><div><b>« Papa. Une arme, ça recharge. »</b><br><span>c’est dans le jeu depuis décembre</span></div></li>
+      </ul>
+      <p class="sub" style="margin-top:18px">Vos enfants peuvent aussi proposer la leur, par mail. On lit tout.</p>
     </div>
-    <ul class="ideas">
-      <li><i>Son idée</i><div><b>Des îles dans le ciel</b><br><span>reliées par des routes où l’on drifte en voiture</span></div></li>
-      <li><i>Son idée</i><div><b>Des avions à piloter</b><br><span>pour voler d’une île à l’autre</span></div></li>
-      <li><i>Son idée</i><div><b>Des monstres-toilettes</b><br><span>oui, vraiment</span></div></li>
-      <li><i>Son idée</i><div><b>Des zombies mutants</b><br><span>et un zombie géant, pour avoir un peu peur</span></div></li>
-    </ul>
+    <a class="serie" href="https://www.tiktok.com/@megachoops" rel="noopener">
+      <span class="phone"><img src="a/hd-patron-ep1.webp" alt="Épisode 1 de la série : le patron de 8 ans, en cravate, tape du poing sur son bureau" width="540" height="960" loading="lazy"></span>
+      <span class="serie-txt"><small>La série sur TikTok</small><b>Mon patron a 8 ans</b><span>Il ordonne, Papa programme, et ça se retourne toujours contre Papa. Des épisodes de 8 secondes, tournés dans le jeu.</span><em>Voir sur @megachoops</em></span>
+    </a>
   </div>
 </section>
 
@@ -334,8 +439,8 @@ footer a{display:inline-block;padding:10px 0;margin-right:18px}
     </div>
     <div class="gift" id="cadeau">
       <span class="ribbon" aria-hidden="true"></span>
-      <h3>Le cadeau qui ne se perd pas sous le sapin</h3>
-      <p>Juste après le paiement, le code s’affiche avec une carte cadeau à imprimer. Pas d’imprimante ? Recopiez le code dans une carte de vœux. Il n’y a rien à livrer.</p>
+      <h3>Le cadeau qui arrive tout de suite</h3>
+      <p>Anniversaire demain, cadeau oublié ? Juste après le paiement, le code s’affiche avec une carte cadeau à imprimer. Pas d’imprimante ? Recopiez le code dans une carte. Il n’y a rien à livrer.</p>
       <div class="card" aria-label="Exemple de carte cadeau">
         <strong>MEGA CHOOPS</strong>
         <small>Ce code ouvre le jeu complet</small>
@@ -355,7 +460,8 @@ footer a{display:inline-block;padding:10px 0;margin-right:18px}
       <p class="sub">Une autre question ? Écrivez à bonjour@megachoops.com, on répond nous-mêmes.</p>
     </div>
     <div>
-      <details><summary>Sur quels appareils ça marche ?</summary><p>Ordinateur, tablette ou téléphone récent, dans Chrome, Safari, Edge ou Firefox. Sur téléphone, on peut l’ajouter à l’écran d’accueil pour jouer en plein écran. Au clavier et à la souris sur ordinateur, avec les pouces sur téléphone.</p></details>
+      <details><summary>Est-ce que c’est violent ?</summary><p>Il y a des combats et des armes de jeu (pistolet, lance-roquettes, pioche), contre des monstres en blocs : zombies, toilettes, boss géants. Pas de sang, pas de personnages réalistes, et aucun autre joueur en face.</p></details>
+      <details><summary>Sur quels appareils ça marche ?</summary><p>Ordinateur, tablette ou téléphone récent, dans Chrome, Safari, Edge ou Firefox. Sur téléphone, on joue à l’horizontale, avec les pouces, et on peut ajouter le jeu à l’écran d’accueil pour jouer en plein écran. Au clavier et à la souris sur ordinateur.</p></details>
       <details><summary>Que se passe-t-il à la fin des 15 minutes ?</summary><p>Le jeu se met en pause et propose de le débloquer. La partie est gardée : avec le code, votre enfant reprend là où il en était.</p></details>
       <details><summary>Est-ce un abonnement ?</summary><p>Non. Un seul paiement, rien d’autre ensuite. Et remboursé sous 14 jours si ça ne lui plaît pas.</p></details>
       <details><summary>Mes enfants peuvent-ils jouer chacun sur leur appareil ?</summary><p>Oui, un seul achat débloque le jeu sur tous les appareils de la famille. Chaque appareil garde sa propre partie.</p></details>
@@ -365,21 +471,15 @@ footer a{display:inline-block;padding:10px 0;margin-right:18px}
   </div>
 </section>
 
-<section>
-  <div class="wrap">
-    <h2>Les aventures continuent sur TikTok</h2>
-    <p class="sub">Des petites histoires tournées dans le jeu, à suivre sur @megachoops.</p>
-    <div class="eps" tabindex="0" aria-label="Épisodes TikTok">
-      <a class="ep" href="https://www.tiktok.com/@megachoops"><img src="a/ep-pique.jpg" alt="Épisode : l'avion pique vers le village" loading="lazy"><b>Il va s’écraser ?!</b><span>Avion, épisode 4</span></a>
-      <a class="ep" href="https://www.tiktok.com/@megachoops"><img src="a/ep-redresse.jpg" alt="Épisode : l'avion redresse au dernier moment" loading="lazy"><b>Il redresse… ou pas ?</b><span>Avion, épisode 5</span></a>
-      <a class="ep" href="https://www.tiktok.com/@megachoops"><img src="a/ep-touche.jpg" alt="Épisode : le pilote tourne en rond" loading="lazy"><b>Mauvaise touche</b><span>Premier vol</span></a>
-      <a class="ep" href="https://www.tiktok.com/@megachoops"><img src="a/ep-vortax.jpg" alt="Épisode : VORTAX face à Biscuit" loading="lazy"><b>VORTAX contre Biscuit</b><span>Épisode 1</span></a>
-    </div>
-  </div>
-</section>
-
 <section class="codezone" id="code">
-  <div class="wrap two">
+  <div class="wrap final">
+    <h2>Le plus simple, c’est d’essayer.</h2>
+    <p class="sub" style="margin:0 auto">15 minutes, le vrai jeu depuis le début. Vous déciderez après.</p>
+    <a class="btn" href="jouer/">Jouer gratuitement</a>
+    <p class="said" role="status"></p>
+    <p class="share"><button type="button" id="share">Envoyer le jeu à un autre parent</button></p>
+  </div>
+  <div class="wrap two" style="margin-top:72px">
     <div class="panel">
       <h3>J’ai déjà un code</h3>
       <p>Tapez-le ici. Le jeu complet s’ouvre sur cet appareil.</p>
@@ -395,17 +495,11 @@ footer a{display:inline-block;padding:10px 0;margin-right:18px}
       <a class="btn sky small" href="mailto:bonjour@megachoops.com?subject=Une%20id%C3%A9e%20pour%20MEGA%20CHOOPS">Envoyer une idée</a>
     </div>
   </div>
-  <div class="wrap final" style="margin-top:72px">
-    <h2>Le plus simple, c’est d’essayer.</h2>
-    <p class="sub" style="margin:0 auto">15 minutes, le vrai jeu depuis le début. Vous déciderez après.</p>
-    <a class="btn" href="jouer/">Jouer gratuitement</a>
-    <p class="said" role="status"></p>
-  </div>
 </section>
 
 <footer>
   <div class="wrap">
-    <p><a href="infos.html#mentions">Mentions légales</a><a href="infos.html#vente">Conditions de vente</a><a href="infos.html#confidentialite">Confidentialité</a><a href="mailto:bonjour@megachoops.com">bonjour@megachoops.com</a></p>
+    <p><a href="infos.html#mentions">Mentions légales</a><a href="infos.html#vente">Conditions de vente</a><a href="infos.html#confidentialite">Confidentialité</a><a href="https://www.tiktok.com/@megachoops" rel="noopener">TikTok @megachoops</a><a href="mailto:bonjour@megachoops.com">bonjour@megachoops.com</a></p>
     <p>MEGA CHOOPS, un jeu fait en famille.</p>
   </div>
 </footer>
@@ -448,14 +542,22 @@ document.getElementById('redeem').addEventListener('click',async e=>{const f=e.t
 // héros en trois temps : l'image d'abord, la vidéo ensuite (sauf si on a demandé moins d'animations ou en mode économie de données)
 const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches,save=navigator.connection&&navigator.connection.saveData;
 const hv=document.getElementById('hv');
-if(!reduce&&!save){const s=document.createElement('source'),m=document.createElement('source');
-  s.src=hv.dataset.webm;s.type='video/webm';m.src=hv.dataset.mp4;m.type='video/mp4';hv.append(s,m);hv.preload='auto';
-  const go=()=>{hv.play().then(()=>{document.querySelector('.screen .poster').style.opacity=0}).catch(()=>{})};
-  hv.addEventListener('canplay',go,{once:true});addEventListener('load',()=>hv.load(),{once:true});}
+if(!reduce&&!save){const f=matchMedia('(min-width:900px)').matches?'a/hd-hero-w':'a/hd-hero-v',s=document.createElement('source'),m=document.createElement('source');
+  s.src=f+'.webm';s.type='video/webm';m.src=f+'.mp4';m.type='video/mp4';
+  const go=()=>{hv.play().then(()=>{hv.classList.add('on')}).catch(()=>{})};
+  hv.addEventListener('canplay',go,{once:true});
+  const arm=()=>{hv.append(s,m);hv.preload='auto';hv.load()};document.readyState==='complete'?arm():addEventListener('load',arm,{once:true});}
+
+// envoyer le jeu à un autre parent (le bouche-à-oreille est la première raison d'achat d'un jeu)
+document.getElementById('share').addEventListener('click',function(){const u='https://megachoops.com/?s=ami',t="MEGA CHOOPS, le jeu d'aventure inventé par un enfant de 8 ans";
+  try{navigator.sendBeacon&&navigator.sendBeacon('api/compte.php',new URLSearchParams({e:'partage',s:localStorage.getItem('mc-src')||''}))}catch(_){}
+  if(navigator.share)navigator.share({title:t,text:t,url:u}).catch(()=>{});else{try{navigator.clipboard.writeText(u);this.textContent='Lien copié : megachoops.com'}catch(_){location.href='mailto:?subject='+encodeURIComponent(t)+'&body='+encodeURIComponent(u)}}});
 
 // barre fixe : seulement quand le bouton du héros est sorti de l'écran
 const bar=document.getElementById('bar'),first=document.querySelector('#hero .btn');
 const io=new IntersectionObserver(([x])=>bar.classList.toggle('on',!x.isIntersecting&&x.boundingClientRect.top<0));io.observe(first);
+// la barre s'efface devant le prix et l'appel final : un seul bouton or à la fois
+const vus=new Set(),io3=new IntersectionObserver(es=>{es.forEach(x=>x.isIntersecting?vus.add(x.target):vus.delete(x.target));bar.classList.toggle('off',vus.size>0)},{rootMargin:'-35% 0px -35% 0px'});document.querySelectorAll('.price-band,.final').forEach(e=>io3.observe(e));
 // les mots se barrent quand la bande arrive
 const out=document.getElementById('dehors');
 const io2=new IntersectionObserver(([x])=>{if(x.isIntersecting){out.classList.add('on');io2.disconnect()}},{threshold:.4});io2.observe(out);
