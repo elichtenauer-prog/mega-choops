@@ -13,5 +13,5 @@ def une(a, b):
     if n != 1: sys.exit(f'point de branchement trouvé {n} fois : {a[:60]}')
     s = s.replace(a, b)
 une('e.setAnimationLoop(()=>this.frame())', f'window.MCBlocsHD&&window.MCBlocsHD(this,{kit}),e.setAnimationLoop(()=>this.frame())')
-une('<script src="armes-creatif.js?v=1"></script>', '<script src="armes-creatif.js?v=1"></script><script src="blocs-hd.js?v=1"></script>')
+une('<script src="armes-creatif.js?v=2"></script>', '<script src="armes-creatif.js?v=2"></script><script src="blocs-hd.js?v=1"></script>')
 f.write_text(s, encoding='utf-8'); print('branché')
