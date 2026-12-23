@@ -1,10 +1,12 @@
-/* MEGA CHOOPS - version téléphone.
-   Se met en route toute seule quand le jeu est ouvert sur un appareil tactile (téléphone, tablette).
-   Sur ordinateur, ce fichier ne change rien. Branché dans index.html par outils/brancher-mobile.py.
-   Ne touche jamais à la sauvegarde : une seule clé à lui, « mc-mobile-q » (qualité d'image choisie). */
+/* MEGA CHOOPS - image plus légère, sur téléphone, tablette et ordinateur.
+   Le jeu trie ce qu'il dessine et baisse tout seul la qualité d'image quand l'appareil rame.
+   Sur ordinateur, le niveau 0 donne la même image qu'avant, avec beaucoup moins d'objets à dessiner.
+   Branché dans index.html par outils/brancher-mobile.py.
+   Ne touche jamais à la sauvegarde : une clé à lui, la qualité d'image choisie
+   (« mc-mobile-q » au doigt, « mc-ordi-q » sur ordinateur). */
 (function () {
   'use strict';
-  var CLE = 'mc-mobile-q';
+  var tactile = false, CLE = 'mc-mobile-q';
   // mp : millions de pixels calculés, aa : lissage des bords, ombre : ombres refaites une image sur N,
   // loin : distance de vue du décor, petit : taille minimale d'un objet lointain pour être dessiné
   var NIVEAUX = [
@@ -12,6 +14,14 @@
     { mp: 1.00, aa: 4, halo: true, ombre: 2, loin: 210, petit: 0.022 },
     { mp: 0.70, aa: 2, halo: true, ombre: 3, loin: 180, petit: 0.030 },
     { mp: 0.45, aa: 2, halo: false, ombre: 4, loin: 150, petit: 0.038 }
+  ];
+  // ordinateur : on part de la plus belle image, les vieux portables descendent
+  var ORDI = [
+    { mp: 99, aa: 4, halo: true, ombre: 1, loin: 400, petit: 0.0025 },
+    { mp: 2.60, aa: 4, halo: true, ombre: 1, loin: 400, petit: 0.004 },
+    { mp: 1.50, aa: 4, halo: true, ombre: 2, loin: 300, petit: 0.008 },
+    { mp: 1.00, aa: 2, halo: true, ombre: 3, loin: 230, petit: 0.014 },
+    { mp: 0.70, aa: 2, halo: false, ombre: 4, loin: 180, petit: 0.022 }
   ];
   var LAMPES = 4;       // lampes calculées en même temps, toujours le même nombre
   var PRES = 45;        // en dessous de cette distance (m), tout objet est dessiné
@@ -33,11 +43,14 @@
   }
 
   window.MCMobile = function (g) {
-    if (!document.documentElement.classList.contains('touch') || g.low) return;
-    css();
+    if (g.low) return;
+    tactile = document.documentElement.classList.contains('touch');
+    if (tactile) css();
+    else { NIVEAUX = ORDI; CLE = 'mc-ordi-q'; LAMPES = 6; DETAIL = 0.0022; OMBRES = 60; }
+    var DERNIER = NIVEAUX.length - 1;
     var R = g.renderer, C = g.composer, S = g.scene, W = g.world, cam = g.camera;
     var v = lire(), choix = v === 'belle' || v === 'fluide' ? v : 'auto';
-    var auto = /^[0-3]$/.test(v || '') ? +v : 1;
+    var auto = /^[0-9]$/.test(v || '') ? Math.min(+v, DERNIER) : tactile ? 1 : 0;
     var n = 0, image = 0;
 
     /* ---------- qualité d'image ---------- */
@@ -49,7 +62,7 @@
       C.setSize(innerWidth, innerHeight);
     }
     function regler(i) {
-      n = Math.max(0, Math.min(NIVEAUX.length - 1, i));
+      n = Math.max(0, Math.min(DERNIER, i));
       var N = NIVEAUX[n];
       // une seule des deux images de travail reçoit la 3D : l'autre n'a pas besoin de lissage
       if (C.renderTarget2.samples !== N.aa) { C.renderTarget2.samples = N.aa; C.renderTarget2.dispose(); }
@@ -75,7 +88,7 @@
       } else if (a.avant) a.essais = 0;
       if (m > 1 / 45) {
         a.bon = 0;
-        if (n < NIVEAUX.length - 1) {
+        if (n < DERNIER) {
           if (!a.avant) a.depart = n;
           a.avant = m; a.saute = true; regler(n + 1); auto = n; ecrire(String(n));
         } else { a.fige = true; a.repos = 0; }
@@ -88,7 +101,7 @@
     };
     function appliquer() {
       a = { t: 0, n: 0, avant: 0, essais: 0, bon: 0, fige: false, repos: 0, monte: false };
-      regler(choix === 'belle' ? 0 : choix === 'fluide' ? 3 : auto);
+      regler(choix === 'belle' ? 0 : choix === 'fluide' ? DERNIER : auto);
     }
 
     /* ---------- monde plus léger en mémoire ---------- */
@@ -107,7 +120,7 @@
     var mesh0 = W.mesh;
     W.mesh = function (c) {
       mesh0.call(W, c);
-      if (c.meshes) for (var i = 0; i < c.meshes.length; i++) { alleger(c.meshes[i]); decor.add(c.meshes[i]); }
+      if (c.meshes) for (var i = 0; i < c.meshes.length; i++) { if (tactile) alleger(c.meshes[i]); decor.add(c.meshes[i]); }
     };
     // blocs cassés, explosions : on reconstruit le décor par petits bouts au lieu de bloquer l'image
     var flush0 = W.flush;
@@ -118,14 +131,14 @@
       do flush0.call(W, 1); while (W.dirty.size && performance.now() - t < 4);
     };
     // le lissage des bords laissait des lignes de couleur entre les blocs : on lit la texture au centre de la surface
-    g.mats.opaque.onBeforeCompile = function (sh) {
+    if (tactile) g.mats.opaque.onBeforeCompile = function (sh) {
       var v = 'centroid varying vec2 vMapUv;\ncentroid varying vec2 vEmissiveMapUv;\n';
       sh.vertexShader = sh.vertexShader.replace('#include <uv_pars_vertex>', v + 'uniform mat3 mapTransform;\nuniform mat3 emissiveMapTransform;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <uv_pars_fragment>', v);
     };
-    g.mats.opaque.needsUpdate = true;
+    if (tactile) g.mats.opaque.needsUpdate = true;
     var decor = new WeakSet();
-    W.chunks.forEach(function (c) { (c.meshes || []).forEach(function (m) { alleger(m); decor.add(m); }); });
+    W.chunks.forEach(function (c) { (c.meshes || []).forEach(function (m) { if (tactile) alleger(m); decor.add(m); }); });
     // l'iPhone peut vider la carte graphique quand on change d'appli : on reconstruit tout au retour
     R.domElement.addEventListener('webglcontextrestored', function () {
       W.chunks.forEach(function (c) { if (c.meshes && c.meshes.length) W.mesh(c); });
@@ -205,7 +218,8 @@
     C.render = function (dt) {
       image++;
       var N = NIVEAUX[n], garde, i, o;
-      var loin = S.fog ? Math.min(S.fog.far, N.loin) : N.loin;
+      // au-delà du brouillard on ne voit que des silhouettes : gardées quand l'image est au plus beau
+      var loin = S.fog && N.loin < 390 ? Math.min(S.fog.far, N.loin) : N.loin;
       if (S.fog && S.fog.far > N.loin) { S.fog.near = Math.min(S.fog.near, N.loin * 0.35); S.fog.far = N.loin; }
       var oeil = cam.position, zoom = Math.tan(cam.fov * Math.PI / 360) / 0.7265;
       if (image % 60 === 1) { lampes = []; chercher(S); }
@@ -233,7 +247,7 @@
       for (i = 0; i < LAMPES; i++) if (garde.indexOf(secours[i]) < 0 && secours[i].visible) garde.push(secours[i]);
 
       R.shadowMap.autoUpdate = false;
-      if (image % N.ombre === 1 || image < 3) R.shadowMap.needsUpdate = true;
+      if (N.ombre === 1 || image % N.ombre === 1 || image < 3) R.shadowMap.needsUpdate = true;
       C.readBuffer = C.renderTarget2; C.writeBuffer = C.renderTarget1;
       poser('garde');
       try { rendre(dt); } finally {
@@ -261,7 +275,7 @@
 
     /* ---------- repère de mission : jamais sous les boutons de droite ---------- */
     var hud0 = g.hud.update;
-    g.hud.update = function (dt) {
+    if (tactile) g.hud.update = function (dt) {
       hud0.call(g.hud, dt);
       var m = g.hud.marker, t = m && /translate\(([-\d.]+)px, ([-\d.]+)px\)/.exec(m.style.transform);
       if (t && +t[1] > innerWidth - 270 && +t[2] > innerHeight - 220) m.style.transform = 'translate(' + t[1] + 'px, ' + Math.max(120, innerHeight - 220) + 'px)';
@@ -270,7 +284,7 @@
     /* ---------- réglage dans Pause ---------- */
     var carte = document.querySelector('#pause .card');
     if (carte) {
-      var bt = document.createElement('button'), noms = { auto: '📱 Image : automatique', belle: '📱 Image : la plus belle', fluide: '📱 Image : la plus fluide' };
+      var ic = tactile ? '📱' : '🖥️', bt = document.createElement('button'), noms = { auto: ic + ' Image : automatique', belle: ic + ' Image : la plus belle', fluide: ic + ' Image : la plus fluide' };
       bt.className = 'btn alt'; bt.textContent = noms[choix];
       bt.addEventListener('click', function () {
         choix = choix === 'auto' ? 'fluide' : choix === 'fluide' ? 'belle' : 'auto';
