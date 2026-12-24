@@ -57,8 +57,8 @@
     ['fleche', 'la Flèche Rouge', '🏎️', 1200, 1.15, 1.2, 0xd41e2a, 0xffffff, 1, 0, "Rapide et facile à conduire"],
     ['tornade', 'la Tornade Jaune', '🌪️', 2200, 1.28, 1.35, 0xffc91a, 0x17171f, 1, 0, 'Elle démarre comme une fusée'],
     ['comete', 'la Comète Bleue', '☄️', 3500, 1.4, 1.5, 0x1f6fff, 0xbfe6ff, 2, 0x3ff0ff, 'Très rapide, avec des néons'],
-    ['fantome', 'le Fantôme Noir', '👻', 5000, 1.5, 1.7, 0x17171f, 0x9b4dff, 2, 0x9b4dff, 'La plus rapide de toutes'],
-    ['eclair', "l'Éclair d'Or", '⚡', 8000, 1.55, 1.9, 0xffc93a, 0xfff2b0, 2, 0xffd34d, 'En or, pour les vrais champions']
+    ['fantome', 'le Fantôme Noir', '👻', 5000, 1.5, 1.7, 0x17171f, 0x9b4dff, 2, 0x9b4dff, 'Noir comme la nuit, avec des néons'],
+    ['eclair', "l'Éclair d'Or", '⚡', 8000, 1.55, 1.9, 0xffc93a, 0xfff2b0, 2, 0xffd34d, 'Le plus rapide du jeu, tout en or']
   ];
 
   var CSS =
@@ -678,7 +678,7 @@
           var c = self.toile, w = c.clientWidth | 0, h = c.clientHeight | 0;
           if (w > 0 && h > 0) {
             if (self.tw !== w || self.th !== h) { self.rendu.setSize(w, h, false); self.cam.aspect = w / h; self.cam.updateProjectionMatrix(); self.tw = w; self.th = h; }
-            if (self.vueAuto) { self.cam.position.set(-7.4, 4.2, -10.6); self.cam.lookAt(0, 0.55, 0); self.objet.rotation.y = ms / 1400; }
+            if (self.vueAuto) { self.cam.position.set(-10.4, 5.6, -14.8); self.cam.lookAt(0, 0.55, 0); self.objet.rotation.y = ms / 1400; }
             else { self.cam.position.set(-1.2, 1.9, -5.6); self.cam.lookAt(0, 1.18, 0); self.objet.rotation.y = Math.sin(ms / 900) * 0.7; }
             self.rendu.render(self.scene, self.cam);
           }
