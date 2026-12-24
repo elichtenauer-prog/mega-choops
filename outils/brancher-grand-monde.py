@@ -5,7 +5,7 @@ import pathlib, sys
 f = pathlib.Path(__file__).resolve().parent.parent / 'jouer' / 'index.html'
 s = f.read_text(encoding='utf-8')
 if 'MCGrandMonde' in s: sys.exit('déjà branché')
-VERSION = 1
+VERSION = 2
 kit = ('{I:I,blocs:v,reglages:Oe,voitures:Bp,Group:Tt,V3:O,Ln:Ln,marker:nA,beam:Jy,fire:pA,label:a1,hero:of,tx:mn,toast:fn,popup:Mu,'
        'emit:(a,b)=>W.emit(a,b),on:(a,b)=>W.on(a,b)}')
 def une(a, b):

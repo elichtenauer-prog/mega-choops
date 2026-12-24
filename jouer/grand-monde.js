@@ -746,12 +746,12 @@
   };
   // ---------- les autres mondes (palais, néant, cristal...) sont loin autour : on ne les dessine pas depuis les îles ----------
   P.cacher = function () {
-    var g = this.game, p = g.player.pos, cache = this.K.I.world === 'iles' && hyp(p.x, p.z) < 372;
+    var g = this.game, p = g.player.pos, OCN = window.MCOcean, cache = this.K.I.world === 'iles' && (OCN ? true : hyp(p.x, p.z) < 372);
     // et, partout : un morceau de monde entièrement dans le brouillard n'est plus dessiné (c'est ce qui garde le jeu fluide avec un monde 2 fois plus grand)
     var fog = g.scene.fog, cam = g.camera && g.camera.position, loinMax = REG.BROUILLARD && fog && fog.isFog && cam ? fog.far + 14 : Infinity, n = 0;
     g.world.chunks.forEach(function (c) {
       if (!c.meshes || !c.meshes.length) return; var x0 = c.cx * 32, y0 = c.cy * 32, z0 = c.cz * 32, vu = true;
-      if (cache && hyp(x0 + 16, z0 + 16) > 400) vu = false;
+      if (cache && (OCN ? c.etr : hyp(x0 + 16, z0 + 16) > 400)) vu = false;
       else if (loinMax < Infinity) { var dx = Math.max(x0 - cam.x, 0, cam.x - x0 - 32), dy = Math.max(y0 - cam.y, 0, cam.y - y0 - 32), dz = Math.max(z0 - cam.z, 0, cam.z - z0 - 32); if (dx * dx + dy * dy + dz * dz > loinMax * loinMax) { dx = Math.max(x0 - p.x, 0, p.x - x0 - 32); dy = Math.max(y0 - p.y, 0, p.y - y0 - 32); dz = Math.max(z0 - p.z, 0, p.z - z0 - 32); if (dx * dx + dy * dy + dz * dz > loinMax * loinMax) vu = false; } }   // loin de la caméra ET loin du joueur
       if (!vu) n++; for (var i = 0; i < c.meshes.length; i++) c.meshes[i].visible = vu;
     });
