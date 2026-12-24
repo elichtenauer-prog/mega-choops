@@ -212,9 +212,10 @@
     '#mc-duo-signes{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);display:none;gap:8px;padding:8px;border-radius:16px;background:#14102ce6;border:3px solid #7fe6ff;pointer-events:auto}#mc-duo-signes.on{display:flex}' +
     '#mc-duo-signes button{pointer-events:auto;cursor:pointer;width:58px;height:58px;border:0;border-radius:12px;background:#fff8e6;font-size:32px;padding:0;touch-action:manipulation}' +
     '#mc-duo-t{position:absolute;display:none;pointer-events:auto;touch-action:manipulation;-webkit-user-select:none;user-select:none}' +
-    'html.touch #mc-duo-t.on{display:flex;gap:8px;left:calc(var(--sl,0px) + 8px);top:calc(var(--st,0px) + 168px)}' +
-    '#mc-duo-t button{pointer-events:auto;width:48px;height:48px;border-radius:12px;border:3px solid #7fe6ff;background:#14304acc;font-size:24px;padding:0;color:#fff}' +
-    'html.touch #mc-duo-hud{top:calc(var(--st,0px) + 62px);left:calc(var(--sl,0px) + 8px);font-size:13px;padding:5px 9px}html.touch #mc-duo-hud small.clav{display:none}' +
+    'html.touch #mc-duo-t.on{display:flex;gap:6px;left:calc(var(--sl,0px) + 166px);top:calc(var(--st,0px) + 113px)}' +
+    '#mc-duo-t button{pointer-events:auto;width:44px;height:44px;border-radius:12px;border:3px solid #7fe6ff;background:#14304acc;font-size:22px;padding:0;color:#fff}' +
+    'html.touch #mc-duo-hud{top:calc(var(--st,0px) + 6px);left:calc(50% + 92px);font-size:12px;padding:3px 8px 4px;border-width:2px;max-width:calc(50vw - 215px);min-width:96px;white-space:nowrap;overflow:hidden}html.touch #mc-duo-hud b{font-size:14px}html.touch #mc-duo-hud small{display:none}html.touch #mc-duo-hud .defi{font-size:12px;margin:0}html.touch #mc-duo-hud .fl{font-size:15px}' +
+    'html.touch #mc-duo-signes{bottom:auto;top:calc(var(--st,0px) + 162px);left:calc(var(--sl,0px) + 8px);transform:none}html.touch #mc-duo-signes button{width:46px;height:46px;font-size:25px}' +
     'html.touch #mc-duo h1{font-size:40px}html.touch #mc-duo p{font-size:16px}html.touch #mc-duo .code div{width:78px}html.touch #mc-duo .code div b{font-size:38px}' +
     '@media (max-height:520px){#mc-duo h1{font-size:34px}#mc-duo .grille button b{font-size:26px}#mc-duo .code div b{font-size:34px}#mc-duo .regles{display:none}}';
 
@@ -225,6 +226,7 @@
     var score = [0, 0];        // moi, ami
     var tic = 0, dernierProfil = '', moiPret = false, amiPret = false, mondeEnvoye = false;
     var tmp = new V3(), tmp2 = new V3();
+    var sansSauvegarde = false;
 
     function dire(texte, couleur, gros) { K.emit('hud:toast', { text: texte, color: couleur || '#7fe6ff', big: !!gros }); }
     function annonce(titre, texte, sous, couleur) { K.emit('hud:popup', { title: titre, text: texte, sub: sous || '', color: couleur || '#7fe6ff' }); }
@@ -266,7 +268,8 @@
       }
     }
     function meubles() { try { return g.furniture ? g.furniture.serialize() : []; } catch (e) { return []; } }
-    function poserMeubles(l) { if (!g.furniture || !Array.isArray(l)) return; try { g.furniture.deserialize(l.filter(Array.isArray).slice(0, 600)); } catch (e) { console.warn('[duo] meubles', e); } }
+    function meubleValide(m) { return Array.isArray(m) && typeof m[0] === 'string' && ent(m[1]) && ent(m[2]) && ent(m[3]) && m[2] >= 0 && m[2] <= 255 && Math.abs(m[1]) < 1e5 && Math.abs(m[3]) < 1e5 && ent(m[4]) && m[4] >= 0 && m[4] <= 3 && (m[8] == null || typeof m[8] === 'string') && (m[9] == null || ent(m[9])); }
+    function poserMeubles(l) { if (!g.furniture || !Array.isArray(l)) return; try { g.furniture.deserialize(l.filter(meubleValide).slice(0, 600)); } catch (e) { console.warn('[duo] meubles', e); } }
     function degager() {   // si je me retrouve dans un bloc, je monte
       for (var i = 0; i < 40 && (W.solid(P.pos.x, P.pos.y + .2, P.pos.z) || W.solid(P.pos.x, P.pos.y + 1.4, P.pos.z)); i++) P.pos.y += 1;
     }
@@ -317,7 +320,7 @@
     function nouvelAmi() {
       return { perso: 0, nom: '', armure: 0, or: 0, ailes: false, objet: 'pickaxe', monde: 'iles', pause: false,
         vu: performance.now(), points: [], x: 0, y: 0, z: 0, yaw: 0, pitch: 0, bits: 1, veh: -1, vr: null,
-        modele: null, modelePerso: -1, etiquette: null, etiquetteTexte: '', bulle: null, bulleT: 0, phare: null,
+        look: null, lookS: '', lookFait: null, modele: null, modelePerso: -1, etiquette: null, etiquetteTexte: '', bulle: null, bulleT: 0, phare: null,
         marche: 0, vitesse: 0, dist: 0, tenu: '', tenue: '', vehLocal: null, visible: false };
     }
     function construire() {
@@ -326,13 +329,14 @@
       var ancien = a.modele;
       var m = K.hero(g.textures, a.perso); m.rotation.order = 'YXZ'; m.visible = false; g.scene.add(m);
       if (ancien) { m.position.copy(ancien.position); g.scene.remove(ancien); }
-      a.modele = m; a.modelePerso = a.perso; a.tenu = ''; a.tenue = ''; a.etiquette = null; a.etiquetteTexte = ''; a.bulle = null;
+      a.modele = m; a.modelePerso = a.perso; a.tenu = ''; a.tenue = ''; a.lookFait = null; a.etiquette = null; a.etiquetteTexte = ''; a.bulle = null;
       a.phare = K.beam(0x7fe6ff, 90, .45); a.phare.visible = false; m.add(a.phare);
     }
     function habiller() {
       var a = ami, m = a.modele, u = m.userData;
       var t = a.or ? 'or' : a.armure >= 4 ? 'fer' : 'rien';
-      if (t !== a.tenue) { a.tenue = t; try { K.armure(m, t === 'or' ? 'gold' : t === 'fer'); } catch (e) { } }
+      if (t !== a.tenue) { a.tenue = t; a.lookFait = null; try { K.armure(m, t === 'or' ? 'gold' : t === 'fer'); } catch (e) { } }
+      if (a.lookS !== a.lookFait && g.boutique && g.boutique.habiller) { a.lookFait = a.lookS; if (a.look) { try { g.boutique.habiller(m, a.look, t === 'or' ? 'gold' : t === 'fer'); } catch (e) { } } }
       if (u.wings) u.wings.visible = !!a.ailes;
       if (a.objet !== a.tenu && u.hand) {
         a.tenu = a.objet; u.hand.clear();
@@ -341,7 +345,7 @@
       var texte = (a.pause ? '⏸ ' : performance.now() - a.vu > SILENCE ? '💤 ' : '') + nomAmi();
       if (texte !== a.etiquetteTexte) {
         if (a.etiquette) m.remove(a.etiquette);
-        a.etiquette = K.label(texte, '#7fe6ff', .5); a.etiquette.position.set(0, 2.45, 0); m.add(a.etiquette); a.etiquetteTexte = texte;
+        a.etiquette = K.label(texte, '#7fe6ff', .6); a.etiquette.position.set(0, 2.45, 0); m.add(a.etiquette); a.etiquetteTexte = texte;
       }
     }
     function oublierAmi() {
@@ -441,7 +445,14 @@
        ===================================================================== */
     function profil() {
       var nom = ''; try { nom = String(K.prenom() || ''); } catch (e) { }
-      return { c: P.character || 0, n: nom.slice(0, 16), a: P.armor || 0, o: P.armorTier ? 1 : 0, w: P.hasWings ? 1 : 0, i: P.item, m: I.world, p: I.mode === 'playing' ? 0 : 1 };
+      var look = null; try { if (g.boutique && g.boutique.s && g.boutique.s.look) look = lookPropre(g.boutique.s.look); } catch (e) { }   // tenue achetée à la boutique, si elle existe
+      return { c: P.character || 0, n: nom.slice(0, 16), a: P.armor || 0, o: P.armorTier ? 1 : 0, w: P.hasWings ? 1 : 0, i: P.item, m: I.world, p: I.mode === 'playing' ? 0 : 1, l: look };
+    }
+    function lookPropre(l) {   // un petit objet simple, rien d'autre
+      if (!l || typeof l !== 'object' || Array.isArray(l)) return null;
+      var o = {}, n = 0;
+      for (var k in l) { var v = l[k]; if (++n > 16 || k.length > 24) break; if (typeof v === 'string' ? v.length <= 40 : typeof v === 'boolean' || nb(v) || v === null) o[k] = v; }
+      return o;
     }
     function envoyerProfil(force) {
       var p = profil(), s = JSON.stringify(p);
@@ -456,6 +467,7 @@
       ami.armure = nb(p.a) ? p.a : 0; ami.or = p.o ? 1 : 0; ami.ailes = !!p.w;
       ami.objet = typeof p.i === 'string' && K.armes[p.i] ? p.i : 'pickaxe';
       ami.monde = typeof p.m === 'string' ? p.m.slice(0, 20) : 'iles'; ami.pause = !!p.p;
+      ami.look = lookPropre(p.l); ami.lookS = ami.look ? JSON.stringify(ami.look) : '';
       construire();
     }
     var tirs = 0, tirT = 0;
@@ -700,11 +712,12 @@
         serveur: 'La connexion ne marche pas. Vérifie Internet et réessaie.', version: 'Vous n\'avez pas la même version du jeu : fermez et rouvrez le jeu tous les deux.', perdu: '📡 La connexion avec ' + nomAmi() + ' est perdue.', moi: 'Tu as quitté le duo.' }[raison] || 'Le duo est terminé.';
     }
     function arreter(raison) {
-      var etait = D.etat, texte = messageFin(raison);
+      var etait = D.etat, texte = etait === 'attente' && raison === 'parti' ? 'Ce code a expiré : demande un nouveau code.' : messageFin(raison);
       if (D.lien) { var l = D.lien; D.lien = null; l.fermer(); }
       nettoyerDefi(); lacherVehicule(); oublierAmi();
       reperes.forEach(function (r) { g.scene.remove(r.g); }); reperes.length = 0;
       if (miens) { retrouverMonMonde(); if (etait === 'jeu') dire('🏠 Te revoilà dans ton monde, comme tu l\'avais laissé', '#5bd75b'); }
+      if (sansSauvegarde) { sansSauvegarde = false; g.saver.blocked = false; }
       D.etat = 'off'; D.role = ''; D.mode = ''; fileBlocs.length = 0; amiPret = moiPret = mondeEnvoye = false; dernierProfil = '';
       if (etait === 'jeu' || etait === 'lie') { if (raison !== 'moi') annonce('MODE DUO', texte, '', '#ffd34d'); else dire(texte, '#ffd34d'); }
       ecran.fin(raison, texte, etait);
@@ -732,6 +745,8 @@
     }
     function enDuo() {
       D.etat = 'jeu'; fileBlocs.length = 0; dernierProfil = ''; envoyerProfil(true); construire();
+      // essai à deux fenêtres du même navigateur : elles partagent la même sauvegarde, la fenêtre invitée n'enregistre donc rien
+      if (D.role === 'i' && D.mode === 'local' && !g.saver.blocked) { g.saver.blocked = true; sansSauvegarde = true; }
       annonce('👫 MODE DUO', D.role === 'h' ? nomAmi() + ' est arrivé dans ton monde !' : 'Te voilà dans le monde de ' + nomAmi() + ' !',
         g.touch ? 'Touche 👋 pour faire un signe · 🚀 pour le rejoindre' : 'T : coucou · K : « viens voir » · J : le rejoindre · Pause : les défis', '#7fe6ff');
       son('victory', .7); ecran.relie(); hud();
@@ -793,7 +808,7 @@
       if (jeu && P.stats && P.stats.shots !== tirs) { tirs = P.stats.shots; if (I.time - tirT > .09) { tirT = I.time; envoyer(['t', P.item]); } }
       if (ami) {
         if (ami.modele) { habiller(); placerAmi(dt); }
-        if (jeu && ami.visible && ami.dist < PRES && P.hp > 0 && P.hp < 100 && !defi) P.heal(SOIN * dt);
+        if (jeu && ami.visible && !ami.pause && ami.dist < PRES && P.hp > 0 && !defi) P.heal(SOIN * dt);
       }
       for (var r = reperes.length - 1; r >= 0; r--) { var o = reperes[r]; o.t -= dt; o.g.visible = o.monde === I.world; if (o.t <= 0) { g.scene.remove(o.g); reperes.splice(r, 1); } }
       if (jeu) defiTic(dt);
@@ -831,14 +846,14 @@
           var devant = dx * -Math.sin(y) + dz * -Math.cos(y), droite = dx * Math.cos(y) + dz * -Math.sin(y);
           h += ' <span class="fl" style="transform:rotate(' + Math.round(Math.atan2(droite, devant) * 180 / Math.PI) + 'deg)">⬆</span> ' + Math.round(ami.dist) + ' m';
           if (ami.pause) h += '<small>⏸ en pause</small>'; else if (performance.now() - ami.vu > SILENCE) h += '<small>💤 ne répond plus…</small>';
-          else if (ami.dist < PRES && !defi) h += '<small>💞 Ensemble : vos cœurs remontent</small>';
+          else if (ami.dist < PRES && !defi && P.hp < 99) h += '<small>💞 Ensemble : vos cœurs remontent</small>';
         }
         if (score[0] || score[1]) h += '<small>🏆 Toi ' + score[0] + ' - ' + score[1] + ' ' + nomAmi() + '</small>';
         if (defi) {
           var d = NOMS[defi.type];
           if (defi.phase === 'jeu') {
             if (defi.type === 'course') d += ' : ' + Math.round(defi.reste || 0) + ' m';
-            else if (defi.type === 'etoiles') d += ' : toi ' + defi.pts[0] + ' - ' + defi.pts[1];
+            else if (defi.type === 'etoiles') d += ' : toi ' + defi.pts[0] + ' · ' + nomAmi() + ' ' + defi.pts[1];
             else d += ' : ' + Math.ceil(defi.reste || 0) + ' s' + (defi.role === 'cherche' ? ' · ' + (defi.chaud || '') : '');
           }
           h += '<div class="defi">' + d + '</div>';
@@ -861,13 +876,13 @@
       var el = document.createElement('div'); el.id = 'mc-duo'; el.className = 'screen hidden';
       el.innerHTML = '<div class="card"><h1 class="title">JOUER À 2</h1>' +
         '<div class="dz" data-z="accueil"><p>Joue avec <b>un ami ou quelqu\'un de ta famille</b>, chacun sur son appareil.<br>Vous vous voyez, vous construisez ensemble et vous vous lancez des défis !</p>' +
-          '<button class="btn" data-a="inviter">🏠 J\'INVITE UN AMI</button><br><button class="btn alt" data-a="code">🔑 J\'AI LE CODE D\'UN AMI</button>' +
+          '<p class="err" data-err0></p><button class="btn" data-a="inviter">🏠 J\'INVITE UN AMI</button><br><button class="btn alt" data-a="code">🔑 J\'AI LE CODE D\'UN AMI</button>' +
           '<div class="regles">🔒 Seul celui qui connaît ton code peut venir, et vous n\'êtes jamais plus de 2.<br>💬 Pas de messages écrits : seulement des signes (coucou, bravo, viens voir…).<br>🏠 Chacun garde sa partie : on joue dans le monde de celui qui invite.</div></div>' +
         '<div class="dz" data-z="inviter"><p>Dis ces <b>4 dessins</b> à ton ami, dans l\'ordre :</p><div class="code" data-code></div><p class="etat" data-etat></p><p data-local class="hidden" style="font-size:15px">🧪 Essai sans Internet : ouvre le jeu dans une <b>deuxième fenêtre de ce navigateur</b> et choisis « J\'ai le code d\'un ami ».</p></div>' +
         '<div class="dz" data-z="code"><p>Touche les <b>4 dessins</b> que ton ami te dit, dans l\'ordre :</p><div class="code" data-saisie></div><div class="grille" data-grille></div><p class="err" data-err></p><button class="btn alt petit" data-a="effacer">⌫ Effacer</button></div>' +
         '<div class="dz" data-z="attente"><p class="etat" data-etat2></p></div>' +
         '<div class="dz" data-z="duo"><p data-qui></p><div class="score" data-score></div><p style="font-size:17px">Lance un défi à ton ami :</p><div class="defis"><button class="btn alt" data-d="course">🏁 Course</button><button class="btn alt" data-d="etoiles">⭐ Chasse aux étoiles</button><button class="btn alt" data-d="cache">🙈 Cache-cache</button></div>' +
-          '<p class="err" data-err2></p><button class="btn alt" data-a="rejoindre">🚀 Rejoindre mon ami</button><div class="regles" data-aide></div></div>' +
+          '<p class="err" data-err2></p><button class="btn alt" data-a="rejoindre">🚀 Rejoindre mon ami</button> <button class="btn alt petit" data-a="stop">✋ Arrêter le défi</button><div class="regles" data-aide></div></div>' +
         '<div><button class="btn alt petit" data-a="quitter" style="display:none">🚪 Arrêter le duo</button> <button class="btn petit" data-a="retour">◀ Retour</button></div></div>';
       document.body.appendChild(el);
       var q = function (s) { return el.querySelector(s); }, zone = 'accueil', saisie = [], depuis = 'menu';
@@ -878,14 +893,17 @@
       function majSaisie() { q('[data-saisie]').innerHTML = cases(saisie, 4); }
       function ouvrir(d) {
         depuis = d; el.classList.remove('hidden'); q('[data-err]').textContent = ''; q('[data-err2]').textContent = '';
+        if (d === 'menu') g.screens.menu.classList.add('hidden');
         if (D.etat === 'jeu') duo(); else if (D.etat === 'lie') { montrerZone('attente'); relie(); } else if (D.etat === 'attente') montrerZone('inviter'); else { saisie = []; majSaisie(); montrerZone('accueil'); }
       }
       function fermer() {
         el.classList.add('hidden');
         if (depuis === 'pause' && I.mode === 'paused') g.screens.pause.classList.remove('hidden');
+        if (depuis === 'menu' && I.mode === 'menu' && document.getElementById('chars').classList.contains('hidden')) g.screens.menu.classList.remove('hidden');
       }
       function duo() {
         montrerZone('duo');
+        q('[data-a=stop]').style.display = defi ? '' : 'none'; Array.prototype.forEach.call(el.querySelectorAll('[data-d]'), function (b) { b.style.display = defi ? 'none' : ''; }); q('[data-a=rejoindre]').style.display = defi ? 'none' : '';
         q('[data-qui]').innerHTML = (D.role === 'h' ? '🏠 <b>' + nomAmi() + '</b> joue dans ton monde.' : '🌍 Tu joues dans le monde de <b>' + nomAmi() + '</b>.') + (D.mode === 'relais' ? '<br><small>(connexion de secours : ton ami peut bouger avec un petit retard)</small>' : '');
         q('[data-score]').textContent = score[0] || score[1] ? '🏆 Toi ' + score[0] + ' - ' + score[1] + ' ' + nomAmi() : '';
         q('[data-aide]').innerHTML = g.touch ? '👋 faire un signe · 📍 montrer un endroit · 🚀 rejoindre ton ami<br>💞 Restez ensemble : vos cœurs remontent plus vite.' : '<kbd>T</kbd> coucou · <kbd>L</kbd> ha ha · <kbd>O</kbd> bravo · <kbd>K</kbd> « viens voir » (là où tu regardes) · <kbd>J</kbd> rejoindre ton ami<br>💞 Restez ensemble : vos cœurs remontent plus vite.';
@@ -900,17 +918,19 @@
         q('[data-etat2]').innerHTML = t;
         if (!moiPret && depuis === 'menu') {   // depuis l'écran titre : on lance la partie tout de suite
           var menu = g.screens.menu, charger = menu.querySelector('[data-load]');
-          setTimeout(function () { if (enJeu() || D.etat === 'off') return; fermer(); if (charger && !charger.classList.contains('hidden')) charger.click(); else menu.querySelector('[data-play]').click(); }, 1200);
+          setTimeout(function () { if (enJeu() || D.etat === 'off' || el.classList.contains('hidden')) return; fermer(); if (charger && !charger.classList.contains('hidden')) charger.click(); else menu.querySelector('[data-play]').click(); }, 1200);
         }
       }
       el.addEventListener('click', function (e) {
         var b = e.target.closest ? e.target.closest('button') : null; if (!b) return;
         var a = b.getAttribute('data-a'), d = b.getAttribute('data-d');
+        q('[data-err0]').textContent = '';
         if (a === 'inviter') { if (D.etat !== 'off') return; q('[data-code]').innerHTML = cases([], 4); q('[data-etat]').textContent = '⏳ Je prépare ton code…'; q('[data-local]').classList.add('hidden'); montrerZone('inviter'); demarrer('h'); }
         else if (a === 'code') { saisie = []; majSaisie(); q('[data-err]').textContent = ''; montrerZone('code'); }
         else if (a === 'effacer') { if (D.etat === 'off') { saisie = []; majSaisie(); q('[data-err]').textContent = ''; } }
         else if (a === 'quitter') { if (D.etat !== 'off') { envoyer(['b']); arreter('moi'); } saisie = []; majSaisie(); montrerZone('accueil'); }
         else if (a === 'rejoindre') { reprendre(); rejoindre(); }
+        else if (a === 'stop') { if (defi) { envoyer(['d', 'stop']); nettoyerDefi(); dire('Le défi est arrêté', '#ffd34d'); } reprendre(); }
         else if (a === 'retour') { if ((zone === 'code' || zone === 'inviter') && D.etat === 'off') montrerZone('accueil'); else fermer(); }
         else if (d) { reprendre(); var r = proposer(d); if (r) dire('😕 ' + r, '#ffd34d'); }
       });
@@ -933,7 +953,7 @@
           if (el.classList.contains('hidden')) return;
           saisie = []; majSaisie();
           if (etait === 'entree') { montrerZone('code'); q('[data-err]').textContent = '😕 ' + texte; }
-          else { montrerZone('accueil'); }
+          else { montrerZone('accueil'); q('[data-err0]').textContent = raison === 'moi' ? '' : texte; }
         }
       };
     })();
