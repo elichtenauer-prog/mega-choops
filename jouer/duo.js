@@ -218,7 +218,7 @@
     'html.touch #mc-duo-t.on{display:flex;gap:6px;left:calc(var(--sl,0px) + 166px);top:calc(var(--st,0px) + 113px)}' +
     '#mc-duo-t button{pointer-events:auto;width:44px;height:44px;border-radius:12px;border:3px solid #7fe6ff;background:#14304acc;font-size:22px;padding:0;color:#fff}' +
     'html.touch #mc-duo-hud{top:calc(var(--st,0px) + 6px);left:calc(50% + 92px);font-size:12px;padding:3px 8px 4px;border-width:2px;max-width:calc(50vw - 215px);min-width:96px;white-space:nowrap;overflow:hidden}html.touch #mc-duo-hud b{font-size:14px}html.touch #mc-duo-hud small{display:none}html.touch #mc-duo-hud .defi{font-size:12px;margin:0}html.touch #mc-duo-hud .fl{font-size:15px}' +
-    'html.touch #mc-duo-signes{bottom:auto;top:calc(var(--st,0px) + 162px);left:calc(var(--sl,0px) + 8px);transform:none}html.touch #mc-duo-signes button{width:46px;height:46px;font-size:25px}' +
+    'html.touch #mc-duo-signes{bottom:auto;top:calc(var(--st,0px) + 206px);left:calc(var(--sl,0px) + 8px);transform:none}html.touch #mc-duo-signes button{width:46px;height:46px;font-size:25px}' +
     'html.touch #mc-duo h1{font-size:40px}html.touch #mc-duo p{font-size:16px}html.touch #mc-duo .code div{width:78px}html.touch #mc-duo .code div b{font-size:38px}' +
     '@media (max-height:520px){#mc-duo h1{font-size:34px}#mc-duo .grille button b{font-size:26px}#mc-duo .code div b{font-size:34px}#mc-duo .regles{display:none}}';
 
@@ -507,7 +507,7 @@
     }
     var tirs = 0, tirT = 0;
     function envoyerEtat() {
-      var v = P.vehicle, vi = v ? g.vehicles.list.indexOf(v) : -1; if (v && vi < 0) vi = -2;
+      var v = P.vehicle, vi = v ? g.vehicles.list.indexOf(v) : -1; if (v && (vi < 0 || v.bqId)) vi = -2;   // la voiture de sport de la boutique n'existe pas chez l'ami
       var p = v ? v.pos : P.pos;
       var bits = (P.onGround ? 1 : 0) | (P.gliding ? 2 : 0) | (P.swing > .05 || (P.breaking && P.breaking.p > 0) ? 4 : 0);
       var m = ['s', r2(p.x), r2(p.y), r2(p.z), r3(v ? v.yaw : P.yaw), r3(P.pitch), bits, vi];

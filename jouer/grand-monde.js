@@ -24,7 +24,7 @@
     VITESSE_ROUTE: 1.2,      // vitesse max sur le bitume (x), à multiplier par celle des voitures de la boutique
     VITESSE_CIRCUIT: 1.3,    // sur le Grand Circuit
     BROUILLARD: true,        // ne pas dessiner ce qui est entièrement caché par le brouillard
-    TEMPS_OR: 90,            // secondes pour la coupe en or du Grand Prix
+    TEMPS_OR: 65,            // secondes pour la coupe en or du Grand Prix
     LIMITE: 345              // rayon où les véhicules font demi-tour (290 avant)
   };
   // bosses du bord et du circuit : on contourne la base militaire (sud-ouest) et la jungle (nord-est)
@@ -671,7 +671,7 @@
     if (this.lumiere) this.lumiere.visible = this.etat('phare').stage === 3;
     if (this.drapeau) this.drapeau.visible = !!s.sommet; if (this.sommetRayon) this.sommetRayon.visible = this.etat('sommet').stage === 1 && !s.sommet;
     if (this.coffre) this.coffre.visible = !s.tresor;
-    if (poi.temple && this.etat('temple').stage === 3) poi.temple.porte.forEach(function (c) { if (W.get(c[0], c[1], c[2])) W.set(c[0], c[1], c[2], 0); });
+    if (poi.temple && this.etat('temple').stage === 3) poi.temple.porte.forEach(function (c) { if (!W.get(c[0], c[1], c[2])) return; W.setRaw(c[0], c[1], c[2], 0); [[0, 0, 0], [1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].forEach(function (d) { var ch = W.chunk((c[0] + d[0]) >> 5, (c[1] + d[1]) >> 5, (c[2] + d[2]) >> 5); if (ch) W.dirty.add(ch); }); });   // sans passer par les blocs du joueur : l'état de la mission suffit, et un ami en duo n'ouvre pas la pyramide de l'autre
     this.vues.forEach(function (u) { u.mark.userData.set(s.vues.indexOf(u.q.ile) < 0 ? '!' : null); });
   };
 

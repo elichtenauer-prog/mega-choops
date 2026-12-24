@@ -183,6 +183,7 @@
   };
   P.herbe = function (x, z, haut, bas) { // un sol qui n'est pas une route (pour ne pas poser quelqu'un au milieu des voitures)
     var y = this.sol(x, z, haut, bas); if (y == null) return null; var B = this.K.blocs, b = this.game.world.get(Math.floor(x), y - 1, Math.floor(z));
+    var W = this.game.world, fx = Math.floor(x), fz = Math.floor(z); if (b === B.ROOF || W.get(fx, y, fz) === B.WATER || W.get(fx, y + 1, fz) === B.WATER || W.get(fx, y - 1, fz) === B.WATER) return null;   // ni sur un toit, ni dans l'eau
     return b === B.ROAD || b === B.LINE || b === B.LINEX ? null : y;
   };
   P.tranquille = function (cx, cz, r0, r1, haut, bas, n0) { // un coin d'herbe loin des voitures garées
@@ -236,7 +237,7 @@
       '#av-chip{position:fixed;left:14px;top:50%;transform:translateY(-50%);z-index:6;background:rgba(27,20,56,.86);border:3px solid #ffc93a;border-radius:14px;color:#fff;font-family:var(--text,sans-serif);font-weight:800;font-size:15px;line-height:1.5;padding:6px 10px;box-shadow:0 4px 0 rgba(0,0,0,.5);cursor:pointer;user-select:none;-webkit-user-select:none;text-align:left}#av-chip i{font-style:normal;display:block}#av-chip .av-flair{color:#ffe066}#av-chip.neuf{animation:avneuf .5s ease 4}@keyframes avneuf{50%{transform:translateY(-50%) scale(1.15)}}' +
       '#av-carnet{position:fixed;inset:0;z-index:30;background:rgba(10,8,24,.72);display:flex;align-items:center;justify-content:center}#av-carnet .av-page{width:min(760px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;background:#fff7e4;color:#2a2238;border:5px solid #2a2238;border-radius:22px;padding:16px 20px;font-family:var(--text,sans-serif);font-weight:700;font-size:16px;line-height:1.4;box-shadow:0 8px 0 rgba(0,0,0,.4)}' +
       '#av-carnet h2{font-family:var(--title,sans-serif);font-weight:400;font-size:28px;margin:0 0 6px}#av-carnet h3{font-family:var(--title,sans-serif);font-weight:400;font-size:20px;margin:8px 0 4px;color:#b06a00}#av-carnet .av-g{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px}@media(max-width:620px){#av-carnet .av-g{grid-template-columns:1fr}}#av-carnet .av-l{display:flex;font-size:14.5px;line-height:1.3;gap:10px;align-items:flex-start;padding:5px 8px;border-radius:12px;background:#fff}#av-carnet .av-l.fait{background:#e2f6d8}#av-carnet .av-l.mystere{background:#ece6f5;color:#7c7391}#av-carnet .av-l span{font-size:26px;line-height:1.1}#av-carnet .av-cles{font-size:30px;letter-spacing:6px}#av-carnet button{font:inherit;font-size:18px;background:#ffe066;border:3px solid #2a2238;border-radius:12px;padding:6px 16px;margin-top:10px;cursor:pointer}' +
-      '@media(max-height:480px){#av-dialog{left:45%;bottom:84px;width:min(420px,calc(100vw - 420px));min-width:270px;font-size:14px;line-height:1.25;padding:7px 10px 8px 62px;border-width:3px;min-height:48px}#av-dialog b{font-size:16px}#av-dialog .av-tete{width:40px;height:40px;font-size:22px;left:9px;top:8px;border-width:3px}#av-dialog .av-choix button{font-size:14px;padding:5px 9px}#av-chip{font-size:12px;padding:3px 8px;top:166px;left:8px;transform:none;display:flex;gap:10px;white-space:nowrap}#av-chip.neuf{animation:none}#av-carnet .av-page{font-size:14px;padding:10px 14px}}';
+      '@media(max-height:480px){#av-dialog{left:45%;bottom:84px;width:min(420px,calc(100vw - 420px));min-width:270px;font-size:14px;line-height:1.25;padding:7px 10px 8px 62px;border-width:3px;min-height:48px}#av-dialog b{font-size:16px}#av-dialog .av-tete{width:40px;height:40px;font-size:22px;left:9px;top:8px;border-width:3px}#av-dialog .av-choix button{font-size:14px;padding:5px 9px}#av-chip{font-size:12px;padding:3px 8px;top:166px;left:136px;transform:none;display:flex;gap:10px;white-space:nowrap}#av-chip.neuf{animation:none}#av-carnet .av-page{font-size:14px;padding:10px 14px}}';
     document.head.appendChild(st);
     setInterval(function () { var I = self.K.I; if (I.mode !== 'playing') { if (self.conv) self.fin(); if (self.cntOuvert) self.carnet(false); if (self.chip) self.chip.classList.add('cache'); } }, 250);
     var d = this.dlg = document.createElement('div'); d.id = 'av-dialog'; d.className = 'cache'; document.body.appendChild(d);
@@ -313,7 +314,7 @@
     // Dame Serrure et Taupinette, près du Camp des Amis
     var camp = { x: dep.x - 12, z: dep.z + 16 }, px = dep.x - 6, pz = dep.z + 14, py = null, bestD = 1e9;
     [.78, .68, .58].forEach(function (f) { for (var an = 0; an < 360; an += 12) { var qx = Math.round(dep.x + cos(an / 360 * TAU) * dep.r * f), qz = Math.round(dep.z + sin(an / 360 * TAU) * dep.r * f), dc = hyp(qx - camp.x, qz - camp.z); if (dc < 14 || dc >= bestD) continue;
-      var qy = self.sol(qx, qz, dep.y + 12, dep.y - 8), ok = qy != null; for (var ax = -4; ax <= 4 && ok; ax += 2) for (var az = -4; az <= 4 && ok; az += 2) { var yy = self.sol(qx + ax, qz + az, qy + 2, qy - 2); if (yy == null || Math.abs(yy - qy) > 1) ok = false; }
+      var qy = self.herbe(qx, qz, dep.y + 12, dep.y - 8), ok = qy != null; for (var ax = -4; ax <= 4 && ok; ax += 2) for (var az = -4; az <= 4 && ok; az += 2) { var yy = self.herbe(qx + ax, qz + az, qy + 2, qy - 2); if (yy == null || Math.abs(yy - qy) > 1) ok = false; }
       if (ok) { bestD = dc; px = qx; pz = qz; py = qy; } } });
     if (py == null) py = this.sol(px, pz, dep.y + 12, dep.y - 8) || dep.y + 1;
     var vx = dep.x - px, vz = dep.z - pz, vl = hyp(vx, vz) || 1; vx /= vl; vz /= vl; this.devant = { x: vx, z: vz };
@@ -397,7 +398,7 @@
     (meta.towns || []).forEach(function (v) { semis('v-' + v.id, v.x, v.z, 2, v.r * 1.15, 8, 30, 12); sommet('v-' + v.id, v.x, v.z, Math.round(v.r * .8), 48, 12); });
     semis('carte', 0, 0, 30, 205, 44, 49, 10);
     var lac = meta.lake; if (lac) semis('lac', lac.x, lac.z, 0, lac.r * .8, 4, 26, 8);
-    [[0, -1], [1, 0], [0, 1], [-1, 0]].forEach(function (d, i) { var y = null, R = 205; for (; R > 150 && y == null; R -= 6) y = self.sol(d[0] * R, d[1] * R, 49, 10); if (y != null) poser('bord:' + i, 'sac', d[0] * (R + 6), y, d[1] * (R + 6)); });
+    [[.5, -.866], [.866, .5], [-.5, .866], [-.866, -.5]].forEach(function (d, i) { var y = null, R = 205; for (; R > 150 && y == null; R -= 6) y = self.sol(d[0] * R, d[1] * R, 49, 10); if (y != null) poser('bord:' + i, 'sac', d[0] * (R + 6), y, d[1] * (R + 6)); });
     var gm = meta.grandMonde && meta.grandMonde.lieux; (gm || []).forEach(function (l) { semis('gm-' + l.id, l.x, l.z, 2, (l.r || 14) * .9, 6, (l.y || 30) + 26, Math.max(1, (l.y || 30) - 14)); });
     // coffres enterrés (la carte de Taupinette)
     this.croix = [];
