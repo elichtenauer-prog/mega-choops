@@ -65,8 +65,9 @@
 
   /* La partie est aussi gardée sur le site : chaque appareil où Paul a tapé son code la lit en arrivant et l'envoie à chaque sauvegarde du jeu.
      mc-paul-rev : dernière version du site connue ici ; mc-paul-vu : empreinte, temps de jeu et nombre de blocs à ce moment-là. */
-  var JETON = 'mc-paul-jeton', REV = 'mc-paul-rev', VU = 'mc-paul-vu', REPRISE = 'megachoops-reprise-import';
   function lis(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  // Depuis la version « sauvegarde sûre », un code d'achat garde aussi sa partie sur le site, avec les mêmes règles que celle de Paul.
+  var PAUL = !!lis('mc-paul-jeton'), JETON = PAUL ? 'mc-paul-jeton' : 'mc-debloque', REV = PAUL ? 'mc-paul-rev' : 'mc-nuage-rev', VU = PAUL ? 'mc-paul-vu' : 'mc-nuage-vu', REPRISE = 'megachoops-reprise-import';
   function objet(t) { try { return JSON.parse(t); } catch (e) { return null; } }
   function sig(t) { t = t.replace(/"date":\d+/, ''); var h = 2166136261; for (var i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h >>> 0) + '.' + t.length; }
   function noter(rev, texte, s) { localStorage.setItem(REV, String(rev)); localStorage.setItem(VU, JSON.stringify([sig(texte), s.gs.time || 0, s.edits.length / 4])); }
@@ -92,6 +93,7 @@
 
   // Page d'accueil, quand le code est accepté
   function installer(nuage, rev, jeton) {
+    JETON = 'mc-paul-jeton'; REV = 'mc-paul-rev'; VU = 'mc-paul-vu'; // le code de Paul vient d'être accepté sur cette page
     var r = accorder(nuage, rev);
     localStorage.setItem(FAIT, '1'); localStorage.setItem(JETON, jeton);
     if (!lis('mc-prenom')) localStorage.setItem('mc-prenom', 'Paul');
@@ -136,7 +138,7 @@
         : serrer(texte).then(function (b) { return appel('base=' + base, b, vite === true && b.size < 63000); }).then(function (d) {
             if (d.ok) { noter(d.rev, texte, s); dire('☁️ Partie enregistrée sur le site'); }
             else if (d.st === 409) { conflit = true; encore = true; } // un autre appareil a joué entre-temps
-            else if (d.st === 403) dire('☁️ Retape ton code sur le site pour enregistrer ta partie');
+            else if (d.st === 403) dire('☁️ Retape ton code sur megachoops.com pour garder ta partie sur le site');
           });
       return suite.catch(function () { dire('☁️ Pas de connexion : ta partie est gardée ici et sera envoyée plus tard'); })
         .then(function () { enCours = false; if (encore) { encore = false; clearTimeout(minuteur); minuteur = setTimeout(envoyer, 800); } });
@@ -145,7 +147,9 @@
     // En arrivant (ou en revenant sur la page) : si un autre appareil a joué, on prend sa version avant de continuer
     function arriver(voile) {
       return appel('a=lire&rev=' + lis(REV)).then(function (d) {
-        if (!d.ok) { if (d.st === 403) dire('☁️ Retape ton code sur le site pour enregistrer ta partie'); return; }
+        if (!d.ok) { if (d.st === 403) dire('☁️ Retape ton code sur megachoops.com pour garder ta partie sur le site'); return; }
+        // code d'achat dont rien n'est encore gardé sur le site : la partie d'ici est la première
+        if (d.rev === 0 && d.partie === null) { if (lis(REV) !== '0') { localStorage.setItem(REV, '0'); localStorage.removeItem(VU); } return envoyer(); }
         if (d.partie === undefined && !recule(objet(lis(CLE)) || { gs: {}, edits: [] })) { dire('☁️ Partie enregistrée sur le site'); return envoyer(); }
         if (voile && !voile.isConnected) { conflit = true; return; } // réponse trop tardive : il joue déjà
         return (d.partie === undefined ? appel('a=lire') : Promise.resolve(d)).then(function (e) { if (e.ok && accorder(objet(e.partie), e.rev) !== 'gardee') recharger(false); });

@@ -10,4 +10,6 @@ if (hash_equals(MC_PAUL, hash('sha256', $code))) { $p = mc_paul_lire(); mc_json(
 $r = null; if ($code) { $q = $db->prepare('SELECT session, annule, activations FROM achats WHERE code_h = ? AND mode = ?'); $q->execute([mc_h($code), mc_mode()]); $r = $q->fetch(PDO::FETCH_ASSOC); }
 if (!$r || $r['annule'] || $r['activations'] >= 40) { $db->prepare('INSERT INTO essais VALUES(?,?)')->execute([$ip, $t]); mc_json(['ok' => false]); }
 $db->prepare('UPDATE achats SET activations = activations + 1 WHERE session = ?')->execute([$r['session']]);
-mc_json(['ok' => true, 'jeton' => mc_h('jeton|' . $code)]);
+$jeton = mc_h('jeton|' . $code);
+try { mc_compte_ouvrir($jeton); } catch (Throwable $x) { /* la partie gardée sur le site ne doit jamais empêcher de débloquer le jeu */ }
+mc_json(['ok' => true, 'jeton' => $jeton]);
