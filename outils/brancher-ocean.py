@@ -6,7 +6,7 @@ f = pathlib.Path(__file__).resolve().parent.parent / 'jouer' / 'index.html'
 s = f.read_text(encoding='utf-8')
 if 'MCOcean' in s: sys.exit('déjà branché')
 VERSION = 1
-FICHIERS = ['ocean.js', 'ocean-histoire.js', 'ocean-desert.js', 'ocean-bateaux.js', 'ocean-fonds.js', 'ocean-cite.js', 'ocean-fosse.js', 'ocean-meteo.js', 'ocean-realisme.js']
+FICHIERS = ['ocean.js', 'ocean-histoire.js', 'ocean-desert.js', 'ocean-bateaux.js', 'ocean-fonds.js', 'ocean-cite.js', 'ocean-fosse.js', 'ocean-ville.js', 'ocean-cotes.js', 'ocean-eau.js', 'ocean-meteo.js', 'ocean-realisme.js']
 kit = ('{I:I,blocs:v,reglages:Oe,physique:on,voitures:Bp,armes:Ie,monstres:Bs,sieges:K_,boutons:U6,'
        'Group:Tt,V3:O,Mesh:Mt,Geo:Ke,Attr:we,Box:de,Cyl:Xe,Cone:pn,Sphere:rs,Tore:Ys,Plan:$s,Lambert:te,Basic:ee,Phong:yg,Couleur:Ct,CanvasTex:Gn,'
        'Spot:fv,Point:Ti,Instances:ri,Mat4:Be,Sprite:T0,SpriteMat:zr,Avion:Tz,Jet:Cz,Heli:Lz,sousMarin:gE,'

@@ -22,7 +22,8 @@
     AIR: 45,                 // secondes d'air sans équipement
     VUE_MER: 84, VUE_FOND: 116,   // distance où le fond est posé (au-dessus de l'eau, sous l'eau)
     PAR_IMAGE: 2,            // morceaux de terrain posés par image
-    NUIT_FOSSE: true
+    BRUMES: false,           // les grandes colonnes de brume au-dessus des mondes secrets (ils sont déjà invisibles : inutiles)
+    ILE_NUAGES: 70           // l'île cachée dans les nuages ne se voit qu'à moins de cette distance
   };
   // le fleuve du désert : une ligne brisée, adoucie (de la source au nord-ouest jusqu'à la mer à l'est)
   var FLEUVE = [[190, -610], [235, -560], [262, -505], [318, -468], [352, -420], [415, -398], [470, -415], [540, -400]];
@@ -70,6 +71,14 @@
     { id: 'pyramide2', nom: 'La Pyramide du Scarabée', x: 250, z: -590, sec: 22, plat: 16 },
     { id: 'pyramide3', nom: 'La Pyramide du Chat', x: 440, z: -340, sec: 22, plat: 16 },
     { id: 'sesame', nom: 'Le Rocher de Sésame', x: 200, z: -500, sec: 22, plat: 30 },
+    // --- la presqu'île de la ville (de la vraie terre, collée au nord-ouest du monde) ---
+    { id: 'ville', nom: 'Choops-sur-Mer', x: -310, z: -265, terre: { r: 112, h: 22 } },
+    // --- les îles cachées (loin au large, dans la brume) ---
+    { id: 'ile1', nom: "L'Île aux Singes", x: 760, z: -400, ile: { r: 26, h: 27 } },
+    { id: 'ile2', nom: "L'Île de la Tortue", x: 790, z: 210, ile: { r: 24, h: 25 } },
+    { id: 'ile3', nom: "L'Île aux Lucioles", x: 270, z: 805, ile: { r: 27, h: 26 } },
+    { id: 'ile4', nom: "L'Île du Volcan Endormi", x: -520, z: 680, ile: { r: 30, h: 31 } },
+    { id: 'ile5', nom: "L'Île des Statues", x: -800, z: -330, ile: { r: 25, h: 26 } },
     // --- la Grande Fosse (loin, sous la mer) ---
     { id: 'titanic', nom: 'Le Titanic', x: REG.FOSSE.x, z: REG.FOSSE.z, plat: 0 }
   ].forEach(OC.lieu);
@@ -113,8 +122,20 @@
       if (T.t === 2 && h < 22) h = 22;
       T.h = max(2, min(31, rond(h))); T.d = dd; return T;
     }
+    // ---- la presqu'île de la ville ----
+    var dv = 1e9; for (i = 0; i < L.length; i++) { l = L[i]; if (!l.terre) continue; d = dTerre(x, z, l); if (d < dv) dv = d; if (d < 0 && di > 9) {
+      var fa = falaise(x, z, l.x, l.z) * lisse((dm - 14) / 22), ev = -d; h = l.terre.h; T.t = 2; T.d = d; T.m = ev < 15 + 4 * bruit(x * .05, z * .05) ? 3 : 5;
+      if (fa > .05) { h += fa * (ev < 4 ? 5 + ev * .6 : ev < 14 ? 7.4 : 7.4 * lisse((28 - ev) / 14)) + (ev < 24 ? fa * bruit(x * .15, z * .15) : 0); if (fa > .3) T.m = ev < 5 ? 1 : 5; }
+      T.h = max(22, min(31, rond(h))); return T; } }
+    // ---- le bord du monde : plages et falaises ----
+    var li = littoral(x, z);
+    if (li > 1 && dm < li && di > 12) {
+      var fb = falaise(x, z, 0, 0); T.t = 2; T.d = dm - li;
+      if (fb > .5) { h = 22 + (fb - .5) * 2 * (3 + 5 * lisse(dm / 5) * lisse((li - dm) / 2.5 + .4) + 1.5 * bruit(x * .12, z * .12)); T.m = h > 24 && li - dm < 4 ? 1 : dm < 2 ? 5 : 1; } else { h = 22; T.m = 3; }
+      T.h = max(22, min(31, rond(h))); return T;
+    }
     // ---- la mer ----
-    T.t = 1; d = min(dm, dd); T.d = d;
+    T.t = 1; d = min(dm - li, dd, dv); T.d = d;
     if (d < 3) h = 21; else if (d < 29) h = 21 - (d - 3) * .34; else h = max(5, 12.2 - (d - 29) * .034);
     h += fbm(x * .021 + 5, z * .021) * 2.3 * lisse((d - 8) / 40);
     var crete = 1 - abs(bruit(x * .0075 + 50, z * .0075 + 13)), roche = 0;
@@ -132,6 +153,13 @@
     T.m = roche > .25 ? 1 : T.h < 8 ? (bruit(x * .09, z * .09) > 0 ? 2 : 0) : bruit(x * .05 + 80, z * .05) > .45 ? 2 : 0;
     return T;
   }
+  // la presqu'île de la ville : plate au milieu, des plages et des falaises tout autour. dTerre < 0 = dedans
+  function dTerre(x, z, l) { return hyp(x - l.x, z - l.z) - l.terre.r * (1 + .07 * bruit(x * .02 + 3, z * .02)); }
+  // combien c'est une falaise à cet endroit de la côte (0 = plage, 1 = falaise)
+  function falaise(x, z, cx, cz) { var a = Math.atan2(z - cz, x - cx); return lisse((bruit(cos(a) * 2.3 + cx * .01 + 60, sin(a) * 2.3 + cz * .01) + .12) / .22); }
+  // le bord du monde d'origine : une bande de plage ou de falaise, sauf devant le port et le phare (est)
+  function littoral(x, z) { var a = Math.atan2(z, x) / RAD; if (a > -4 && a < 52) return 0; var k = min(1, min(abs(a + 4), abs(a - 52)) / 8); return k * (11 + 7 * bruit(x * .03 + 20, z * .03)); }
+  OC.falaise = falaise;
   OC.terrain0 = terrain;
   // hauteur du dessus du sol calculé (sans les blocs posés à la main), et type
   OC.fond = function (x, z) { return terrain(bas(x), bas(z)).h; };
@@ -219,8 +247,8 @@
     // descendent près de l'eau sont entourés de rochers ; au-dessus, les avions sont repoussés.
     var bas0 = new Set(), vol = OC.vol = new Set();
     W.chunks.forEach(function (c) {
-      var x = c.cx * 32 + 16, z = c.cz * 32 + 16; if (hyp(x, z) < 372) return; c.etr = true; if (x > 1000) return;
-      for (var a = -1; a <= 1; a++) for (var b = -1; b <= 1; b++) vol.add((c.cx + a) + ',' + (c.cz + b));
+      var x = c.cx * 32 + 16, z = c.cz * 32 + 16; c.nua = hyp(x + 190, z + 165) < 47 && c.cy * 32 + 16 > 120; if (hyp(x, z) < 372) return; c.etr = true; if (x > 1000) return;
+      vol.add(c.cx + ',' + c.cz);
       if (c.cy > 0) return; var d = c.data, n = 0; for (var i = 0; i < 28 * 1024; i++) if (d[i]) { n = 1; break; } if (n) bas0.add(c.cx + ',' + c.cz);
     });
     bas0.forEach(function (k) { var p = k.split(','), cx = +p[0], cz = +p[1]; OC.interdits.push([cx * 32, cz * 32, cx * 32 + 32, cz * 32 + 32]); });
@@ -247,7 +275,9 @@
     OC.stats = { ms: Date.now() - t0, permanents: perm.length, interdits: OC.interdits.length, chantiers: OC.chantiers.length };
     return OC.stats;
   };
-  OC.etranger = function (c) { return !!c.etr; };
+  // ce qu'on ne dessine pas depuis les îles : les autres mondes, et l'île cachée dans les nuages tant qu'on n'est pas tout près
+  var NUA = { x: -190, y: 150, z: -165 };
+  OC.invisible = function (c) { return c.etr || (c.nua && !OC.presNuages); };
 
   // =====================================================================================
   //  4. LE JEU : poser le terrain autour du joueur, l'eau, la nage, l'air, la lumière, les limites
@@ -351,7 +381,7 @@
     // la brume au-dessus des mondes secrets
     this.brumes = new K.Group(); this.racine.add(this.brumes);
     var gr = []; OC.interdits.forEach(function (r) { var m = null; for (var n = 0; n < gr.length; n++) if (r[0] <= gr[n][2] + 40 && r[2] >= gr[n][0] - 40 && r[1] <= gr[n][3] + 40 && r[3] >= gr[n][1] - 40) { m = gr[n]; break; } if (m) { m[0] = min(m[0], r[0]); m[1] = min(m[1], r[1]); m[2] = max(m[2], r[2]); m[3] = max(m[3], r[3]); } else gr.push(r.slice()); });
-    var self = this; gr.forEach(function (r) { var ray = hyp(r[2] - r[0], r[3] - r[1]) / 2 + 6, mb = new K.Mesh(new K.Cyl(ray * .8, ray, 82, 20, 1, false), new K.Basic({ color: 0xeef6ff, transparent: true, opacity: .93, side: 2, depthWrite: false })); mb.position.set((r[0] + r[2]) / 2, 29 + 41, (r[1] + r[3]) / 2); self.brumes.add(mb); });
+    var self = this; if (REG.BRUMES) gr.forEach(function (r) { var ray = hyp(r[2] - r[0], r[3] - r[1]) / 2 + 6, mb = new K.Mesh(new K.Cyl(ray * .8, ray, 82, 20, 1, false), new K.Basic({ color: 0xeef6ff, transparent: true, opacity: .93, side: 2, depthWrite: false })); mb.position.set((r[0] + r[2]) / 2, 29 + 41, (r[1] + r[3]) / 2); self.brumes.add(mb); });
     OC.brumes = gr;
   };
 
@@ -437,11 +467,17 @@
     // des bulles qui montent
     if (this.teteSousEau && !pl.vehicle && g.effects.puff && Math.random() < dt * 2.2) g.effects.puff(new K.V3(p.x - sin(pl.yaw) * .3, p.y + 1.6, p.z - cos(pl.yaw) * .3), { n: 1, color: 0xdff6ff, size: .12, grow: .12, life: 1.6, rise: 1.8, spread: .15, alpha: .7 });
 
-    this.limites(dt);
+    this.limites(dt); if (this.tic % 10 === 1) this.cacherCiel(p);
     // première fois au bord de l'eau
     if (!s.intro && I.time > 20 && I.mode === 'playing' && p.y < 40 && hyp(p.x, p.z) > 286 && !this.dansFosse) { s.intro = 1; K.popup({ title: 'LE GRAND OCÉAN', text: '🌊 La mer entoure maintenant tout le monde ! Tu peux nager, plonger et naviguer', sub: 'Le Port des Coquillages est à l\'est, près du Grand Circuit', color: '#7fe0ff', legendary: true }); }
     this.vivre(dt);
     for (var i = 0; i < OC.modules.length; i++) { var m = OC.modules[i]; if (m.update && !m.panne) try { m.update(dt, this); } catch (e) { m.err = (m.err || 0) + 1; if (m.err < 4) console.error('ocean module ' + m.id, e); if (m.err > 200) m.panne = true; } }
+  };
+  // les objets (pas les blocs) des autres mondes et de l'île cachée : cachés eux aussi
+  P.cacherCiel = function (p) {
+    var pr = hyp(p.x - NUA.x, p.y - NUA.y, p.z - NUA.z) < REG.ILE_NUAGES; OC.presNuages = pr;
+    if (!this.nuaObj || this.tic % 300 === 1) { var L = this.nuaObj = this.nuaObj || [], self = this; this.game.scene.children.forEach(function (o) { var q = o.position; if (o === self.racine || L.indexOf(o) >= 0) return; if (hyp(q.x - NUA.x, q.z - NUA.z) < 32 && q.y > 122 && q.y < 185 && !o.isLight && o !== self.game.player.model) L.push(o); }); }
+    for (var i = 0; i < this.nuaObj.length; i++) { var o = this.nuaObj[i]; if (!pr) { if (o.visible) { o.visible = false; o._nua = 1; } } else if (o._nua) { o.visible = true; o._nua = 0; } }
   };
   P.vitesseNage = function (dansEau) {
     var R = this.K.reglages, e = this.s.eq, f = dansEau ? (e.propulseur ? 2.7 : e.palmes ? 1.6 : 1.15) : 1;
@@ -613,7 +649,7 @@
       else { this.vel.x *= -.3; this.vel.z *= -.3; this.choc(); }
     }
     this.bob += dt; p.y = REG.MER + (d.flotte || 0);
-    var cibleTilt = -(vf / (vmax || 1)) * (d.cabre || 0), cibleRoll = -this.yawRate * (d.gite == null ? .12 : d.gite);
+    var cibleTilt = (vf / (vmax || 1)) * (d.cabre || 0), cibleRoll = -this.yawRate * (d.gite == null ? .12 : d.gite);
     this.tilt += (cibleTilt - this.tilt) * min(1, dt * 3); this.roll += (cibleRoll - this.roll) * min(1, dt * 3);
     this.model.position.set(p.x, p.y + sin(this.bob * 1.6) * (d.houle == null ? .07 : d.houle), p.z); this.model.rotation.set(this.tilt + sin(this.bob * 1.1) * .012, this.yaw, this.roll + sin(this.bob * 1.3) * .025, 'YXZ');
     if (conduit && d.moteur && g.audio.setEngine) g.audio.setEngine('car', .12 + min(.4, abs(vf) / (vmax || 1) * .4));
@@ -629,7 +665,7 @@
     var dir = (this._v1 || (this._v1 = new K.V3())).set(-sin(a) * cos(pch), sin(pch), -cos(a) * cos(pch)), cible = (this._v2 || (this._v2 = new K.V3())).set(mp.x, mp.y + (c.h || 2.2), mp.z);
     var pos = (this._v3 || (this._v3 = new K.V3())).copy(cible).addScaledVector(dir, -dist); pos.y += 1.2 - pch * 2.5; if (pos.y < REG.MER + .5) pos.y = REG.MER + .5;
     if (!this._camInit || this._camD == null) { cam.position.copy(pos); this._camInit = true; this._camD = 1; }
-    cam.position.lerp(pos, min(1, dt * 7)); cam.up.set(0, 1, 0); cam.fov += (72 + this.speed * .35 - cam.fov) * min(1, dt * 3); cam.updateProjectionMatrix();
+    cam.position.lerp(pos, min(1, dt * 7)); var ec = cam.position.distanceTo(pos), em = 2.5 + dist * .25; if (ec > em) cam.position.lerp(pos, 1 - em / ec); cam.up.set(0, 1, 0); cam.fov += (72 + this.speed * .35 - cam.fov) * min(1, dt * 3); cam.updateProjectionMatrix();
     var vise = (this._v4 || (this._v4 = new K.V3())).copy(cible).addScaledVector(dir, 22); cam.lookAt(vise); this.camPos.copy(cam.position); this.camDir.copy(vise).sub(cam.position).normalize();
   };
   P.bateau = function (d) { var b = new Bateau(this, d); this.game.vehicles.list.push(b); this.bateaux.push(b); return b; };
