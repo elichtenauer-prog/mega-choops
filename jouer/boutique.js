@@ -727,6 +727,8 @@
     // les monstres et cristaux d'une partie qu'on vient de reprendre ne sont pas des gains
     if (!this.suivi) { this.suivi = true; this.tues = I.kills; this.cristaux = I.crystals.size; }
     this.t += dt;
+    // version d'essai seulement : la page peut offrir des pièces pour tout regarder (window.MC_ESSAI_PIECES)
+    if (window.MC_ESSAI_PIECES > 0 && !s.ex.essai) { s.ex.essai = 1; s.init = true; this.gagner(window.MC_ESSAI_PIECES, 'cadeau'); }
     // cadeau de départ pour une partie déjà avancée
     if (!s.init) {
       s.init = true;
