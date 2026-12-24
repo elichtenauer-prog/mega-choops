@@ -21,7 +21,7 @@
     MEDUSES: 8,                    // méduses à chasser pour la mission du Capitaine
     BONUS_EAU: 1.25,               // sous l'eau, les 3 armes d'Atlantis font 25 % de dégâts en plus
     BULLE: { duree: 3.2, degats: 30, monte: 2.4 },   // Canon à Bulles : temps dans la bulle, dégâts quand elle éclate
-    KRAKOSS: { hp: 9000, perle: 2, corps: 0.25, frappe: 12, encre: 9, poulpe: 6, soinSiPerdu: 0.12, arene: 38 },   // perle : dégâts x2 sur la perle ; corps : x0,25 ailleurs
+    KRAKOSS: { hp: 12000, perle: 2, corps: 0.25, frappe: 12, encre: 9, poulpe: 6, soinSiPerdu: 0.12, arene: 38 },   // perle : dégâts x2 sur la perle ; corps : x0,25 ailleurs
     MER: { zMin: 450, premiere: [18, 30], pause: [55, 95], fondMax: 10, degats: 10, pvTentacule: 45, tentacules: 4 }
   };
   var X = REG.X, Z = REG.Z, AX = REG.AX, AZ = REG.AZ, SOL = 3;
@@ -291,9 +291,9 @@
   // =====================================================================================
   var TXT = {
     enfants: [
-      ['Plouf', "Tu sais nager sans queue de poisson, toi ? Trop fort !", "Moi plus tard je serai Éclaireur. Ou alors dauphin. J'hésite.", "Le Professeur Bulle a fait exploser son goûter hier. Il y avait de la confiture jusqu'au plafond !"],
+      ['Nino', "Tu sais nager sans queue de poisson, toi ? Trop fort !", "Moi plus tard je serai Éclaireur. Ou alors dauphin. J'hésite.", "Le Professeur Bulle a fait exploser son goûter hier. Il y avait de la confiture jusqu'au plafond !"],
       ['Coquille', "Chut ! Je joue à cache-cache avec un crabe. Il triche, il marche de travers.", "Krakoss fait peur, mais il paraît qu'il pleure quand on lui chante une berceuse.", "Si tu trouves un coquillage qui chante, c'est le mien !"],
-      ['Bulline', "Regarde en l'air : on voit passer les poissons au-dessus du dôme !", "Quand la fontaine fait des bulles, je fais un voeu. Aujourd'hui j'ai demandé des frites.", "Tu viens de la surface ? Il paraît que là-haut l'eau tombe du ciel. N'importe quoi !"]
+      ['Bulline', "Regarde en l'air : on voit passer les poissons au-dessus du dôme !", "Quand la fontaine fait des bulles, je fais un vœu. Aujourd'hui j'ai demandé des frites.", "Tu viens de la surface ? Il paraît que là-haut l'eau tombe du ciel. N'importe quoi !"]
     ],
     prof: ["Mon propulseur marche avec des bulles de limonade. Chut, c'est un secret !", "Bloup ! Un jour j'inventerai le parapluie pour poissons. Ils sont toujours mouillés, les pauvres.", "Si tu vois mon crabe farceur, dis-lui que je ne suis plus fâché."],
     garde: ["Vise bien la perle sur le front de Krakoss. Et ne te laisse pas chatouiller par ses tentacules !", "Les armes d'Atlantis sont encore plus fortes sous l'eau. Parole de Capitaine !", "Tu peux reprendre tes armes sur les socles dorés, quand tu veux."]

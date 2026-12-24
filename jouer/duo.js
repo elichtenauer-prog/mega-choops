@@ -446,8 +446,13 @@
       }
     }
     /* l'ami conduit : s'il est dans un véhicule que j'ai aussi, mon exemplaire suit le sien */
+    // la liste des véhicules, dans le même ordre chez les deux : ceux que chacun peut avoir en plus (voiture de sport, dino) vont à la fin
+    function vehicules() {
+      var l = g.vehicles.list; if (!l.some(function (v) { return v.bqId || v.kind === 'dino' || v.kind === 'grisdino'; })) return l;
+      var perso = function (v) { return v.bqId ? 2 : v.kind === 'dino' || v.kind === 'grisdino' ? 1 : 0; }; return l.filter(function (v) { return !perso(v); }).concat(l.filter(function (v) { return perso(v) === 1; }), l.filter(function (v) { return perso(v) === 2; }));
+    }
     function asseoir(a, m, u) {
-      var liste = g.vehicles.list, v = a.veh >= 0 && a.veh < liste.length ? liste[a.veh] : null;
+      var liste = vehicules(), v = a.veh >= 0 && a.veh < liste.length ? liste[a.veh] : null;
       if (v && P.vehicle === v) v = null;
       if (a.vehLocal && a.vehLocal !== v) lacherVehicule();
       u.legL.rotation.x = u.legR.rotation.x = 1.45; u.armL.rotation.x = u.armR.rotation.x = 1.05; u.armL.rotation.z = 0; u.head.rotation.x = 0;
@@ -460,7 +465,7 @@
       mo.position.set(a.x, a.y, a.z);
       if (a.vr) mo.rotation.set(a.vr[0], a.vr[1], a.vr[2], 'YXZ'); else mo.rotation.set(0, a.yaw, 0, 'YXZ');
       if (v._p0) { v._p0.copy(v._p1); v._q0.copy(v._q1); v._p1.copy(mo.position); v._q1.copy(mo.quaternion); if (v._p0.distanceToSquared(v._p1) > 36) { v._p0.copy(v._p1); v._q0.copy(v._q1); } }
-      var s = SIEGES[v.kind];
+      var s = SIEGES[v.kind], sm = !s && v.d && v.d.siege; if (sm) s = [sm.x, sm.y, sm.z];   // les bateaux portent leur siège avec eux
       if (!s) { m.visible = false; return; }
       mo.updateMatrixWorld(true);
       tmp.set(s[0], s[1] - .78, s[2]); mo.localToWorld(tmp); m.position.copy(tmp);
@@ -507,7 +512,7 @@
     }
     var tirs = 0, tirT = 0;
     function envoyerEtat() {
-      var v = P.vehicle, vi = v ? g.vehicles.list.indexOf(v) : -1; if (v && (vi < 0 || v.bqId)) vi = -2;   // la voiture de sport de la boutique n'existe pas chez l'ami
+      var v = P.vehicle, vi = v ? vehicules().indexOf(v) : -1; if (v && (vi < 0 || v.bqId)) vi = -2;   // la voiture de sport de la boutique n'existe pas chez l'ami
       var p = v ? v.pos : P.pos;
       var bits = (P.onGround ? 1 : 0) | (P.gliding ? 2 : 0) | (P.swing > .05 || (P.breaking && P.breaking.p > 0) ? 4 : 0);
       var m = ['s', r2(p.x), r2(p.y), r2(p.z), r3(v ? v.yaw : P.yaw), r3(P.pitch), bits, vi];
@@ -554,7 +559,8 @@
         if (monde !== 'iles') { if (!muet) dire('🌀 ' + nomAmi() + ' est dans ' + (MONDES.hasOwnProperty(monde) ? MONDES[monde] : 'un monde secret') + ' : prends le même passage que lui, ou attends qu\'il revienne', '#ffd34d'); return false; }
         g.goTo('iles', { x: x, y: y, z: z });
       }
-      var s = solSous(x, y, z);
+      var s = solSous(x, y, z), OC = window.MCOcean;
+      if (s == null && OC && OC.type && I.world === 'iles' && OC.type(x, z) && y - OC.fond(x, z) < 45) s = OC.fond(x, z) - 1;   // au large et au désert, le sol n'est posé qu'autour de moi : on le calcule
       if (s == null) { if (!muet) dire('☁️ ' + nomAmi() + ' est dans les airs : attends qu\'il se pose', '#ffd34d'); return false; }
       if (P.vehicle) g.vehicles.exit(true);
       // une place libre à côté de lui

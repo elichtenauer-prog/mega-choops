@@ -29,7 +29,7 @@
   var L = OC.lieu({ id: 'fosse', fond: 2, plat: 13 });          // le puits : un trou étroit et profond
   var PX = L.x, PZ = L.z;                                       // centre du puits
   var PLAT = { x0: PX - 8, x1: PX + 8, z0: PZ - 28, z1: PZ - 17, y: 22 };   // la plateforme (dessus à y = 23)
-  var QUAI = { x: PX + 11.2, z: PZ - 22.5, yaw: PI };          // où le Bathy-Choop est amarré
+  var QUAI = { x: PX + 12.6, z: PZ - 22.5, yaw: PI };          // où le Bathy-Choop est amarré
   var HUBLOT = { x: PX - 3.5, y: 23, z: PZ - 21.5 };
   var RETOUR = { x: PX + 2, z: PZ - 22, de: 'fosse' };
   // le Titanic : la proue pointe vers l'ouest. u = position le long du navire (0 = poupe, 149 = pointe de la proue)

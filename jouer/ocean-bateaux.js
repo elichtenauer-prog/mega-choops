@@ -419,7 +419,7 @@
   function parlerBigorneau(n, O) {
     var s = S();
     if (s.port === 0) { s.port = 1; s.bal = [0, 0, 0]; n.dire("Bienvenue au Port des Coquillages, moussaillon ! Ici, chaque bateau a son caractère. Pour ton PERMIS BATEAU, prends la barque bleue, La Coquille, et va toucher les 3 BALISES orange au large. Appuie sur E près d'un bateau pour monter !", 15); O.toast('⚓ Permis bateau : touche les 3 balises orange avec La Coquille (rayons orange)', '#ff9a3d', true); }
-    else if (s.port === 1) n.dire("Il te reste " + (3 - s.bal[0] - s.bal[1] - s.bal[2]) + " balise(s) à toucher. Suis les rayons orange, au large ! La Coquille est amarrée juste là, côté nord.", 8);
+    else if (s.port === 1) n.dire((s.bal[0] + s.bal[1] + s.bal[2] === 2 ? "Plus qu'UNE balise à toucher !" : "Il te reste " + (3 - s.bal[0] - s.bal[1] - s.bal[2]) + " balises à toucher.") + " Suis les rayons orange, au large ! La Coquille est amarrée juste là, côté nord.", 8);
     else if (s.ami) n.dire("L'ami des pirates en personne ! Tous les bateaux du port sont fiers de toi. Le voilier penche avec le vent, l'Éclair Bleu se gagne au Circuit des Bouées, et le patrouilleur gris est à l'Amirale.", 10);
     else if (!s.perro) { s.perro = 1; n.dire("Attention au large, vers le sud-ouest : le REQUIN NOIR, le galion du capitaine Barbe-Corail, tire sur tout ce qui flotte ! Il est de mauvaise humeur depuis que son perroquet JACASSE s'est envolé. Je l'ai vu sur la BOUÉE ROUGE, loin au sud du monde. Rapporte-le-lui, et les pirates deviendront tes amis !", 18); O.toast('🦜 Mission : trouve Jacasse sur la Bouée Rouge (rayon vert, au sud), puis rapporte-le au Requin Noir', '#7fff9a', true); }
     else if (s.perro === 1) n.dire("Jacasse est sur la Bouée Rouge, loin au sud, à peu près à mi-chemin du porte-avions. Cherche le grand rayon vert ! Et si les pirates te tirent dessus, file : ils sont lents.", 10);
@@ -446,7 +446,7 @@
   function parlerTibia(n, O) {
     var s = S();
     if (s.ami) n.dire(["Bienvenue à bord, camarade ! Le capitaine est sur le pont. La cale est en bas, par l'escalier.", "Je garde le ponton. Personne ne passe ! Sauf toi. Et les mouettes. Je n'arrive pas à arrêter les mouettes."][(M.tiq = (M.tiq || 0) + 1) % 2], 8);
-    else n.dire("Halte ! Ici, c'est l'ÎLE DU CRÂNE, le repaire des pirates. Le capitaine Barbe-Corail est en mer sur le Requin Noir, et il est de très mauvaise humeur : il a perdu son perroquet. Tu peux regarder, mais le trésor reste fermé à clé !", 13);
+    else n.dire("Halte ! Ici, c'est l'ÎLE DU CRÂNE, le repaire des pirates. Le capitaine Barbe-Corail est en mer sur le Requin Noir, et il est de très mauvaise humeur : il a perdu son perroquet. Tu peux regarder, mais le trésor reste fermé à clé ! Ce galion-ci ? C'est notre vieux bateau : on dort dedans.", 15);
   }
   function parlerZelie(n, O) {
     var s = S(), c = s.course, R = REG.COURSE;

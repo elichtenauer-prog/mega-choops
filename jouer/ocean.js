@@ -194,7 +194,7 @@
     var k = cx + ',' + cz; if (rempli.has(k)) return false; rempli.add(k);
     var C = colonnes(cx, cz); if (!C.n) return false;
     var avant = W.chunk(cx, 0, cz), c = avant || W.chunk(cx, 0, cz, true), d = c.data, x0 = cx * 32, z0 = cz * 32, creux = false, L = OC.creuxL;
-    if (!avant) miens.add(k);
+    if (!avant) { miens.add(k); c.oc = true; }   // oc = à nous : pas dessiné depuis les autres mondes
     for (var i = 0; i < L.length; i++) { var b = L[i]; if (b[0] < x0 + 32 && b[3] >= x0 && b[2] < z0 + 32 && b[5] >= z0) { creux = true; break; } }
     for (var z = 0; z < 32; z++) for (var x = 0; x < 32; x++) {
       var q = z * 32 + x, t = C.t[q]; if (!t) continue; var h = C.h[q], m = C.m[q], X = x0 + x, Z = z0 + z, a = h2(X, Z);
@@ -243,11 +243,16 @@
     var t0 = Date.now(), v = K.blocs, GMo = window.MCGrandMonde && window.MCGrandMonde.outils;
     if (GMo && GMo.rayonBord) bordMonde = GMo.rayonBord;
     cols.clear(); rempli.clear(); miens.clear(); classe.clear(); editsIdx = null; OC.interdits.length = 0; OC.creuxL.length = 0; OC.secs.length = 0;
+    // le dessous du monde (y = 0) ne se voit jamais : on ne fabrique pas ses faces (jusqu'à la moitié des triangles de la mer et du désert)
+    if (!W.sansDessous) {
+      W.sansDessous = true; var mesh0 = W.mesh, get0 = null, getF = function (x, y, z) { return y < 0 ? v.STONE : get0.call(W, x, y, z); };
+      W.mesh = function (c) { if (c.cy !== 0) return mesh0.call(W, c); var propre = Object.prototype.hasOwnProperty.call(W, 'get'), g = W.get; get0 = g; W.get = getF; try { return mesh0.call(W, c); } finally { if (propre) W.get = g; else delete W.get; } };
+    }
     // les mondes secrets : tout morceau déjà là, loin du centre. On ne les dessine plus depuis les îles (c.etr), et ceux qui
     // descendent près de l'eau sont entourés de rochers ; au-dessus, les avions sont repoussés.
     var bas0 = new Set(), vol = OC.vol = new Set();
     W.chunks.forEach(function (c) {
-      var x = c.cx * 32 + 16, z = c.cz * 32 + 16; c.nua = hyp(x + 190, z + 165) < 47 && c.cy * 32 + 16 > 120; if (hyp(x, z) < 372) return; c.etr = true; if (x > 1000) return;
+      var x = c.cx * 32 + 16, z = c.cz * 32 + 16; c.anc = true; c.nua = hyp(x + 190, z + 165) < 47 && c.cy * 32 + 16 > 120; if (hyp(x, z) < 372) return; c.etr = true; if (x > 1000) return;
       vol.add(c.cx + ',' + c.cz);
       if (c.cy > 0) return; var d = c.data, n = 0; for (var i = 0; i < 28 * 1024; i++) if (d[i]) { n = 1; break; } if (n) bas0.add(c.cx + ',' + c.cz);
     });
@@ -271,6 +276,7 @@
     // tout morceau qui existe maintenant dans notre domaine reçoit son terrain tout de suite et reste pour toujours
     var perm = []; W.chunks.forEach(function (c) { if (c.cy === 0 && !c.etr && classer(c.cx, c.cz)) perm.push(c); });
     perm.forEach(function (c) { remplir(W, v, c.cx, c.cz); miens.delete(c.cx + ',' + c.cz); });
+    W.chunks.forEach(function (c) { if (!c.anc) c.oc = true; });
     meta.ocean = { lieux: OC.LIEUX, mer: REG.MER, rayon: REG.RAYON };
     OC.stats = { ms: Date.now() - t0, permanents: perm.length, interdits: OC.interdits.length, chantiers: OC.chantiers.length };
     return OC.stats;
@@ -278,6 +284,8 @@
   // ce qu'on ne dessine pas depuis les îles : les autres mondes, et l'île cachée dans les nuages tant qu'on n'est pas tout près
   var NUA = { x: -190, y: 150, z: -165 };
   OC.invisible = function (c) { return c.etr || (c.nua && !OC.presNuages); };
+  // et depuis un autre monde (Néant, palais...), on ne dessine ni les îles, ni la mer, ni la ville
+  OC.ailleurs = function (c) { return c.oc || (c.anc && !c.etr && hyp(c.cx * 32 + 16, c.cz * 32 + 16) < 330); };
 
   // =====================================================================================
   //  4. LE JEU : poser le terrain autour du joueur, l'eau, la nage, l'air, la lumière, les limites
@@ -302,13 +310,13 @@
     var tp0 = game.targetPalette.bind(game); game.targetPalette = function () { var p = tp0(); self.palActive = false; if (I.world !== 'iles') return p; try { return self.palette(p); } catch (e) { return p; } };
     // sous l'eau, la nuit du jeu ne doit pas rallonger la vue : on assombrit nous-mêmes (voir palette)
     var di0 = game.dayInfo.bind(game); this.jour = di0; game.dayInfo = function () { var d = di0(); if (self.enCiel && self.palActive) { d.night = 0; d.dusk = 0; } return d; };
-    var as0 = game.applySky.bind(game); game.applySky = function (t) { self.enCiel = true; try { return as0(t == null ? 1 : t); } finally { self.enCiel = false; } };
+    var as0 = game.applySky.bind(game); game.applySky = function (t) { self.enCiel = true; try { return as0(t == null ? 1 : t); } finally { self.enCiel = false; if (self.cielOff && game.clouds && I.world === 'iles') game.clouds.visible = false; } };
     var mz0 = game.musicZone && game.musicZone.bind(game); if (mz0) game.musicZone = function () { var z = mz0(); if (I.world !== 'iles' || z === 'menu' || z === 'boss') return z; return self.dansFosse ? 'secret' : self.teteSousEau ? 'glace' : z; };
     // revenir à la vie au bord de l'eau quand on était en mer
     var rs0 = game.player.respawn.bind(game.player); game.player.respawn = function (m) { var loin = I.world === 'iles' && self.loinDuMonde(); rs0(m); if (loin) { var q = self.s.retour || OC.lieuDe('port'), y = W.topAt(bas(q.x), bas(q.z), 60, 0); game.player.pos.set(q.x + .5, (y < 0 ? 23 : y + 1) + .3, q.z + .5); self.s.air = self.airMax(); self.flux(true); } };
     // les autres habillages du ciel (Blocs HD) passent après nous : juste avant de dessiner, on remet nos couleurs sous l'eau
     var obr = game.scene.onBeforeRender; game.scene.onBeforeRender = function () { if (obr) obr.apply(this, arguments); if (!self.palActive || I.world !== 'iles' || !game.cur) return; var c = game.cur, S = game.scene; if (S.fog) S.fog.color.copy(c.fog); if (game.skyMat) { game.skyMat.uniforms.top.value.copy(c.top); game.skyMat.uniforms.bottom.value.copy(c.bottom); } };
-    var ciel0 = null; this.cielCache = function (cache) { var k = game.sky, e = game.stars; if (cache && ciel0 == null) { ciel0 = [k && k.visible, e && e.visible]; if (k) k.visible = false; if (e) e.visible = false; } else if (!cache && ciel0) { if (k) k.visible = ciel0[0]; if (e) e.visible = ciel0[1]; ciel0 = null; } };
+    var ciel0 = null; this.cielCache = function (cache) { var k = game.sky, e = game.stars; self.cielOff = cache; if (cache && ciel0 == null) { ciel0 = [k && k.visible, e && e.visible]; if (k) k.visible = false; if (e) e.visible = false; } else if (!cache && ciel0) { if (k) k.visible = ciel0[0]; if (e) e.visible = ciel0[1]; ciel0 = null; } };
     this.dom(); this.eauMesh();
     var m = game.missions, u0 = m.update, vu = 0;
     m.update = function (dt) { u0.call(m, dt); try { self.update(dt); } catch (e) { if (vu++ < 3) console.error('ocean', e); } };
@@ -316,12 +324,21 @@
     OC.modules.forEach(function (mo) { mo.s = mo.etat ? mo.etat() : {}; });
   }
   var P = Jeu.prototype;
-  P.fresh = function () { return { v: 1, air: REG.AIR, eq: {}, vu: {}, rel: {}, fin: 0, intro: 0, retour: null }; };
-  P.serialize = function () { var o = JSON.parse(JSON.stringify(this.s)); o.mods = {}; OC.modules.forEach(function (m) { try { o.mods[m.id] = JSON.parse(JSON.stringify(m.s)); } catch (e) { } }); return o; };
+  P.fresh = function () { return { v: 1, air: REG.AIR, eq: {}, vu: {}, rel: {}, fin: 0, intro: 0, retour: null, bord: null }; };
+  P.serialize = function () { var o = JSON.parse(JSON.stringify(this.s)), vh = this.game.player.vehicle; o.mods = {};
+    // sauvé en pleine mer dans un bateau : on retrouvera le même bateau au même endroit (sinon on nage, loin de tout)
+    o.bord = this.I.world === 'iles' && vh && vh.marin && !this.dansFosse && vh.pos.y > 4 ? [vh.kind, rond(vh.pos.x * 10) / 10, rond(vh.pos.y * 10) / 10, rond(vh.pos.z * 10) / 10, rond(vh.yaw * 100) / 100] : (this.built ? null : this.s.bord);
+    OC.modules.forEach(function (m) { try { o.mods[m.id] = JSON.parse(JSON.stringify(m.s)); } catch (e) { } }); return o; };
   P.deserialize = function (d) {
     var self = this; this.s = this.fresh(); if (d && d.v === 1) for (var k in this.s) if (d[k] != null) this.s[k] = JSON.parse(JSON.stringify(d[k]));
     OC.modules.forEach(function (m) { var f = m.etat ? m.etat() : {}, q = d && d.mods && d.mods[m.id]; if (q) for (var k2 in q) f[k2] = JSON.parse(JSON.stringify(q[k2])); m.s = f; });
     this.sync();
+  };
+  P.remonter = function () {
+    var q = this.s.bord, g = this.game, b = null; this.s.bord = null; if (!q || g.player.vehicle || this.I.world !== 'iles' || hyp(g.player.pos.x - q[1], g.player.pos.z - q[3]) > 12) return;
+    g.vehicles.list.forEach(function (v) { if (v.kind === q[0] && v.marin) b = v; }); if (!b) return;
+    if (b.libre && (b.yaw = q[4], !b.libre(q[1], q[3]))) { b.yaw = b.spawn.yaw; return; }
+    b.pos.set(q[1], q[2], q[3]); b.yaw = q[4]; if (b.vel) b.vel.set(0, 0, 0); b._snap = true; if (b.place) b.place(); g.vehicles.enter(b);
   };
   P.sync = function () { var O = this; if (!this.built) return; OC.modules.forEach(function (m) { if (m.sync) try { m.sync(O); } catch (e) { console.error('ocean sync ' + m.id, e); } }); };
   P.sauver = function () { var s = this.game.saver; if (s && s.save) s.save(); };
@@ -348,7 +365,7 @@
   P.dom = function () {
     if (typeof document === 'undefined') return;
     var st = document.createElement('style');
-    st.textContent = '#oc-air{position:fixed;right:16px;top:32%;z-index:30;pointer-events:none;display:none;text-align:center;font:800 13px var(--text,system-ui);color:#dff8ff;text-shadow:0 1px 2px #000}#oc-air div{position:relative;width:24px;height:150px;margin:4px auto 0;border:3px solid #dff8ff;border-radius:14px;background:rgba(0,30,60,.45);overflow:hidden}#oc-air i{position:absolute;left:0;right:0;bottom:0;height:100%;background:linear-gradient(#bff8ff,#3fb8ff);border-radius:10px}#oc-air.peu i{background:linear-gradient(#ffd0a0,#ff5a3a)}#oc-prof{display:block;margin-top:4px;font-size:12px}#oc-dialog{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);width:min(660px,calc(100vw - 32px));background:rgba(240,250,255,.97);color:#1c2a44;border:4px solid #1c2a44;border-radius:18px;padding:12px 18px 14px;font-family:var(--text,sans-serif);font-weight:800;font-size:19px;line-height:1.35;box-shadow:0 6px 0 rgba(0,0,0,.3);z-index:7;pointer-events:none}#oc-dialog b{display:block;font-family:var(--title,sans-serif);font-weight:400;font-size:21px;margin-bottom:3px;letter-spacing:.5px}#oc-dialog.cache,#oc-info.cache{display:none}#oc-noir{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .45s;z-index:40}#oc-info{position:fixed;left:50%;top:74px;transform:translateX(-50%);background:rgba(8,24,44,.82);color:#fff;border:3px solid #7fe0ff;border-radius:14px;padding:6px 16px;font-family:var(--title,sans-serif);font-size:22px;letter-spacing:1px;z-index:7;pointer-events:none;white-space:nowrap}#oc-info small{font-size:15px;opacity:.85;margin-left:10px}@media(max-height:480px){#oc-dialog{left:45%;bottom:84px;width:min(390px,calc(100vw - 440px));min-width:260px;font-size:14px;line-height:1.25;padding:7px 12px 9px;border-width:3px}#oc-dialog b{font-size:17px}#oc-air{top:24%;right:8px}#oc-air div{height:90px}#oc-info{top:46px;font-size:16px;padding:3px 10px}}';
+    st.textContent = '#oc-air{position:fixed;right:16px;top:32%;z-index:30;pointer-events:none;display:none;text-align:center;font:800 13px var(--text,system-ui);color:#dff8ff;text-shadow:0 1px 2px #000}#oc-air div{position:relative;width:24px;height:150px;margin:4px auto 0;border:3px solid #dff8ff;border-radius:14px;background:rgba(0,30,60,.45);overflow:hidden}#oc-air i{position:absolute;left:0;right:0;bottom:0;height:100%;background:linear-gradient(#bff8ff,#3fb8ff);border-radius:10px}.touch #oc-air{top:82px;font-size:12px}.touch #oc-air div{height:78px;margin-top:2px}.touch #oc-prof{margin-top:1px;font-size:11px}#oc-air.peu i{background:linear-gradient(#ffd0a0,#ff5a3a)}#oc-prof{display:block;margin-top:4px;font-size:12px}#oc-dialog{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);width:min(660px,calc(100vw - 32px));background:rgba(240,250,255,.97);color:#1c2a44;border:4px solid #1c2a44;border-radius:18px;padding:12px 18px 14px;font-family:var(--text,sans-serif);font-weight:800;font-size:19px;line-height:1.35;box-shadow:0 6px 0 rgba(0,0,0,.3);z-index:7;pointer-events:none}#oc-dialog b{display:block;font-family:var(--title,sans-serif);font-weight:400;font-size:21px;margin-bottom:3px;letter-spacing:.5px}#oc-dialog.cache,#oc-info.cache{display:none}#oc-noir{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .45s;z-index:40}#oc-info{position:fixed;left:50%;top:74px;transform:translateX(-50%);background:rgba(8,24,44,.82);color:#fff;border:3px solid #7fe0ff;border-radius:14px;padding:6px 16px;font-family:var(--title,sans-serif);font-size:22px;letter-spacing:1px;z-index:7;pointer-events:none;white-space:nowrap}#oc-info small{font-size:15px;opacity:.85;margin-left:10px}@media(max-height:480px){#oc-dialog{left:45%;bottom:84px;width:min(390px,calc(100vw - 440px));min-width:260px;font-size:14px;line-height:1.25;padding:7px 12px 9px;border-width:3px}#oc-dialog b{font-size:17px}#oc-air{top:24%;right:8px}#oc-air div{height:90px}#oc-info{top:46px;font-size:16px;padding:3px 10px}}';
     document.head.appendChild(st);
     var mk = function (id, html, cache) { var e = document.createElement('div'); e.id = id; if (cache) e.className = 'cache'; if (html) e.innerHTML = html; document.body.appendChild(e); return e; };
     this.airEl = mk('oc-air', '🫧 AIR<div><i></i></div><span id="oc-prof"></span>'); this.airFill = this.airEl.querySelector('i'); this.profEl = this.airEl.querySelector('span');
@@ -429,7 +446,7 @@
   P.update = function (dt) {
     var g = this.game, K = this.K, I = this.I, pl = g.player, p = pl.pos, W = this.W, s = this.s, F = REG.FOSSE, self = this;
     this.tic++; var iles = I.world === 'iles'; this.racine.visible = iles;
-    if (!iles) { this.cielCache(false); if (this.airEl) this.airEl.style.display = 'none'; if (this.talk > 0) this.finDire(); this.vitesseNage(false); return; }
+    if (!iles) { this.cielCache(false); if (this.airEl) this.airEl.style.display = 'none'; if (this.talk > 0) this.finDire(); this.vitesseNage(false); this.dansEau = this.teteSousEau = this.dansFosse = false; return; }
     this.dansFosse = hyp(p.x - F.x, p.z - F.z) < F.r + 40;
     var tete = p.y + (pl.vehicle ? .9 : 1.55), cam = g.camera.position;
     var corps = !pl.vehicle && OC.eau(p.x, p.y + .5, p.z), avant = this.teteSousEau; this.dansEau = corps;
@@ -437,6 +454,7 @@
     this.prof = this.dansFosse ? max(0, 400 + (F.haut - p.y) * 19) : max(0, REG.MER - p.y);
     this.flux(false);
     if (!this.built) { if (I.mode !== 'playing') return; this.build(); }
+    if (s.bord && I.mode === 'playing') this.remonter();
     this.t += dt; var t = this.t;
     // la surface : les vagues glissent, la brume tourne, le faux fond ne se voit que d'en haut
     var camSous = cam.y < REG.MER && OC.eau(cam.x, cam.y, cam.z);
@@ -469,14 +487,28 @@
 
     this.limites(dt); if (this.tic % 10 === 1) this.cacherCiel(p);
     // première fois au bord de l'eau
-    if (!s.intro && I.time > 20 && I.mode === 'playing' && p.y < 40 && hyp(p.x, p.z) > 286 && !this.dansFosse) { s.intro = 1; K.popup({ title: 'LE GRAND OCÉAN', text: '🌊 La mer entoure maintenant tout le monde ! Tu peux nager, plonger et naviguer', sub: 'Le Port des Coquillages est à l\'est, près du Grand Circuit', color: '#7fe0ff', legendary: true }); }
+    if (!s.intro && I.time > 20 && I.mode === 'playing' && p.y < 40 && hyp(p.x, p.z) > 286 && !this.dansFosse && this.talk <= 0) { s.intro = 1; K.popup({ title: 'LE GRAND OCÉAN', text: '🌊 La mer entoure maintenant tout le monde ! Tu peux nager, plonger et naviguer', sub: 'Le Port des Coquillages est à l\'est, près du Grand Circuit', color: '#7fe0ff', legendary: true }); }
+    if (this.attente && this.attente.length && (this.talk <= 0 || t > this.attente[0][3])) { var at = this.attente.shift(); K.toast(at[0], at[1], at[2]); }
+    // le petit exercice des 10 minutes attend la fin d'un combat de boss
+    if (g.exoT > 590 && this.tic % 20 === 0) { var EL = g.enemies.list; for (var ei = 0; ei < EL.length; ei++) if (EL[ei].isBoss && !EL[ei].dead && hyp(EL[ei].pos.x - p.x, EL[ei].pos.z - p.z) < 90) { g.exoT = 585; break; } }
     this.vivre(dt);
     for (var i = 0; i < OC.modules.length; i++) { var m = OC.modules[i]; if (m.update && !m.panne) try { m.update(dt, this); } catch (e) { m.err = (m.err || 0) + 1; if (m.err < 4) console.error('ocean module ' + m.id, e); if (m.err > 200) m.panne = true; } }
   };
   // les objets (pas les blocs) des autres mondes et de l'île cachée : cachés eux aussi
   P.cacherCiel = function (p) {
     var pr = hyp(p.x - NUA.x, p.y - NUA.y, p.z - NUA.z) < REG.ILE_NUAGES; OC.presNuages = pr;
-    if (!this.nuaObj || this.tic % 300 === 1) { var L = this.nuaObj = this.nuaObj || [], self = this; this.game.scene.children.forEach(function (o) { var q = o.position; if (o === self.racine || L.indexOf(o) >= 0) return; if (hyp(q.x - NUA.x, q.z - NUA.z) < 32 && q.y > 122 && q.y < 185 && !o.isLight && o !== self.game.player.model) L.push(o); }); }
+    // les nuages et les objets de l'île sont rangés dans de grands groupes posés en (0, 0, 0) : on regarde où chacun est vraiment
+    if (!this.nuaObj || this.tic === 301 || this.tic === 1501) {
+      var L = this.nuaObj = this.nuaObj || [], v = this._nv || (this._nv = new this.K.V3()), W = this.W, blocs = new Set(), rac = this.racine; W.chunks.forEach(function (c) { (c.meshes || []).forEach(function (m) { blocs.add(m); }); });
+      var loin = function () { return hyp(v.x - NUA.x, v.z - NUA.z) > 52 || v.y < 118 || v.y > 190; };
+      var voir = function (o) {
+        if (o === rac || o.isLight || o === self0.game.player.model || o === self0.game.sky || o === self0.game.stars || o === self0.game.clouds || blocs.has(o)) return;
+        if (o.isInstancedMesh) { var a = o.instanceMatrix.array, n = o.count; if (n) { for (var i = 0; i < n; i++) { v.set(a[i * 16 + 12], a[i * 16 + 13], a[i * 16 + 14]).applyMatrix4(o.matrixWorld); if (loin()) return; } if (L.indexOf(o) < 0) L.push(o); } return; }
+        if ((o.isMesh || o.isPoints || o.isSprite)) { if (o.isSprite) v.setFromMatrixPosition(o.matrixWorld); else { var g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); v.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld); if (g.boundingSphere.radius > 45) v.y = 0; } if (!loin() && L.indexOf(o) < 0) { L.push(o); return; } }
+        for (var k = 0; k < o.children.length; k++) voir(o.children[k]);
+      }, self0 = this;
+      this.game.scene.children.forEach(voir);
+    }
     for (var i = 0; i < this.nuaObj.length; i++) { var o = this.nuaObj[i]; if (!pr) { if (o.visible) { o.visible = false; o._nua = 1; } } else if (o._nua) { o.visible = true; o._nua = 0; } }
   };
   P.vitesseNage = function (dansEau) {
@@ -505,7 +537,8 @@
   // =====================================================================================
   //  5. LES OUTILS POUR LE CONTENU (personnages, dialogues, objets, coffres, ennemis, bateaux, tirs)
   // =====================================================================================
-  P.toast = function (t, c, big) { this.K.toast(t, c || '#7fe0ff', big); };
+  // un message n'est pas affiché par-dessus une bulle de dialogue : il attend la fin (8 s au plus)
+  P.toast = function (t, c, big) { if (this.talk > .3) { (this.attente || (this.attente = [])).push([t, c || '#7fe0ff', big, this.t + 8]); return; } this.K.toast(t, c || '#7fe0ff', big); };
   P.popup = function (o) { this.K.popup(o); };
   P.son = function (n, o) { var a = this.game.audio; if (a) try { a.play(n, o); } catch (e) { } };
   P.eclat = function (x, y, z, couleurs, n) { this.game.effects.burst(new this.K.V3(x, y, z), couleurs || [0xffe08a, 0xffffff], n || 24, 5, .8, .16); };
@@ -552,15 +585,22 @@
   // ---- ennemis : O.ennemi({ type, nom, hp, w, h, aggro, modele: Group, x, y, z, boss: bool, update: function (e, dt, joueur, O) {}, mort: function (e, O) {}, touche: function (e, dmg) {} })
   //      Les armes du joueur les touchent comme les autres monstres. e.pos, e.vel, e.hp, e.model, e.t (temps), e.mem (ce que tu veux).
   P.ennemi = function (d) {
-    var K = this.K, g = this.game, self = this, e = {
-      type: d.type, kind: d.type, home: d.home || 'ocean', world: 'iles', def: { name: d.nom, hp: d.hp, w: d.w || .8, h: d.h || 1.2, aggro: d.aggro == null ? 30 : d.aggro }, pos: new K.V3(d.x, d.y, d.z), vel: new K.V3(), hp: d.hp, hpMax: d.hp,
-      dead: false, isBoss: !!d.boss, shield: 0, state: '', model: d.modele, t: 0, mem: {}, d: d, _c: new K.V3(), flash: 0,
-      get center() { return this._c.set(this.pos.x, this.pos.y + this.def.h * .5, this.pos.z); }, headY: function () { return 1e9; },
+    // « base » porte ce qui est commun, « e » ce qui est propre : la Lance à bulles du jeu remplace damage et update, puis les efface pour revenir à la base
+    var K = this.K, g = this.game, self = this, ud = d.modele.userData || (d.modele.userData = {}), e; if (!ud.mats) ud.mats = [];
+    var base = {
+      get center() { return this._c.set(this.pos.x, this.pos.y + this.def.h * .5, this.pos.z); }, headY: function () { return 1e9; }, animate: function () { this.model.position.copy(this.pos); },
       damage: function (n, dir, o) { if (this.dead || this.untargetable) return; this.hp -= n; this.flash = .12; self.eclat(this.pos.x, this.pos.y + this.def.h * .5, this.pos.z, [0xffffff, 0xff8a6a], 5); if (d.touche) d.touche(this, n, dir, o); if (this.hp <= 0) this.die(); },
-      hurt: function (n, a, o) { this.damage(n, null, o); },
-      die: function (silence) { if (this.dead) return; this.dead = true; g.scene.remove(this.model); if (silence === true) return; self.eclat(this.pos.x, this.pos.y + this.def.h * .5, this.pos.z, [0xffffff, 0x9fdcff, 0xffd34d], 26); self.son('pickup'); self.I.kills = (self.I.kills || 0) + 1; K.emit('hud:kills'); if (d.mort) try { d.mort(this, self); } catch (er) { console.error('ocean ennemi', er); } },
-      update: function (dt, joueur) { this.t += dt; if (d.update) d.update(this, dt, joueur, self); this.model.position.copy(this.pos); if (this.flash > 0) { this.flash -= dt; this.model.scale.setScalar((d.echelle || 1) * (1 + this.flash)); } }
+      update: function (dt, joueur) {
+        if (this.bubbleY != null) { var db = this.bubbleY - this.pos.y; this.pos.y += db * min(1, dt * 7); if (abs(db) < .05) this.bubbleY = null; }   // sorti d'une bulle : il retombe là où il était
+        this.t += dt; if (d.update) d.update(this, dt, joueur, self); this.model.position.copy(this.pos); if (this.flash > 0) { this.flash -= dt; this.model.scale.setScalar((d.echelle || 1) * (1 + max(0, this.flash))); } }
     };
+    e = Object.assign(Object.create(base), {
+      type: d.type, kind: d.type, home: d.home || 'ocean', world: 'iles', def: { name: d.nom, hp: d.hp, w: d.w || .8, h: d.h || 1.2, aggro: d.aggro == null ? 30 : d.aggro }, pos: new K.V3(d.x, d.y, d.z), vel: new K.V3(), hp: d.hp, hpMax: d.hp,
+      dead: false, isBoss: !!d.boss, shield: 0, state: '', model: d.modele, t: 0, mem: {}, d: d, _c: new K.V3(), flash: 0, yaw: 0, cd: 0, shootCd: 0, slow: 0, glow: [], origEmissive: ud.mats.map(function (m) { return [m.emissive ? m.emissive.clone() : new K.Couleur(0), m.emissiveIntensity || 0]; }),
+      hurt: function (n, a, o) { this.damage(n, null, o); },
+      die: function (silence) { if (this.dead) return; this.dead = true; g.scene.remove(this.model); if (silence === true) return; self.eclat(this.pos.x, this.pos.y + this.def.h * .5, this.pos.z, [0xffffff, 0x9fdcff, 0xffd34d], 26); self.son('pickup'); self.I.kills = (self.I.kills || 0) + 1; K.emit('hud:kills'); if (d.mort) try { d.mort(this, self); } catch (er) { console.error('ocean ennemi', er); } }
+    });
+    if (e.def.w > 1.4 || e.def.h > 4 || !e.def.aggro) e.def.miniboss = true;   // trop gros, ou un décor : on ne le met pas dans une bulle
     e.model.position.copy(e.pos); g.scene.add(e.model); g.enemies.list.push(e); return e;
   };
   // ---- tirs : O.tir({ x, y, z, dx, dy, dz (direction), vitesse, dmg, ennemi: bool (vise le joueur), taille, couleur, gravite, zone (rayon d'explosion), vie, guidage })

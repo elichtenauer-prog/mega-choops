@@ -112,6 +112,14 @@
       var q = new Int8Array(k * 4);
       for (i = 0; i < k; i++) { q[i * 4] = no.array[i * 3] * 127; q[i * 4 + 1] = no.array[i * 3 + 1] * 127; q[i * 4 + 2] = no.array[i * 3 + 2] * 127; }
       G.setAttribute('normal', new BA(q, 4, true));
+      // l'ombre des coins aussi : un octet au lieu de quatre (environ 100 Mo de moins avec la mer et la ville)
+      var co = A.color, ca = co && co.itemSize === 3 && co.array, un = !!ca;
+      for (i = 0; un && i < ca.length; i += 3) if (ca[i] > 1) un = false;
+      if (un) {
+        var qc = new Uint8Array(k * 4);
+        for (i = 0; i < k; i++) { qc[i * 4] = ca[i * 3] * 255 + 0.5; qc[i * 4 + 1] = ca[i * 3 + 1] * 255 + 0.5; qc[i * 4 + 2] = ca[i * 3 + 2] * 255 + 0.5; qc[i * 4 + 3] = 255; }
+        G.setAttribute('color', new BA(qc, 4, true));
+      }
       // une fois envoyée à la carte graphique, la copie en mémoire ne sert plus
       var libere = function () { this.array = null; };
       for (var nom in A) A[nom].onUpload(libere);
@@ -148,7 +156,7 @@
     /* ---------- lampes : nombre fixe ----------
        Chaque lampe est calculée pour chaque pixel, et quand leur nombre change la carte graphique
        refabrique tous ses programmes (gros blocage à l'arrivée d'un boss ou dans un nouveau monde). */
-    var lampes = [], Lampe = g.bossLight.constructor, secours = [], connus = new WeakSet();
+    var oceanVu, lampes = [], Lampe = g.bossLight.constructor, secours = [], connus = new WeakSet();
     for (var i = 0; i < LAMPES; i++) { var l = new Lampe(0xffffff, 0, 1); l.userData.secours = true; l.visible = false; S.add(l); secours.push(l); }
     function chercher(o) { o.traverse(function (x) { if (x.isPointLight && !x.userData.secours && lampes.indexOf(x) < 0) lampes.push(x); }); }
     function allumee(o) { for (; o; o = o.parent) { if (!o.visible) return false; if (o === S) return true; } return false; }
@@ -222,7 +230,7 @@
       var loin = S.fog && N.loin < 390 ? Math.min(S.fog.far, N.loin) : N.loin;
       if (S.fog && S.fog.far > N.loin) { S.fog.near = Math.min(S.fog.near, N.loin * 0.35); S.fog.far = N.loin; }
       var oeil = cam.position, zoom = Math.tan(cam.fov * Math.PI / 360) / 0.7265;
-      if (image % 60 === 1) { lampes = []; chercher(S); }
+      if (image % 60 === 1 || (g.ocean && g.ocean.built !== oceanVu)) { oceanVu = g.ocean && g.ocean.built; lampes = []; chercher(S); }   // la mer et la ville ajoutent leurs lampes au début de la partie
       echanges = [];
       trier(S, loin, N.petit, oeil, zoom);
       garde = echanges[0].garde;

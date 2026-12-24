@@ -751,7 +751,8 @@
     var fog = g.scene.fog, cam = g.camera && g.camera.position, loinMax = REG.BROUILLARD && fog && fog.isFog && cam ? fog.far + 14 : Infinity, n = 0;
     g.world.chunks.forEach(function (c) {
       if (!c.meshes || !c.meshes.length) return; var x0 = c.cx * 32, y0 = c.cy * 32, z0 = c.cz * 32, vu = true;
-      if (cache && (OCN ? OCN.invisible(c) : hyp(x0 + 16, z0 + 16) > 400)) vu = false;
+      if (!cache && OCN && OCN.ailleurs && OCN.ailleurs(c)) vu = false;
+      else if (cache && (OCN ? OCN.invisible(c) : hyp(x0 + 16, z0 + 16) > 400)) vu = false;
       else if (loinMax < Infinity) { var dx = Math.max(x0 - cam.x, 0, cam.x - x0 - 32), dy = Math.max(y0 - cam.y, 0, cam.y - y0 - 32), dz = Math.max(z0 - cam.z, 0, cam.z - z0 - 32); if (dx * dx + dy * dy + dz * dz > loinMax * loinMax) { dx = Math.max(x0 - p.x, 0, p.x - x0 - 32); dy = Math.max(y0 - p.y, 0, p.y - y0 - 32); dz = Math.max(z0 - p.z, 0, p.z - z0 - 32); if (dx * dx + dy * dy + dz * dz > loinMax * loinMax) vu = false; } }   // loin de la caméra ET loin du joueur
       if (!vu) n++; for (var i = 0; i < c.meshes.length; i++) c.meshes[i].visible = vu;
     });
@@ -769,7 +770,7 @@
 
     var R = hyp(p.x, p.z), enBas = p.y < 62, poi = GM.poi || {};
     // premier passage : on annonce le Grand Monde, puis chaque pays découvert
-    if (!s.intro && I.time > 25 && I.mode === 'playing' && enBas && !pl.vehicle) { s.intro = 1; K.toast('🗺️ NOUVEAU : le monde a grandi ! En bas, suis une route jusqu\'au GRAND CIRCUIT', '#ffe066', true); }
+    if (!s.intro && I.time > 25 && I.mode === 'playing' && enBas && !pl.vehicle && R < 250) { s.intro = 1; K.toast('🗺️ NOUVEAU : le monde a grandi ! En bas, suis une route jusqu\'au GRAND CIRCUIT', '#ffe066', true); }
     if (enBas && R > 205 && R < 350 && !pl.vehicle || enBas && R > 205 && pl.vehicle && pl.vehicle.kind !== 'plane') {
       var hA = GM.hauteurAnneau ? GM.hauteurAnneau(bas(p.x), bas(p.z)) : -1;
       if (hA >= 0) { var py = pays(p.x, p.z).p; if (s.pays.indexOf(py.id) < 0 && (this.paysT = (this.paysT || 0) + dt) > 1.2) { this.paysT = 0; s.pays.push(py.id); K.popup({ title: py.nom.toUpperCase(), text: '🗺️ Nouveau pays découvert : ' + s.pays.length + ' / 7', color: COULEUR_PAYS[py.id] || '#ffe066' }); if (g.audio) g.audio.play('pickup'); if (s.pays.length === 7) g.later(4, function () { K.emit('medal', { id: 'sept-pays', title: 'Les 7 pays', icon: '🧭', desc: 'Tu as découvert tous les nouveaux pays' }); self.payer(100, 'Les 7 pays'); }); } }

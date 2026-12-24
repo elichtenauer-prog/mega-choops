@@ -5,7 +5,7 @@
    - 3 épaves où l'on entre (le chalutier, le galion, le cargo) et leurs 9 souvenirs,
    - 3 grottes cachées avec une poche d'air (perles géantes, vieux poulpe aux devinettes, cristaux),
    - Clapotis-les-Bains, le village englouti, et la mission de la cloche,
-   - 14 trésors de la mer, et les amis : Plouf le dauphin, Bernard l'ermite, Mamie Carapace la tortue taxi.
+   - 14 trésors de la mer, et les amis : Plouf le dauphin, Bernard l'ermite, Carapatte la tortue taxi.
    S'appuie sur jouer/ocean.js (MCOcean). Ne modifie aucun autre fichier. */
 (function () {
   'use strict';
@@ -870,7 +870,7 @@
     Mo.anatole = O.pnj({ id: 'anatole', nom: 'Anatole le scaphandrier', ico: '🤿', col: '#b06a1e', pitch: .7, look: { chapeau: 'plongee', couleurChapeau: 0xd9a521, haut: 0xb07a3a, bas: 0x8a5c32, chaussures: 0x555a66, ceinture: 0x5a3a1e }, x: V.habitant[0], y: V.habitant[1], z: V.habitant[2], yaw: Math.PI,
       parler: function (n, O) {
         var s = Mo.s, id;
-        if (s.vil === 0) { s.vil = 1; n.dire('Bloub bloub... Bonjour, Éclaireur ! Je suis Anatole, le facteur de Clapotis-les-Bains. Quand le Grand Cœur s\'est brisé, la mer est montée d\'un coup et tout le monde est parti en barque. Moi, je garde le village. Les habitants ont oublié 6 objets : retrouve-les, et la cloche sonnera de nouveau !', 16); O.son('enter'); return; }
+        if (s.vil === 0) { s.vil = 1; n.dire('Bloub bloub... Bonjour, Éclaireur ! Je suis Anatole, le gardien de Clapotis-les-Bains. Quand le Grand Cœur s\'est brisé, la mer est montée d\'un coup et tout le monde est parti en barque. Moi, je garde le village. Les habitants ont oublié 6 objets : retrouve-les, et la cloche sonnera de nouveau !', 16); O.son('enter'); return; }
         if (s.vil === 1) { for (id in OBJ) if (!s.obj[id]) break; n.dire('Il manque encore ' + (6 - compte(s.obj)) + ' objet' + (compte(s.obj) < 5 ? 's' : '') + '. ' + OBJ[id][2] + ' Si tu manques d\'air, passe dans les colonnes de bulles.'); return; }
         if (s.vil === 2) { n.dire('Tu as tout retrouvé, merci ! Maintenant, la cloche : entre dans le clocher penché, au nord de la place, et nage tout en haut. Là-haut il y a de l\'air. Fais-la sonner bien fort !'); return; }
         n.dire('Grâce à toi, tout le monde sait que Clapotis-les-Bains est toujours là. Quand le Grand Cœur sera rallumé, la mer redescendra peut-être... En attendant, les poissons adorent nos maisons !');
@@ -894,7 +894,7 @@
   }
 
   // =====================================================================================
-  //  11. LES AMIS DE LA MER : Plouf le dauphin, Bernard l'ermite, Mamie Carapace la tortue taxi
+  //  11. LES AMIS DE LA MER : Plouf le dauphin, Bernard l'ermite, Carapatte la tortue taxi
   // =====================================================================================
   function faireAmis(O) {
     var R = P.recif, e1 = P.epave1, V = P.village, g1 = P.grottes.grotte1, YS = 19.2;
@@ -928,13 +928,13 @@
     var mt = tortue(1.5); mt.userData.r.add(ln(new K.Group(), [[.5, .22, .06, 0, .56, -.1, 0xffd34d], [.06, .2, .06, 0, .44, -.1, 0x222630], [.16, .1, .03, -.14, .18, -.92, 0x222630], [.16, .1, .03, .14, .18, -.92, 0x222630]]).parent);
     var et = K.label('TAXI', '#222630', .5, 'rgba(255,211,77,0.95)'); et.position.set(0, 1.25, -.1); mt.add(et);
     Mo.taxiPret = 0;
-    Mo.mamie = O.pnj({ id: 'mamie', nom: 'Mamie Carapace', ico: '🐢', col: '#2f7a3f', pitch: .8, modele: mt, x: Mo.taxi[0].x, y: YS, z: Mo.taxi[0].z, nage: true,
+    Mo.mamie = O.pnj({ id: 'mamie', nom: 'Carapatte', ico: '🐢', col: '#2f7a3f', pitch: .8, modele: mt, x: Mo.taxi[0].x, y: YS, z: Mo.taxi[0].z, nage: true,
       parler: function (n, O) {
         var s = Mo.s, nx = (s.taxi + 1) % Mo.taxi.length, st = Mo.taxi[nx];
         if (Mo.t < Mo.taxiPret) {
           Mo.taxiPret = 0; n.dire('Accroche-toi à ma carapace... C\'est parti, tout doucement mais très vite !', 4);
           O.fondu(function () { s.taxi = nx; n.va(st.x, YS, st.z); O.tp(st.x + 1.7, 20.4, st.z + 1.7); O.toast('🐢 Terminus : ' + st.nom + ' ! C\'est juste en dessous.', '#b8f0c0', true); O.sauver(); });
-        } else { Mo.taxiPret = Mo.t + 15; n.dire((s.vu.taxi ? '' : 'Bonjour mon petit ! Je suis Mamie Carapace, j\'ai 103 ans et je fais le taxi. C\'est gratuit pour les Éclaireurs ! ') + 'Prochain arrêt : ' + st.nom + '. Reparle-moi pour partir !'); s.vu.taxi = 1; }
+        } else { Mo.taxiPret = Mo.t + 15; n.dire((s.vu.taxi ? '' : 'Bonjour mon petit ! Je suis Carapatte, j\'ai 103 ans et je fais le taxi. C\'est gratuit pour les Éclaireurs ! ') + 'Prochain arrêt : ' + st.nom + '. Reparle-moi pour partir !'); s.vu.taxi = 1; }
       },
       marque: function () { return Mo.s.vu.taxi ? null : '!'; } });
   }
@@ -942,6 +942,8 @@
     var pl = O.game.player, p = pl.pos, w = Mo.tow, n = Mo.plouf, t = Mo.t, h = Mo.ploufMaison;
     if (hyp(p.x - n.x, p.z - n.z) < 90) { n.m.position.y = n.y + sin(t * 2) * .14; if (n.m.userData.queue) n.m.userData.queue.rotation.x = sin(t * 6) * .3; }
     var ma = Mo.mamie; if (hyp(p.x - ma.x, p.z - ma.z) < 90) { ma.m.position.y = ma.y + sin(t * 1.3) * .1; var fl = sin(t * 2) * .4; ma.m.userData.aL.rotation.z = fl; ma.m.userData.aR.rotation.z = -fl; }
+    // pendant qu'on lit sa bulle, on flotte à côté de l'ami au lieu de couler (sauf si on veut plonger)
+    if (O.talk > 0 && (O.parle === n || O.parle === ma) && !pl.vehicle && O.dansEau && p.y > 13 && !O.game.input.down('ShiftLeft')) { p.y += (20.4 - p.y) * min(1, dt * 1.5); if (pl.vel.y < 0) pl.vel.y = 0; }
     if (!w) { if (Mo.ploufRetour && t > Mo.ploufRetour) { Mo.ploufRetour = 0; n.va(h.x, h.y, h.z); } return; }
     var pas = REG.REMORQUE * dt, nx = p.x + w.dx * pas, nz = p.z + w.dz * pas, W = O.W;
     if (pl.vehicle || w.reste <= 0 || W.solid(nx, 20.5, nz) || W.solid(nx, 21.4, nz) || !OC.eau(nx, 20.6, nz)) {
@@ -986,6 +988,6 @@
   /* ÉTAT DU CHANTIER (fonds marins)
      FAIT : récif, 3 épaves + 9 souvenirs + 6 coffres, 3 grottes (perles géantes, devinettes de Maître Octave, coffre de cristal),
             Clapotis-les-Bains (Anatole, 6 objets, la cloche), 14 trésors, vie ambiante, 5 sortes de monstres, sources de bulles,
-            Plouf (remorque), Bernard (perles contre pièces, indices), Mamie Carapace (taxi à 4 arrêts).
+            Plouf (remorque), Bernard (perles contre pièces, indices), Carapatte (taxi à 4 arrêts).
      RESTE (idées) : sons propres aux animaux, carte des trésors, plus de stations pour le taxi quand les autres lieux seront finis. */
 })();

@@ -262,7 +262,8 @@
       return r;
     };
   }
-  function scruter() { var l = game.vehicles && game.vehicles.list; if (!l) return; for (var i = 0; i < l.length; i++) if (!l[i]._mcr) { try { brancherVehicule(l[i]); } catch (e) { erreur('veh', e); } } }
+  function scruter() { var l = game.vehicles && game.vehicles.list; if (!l) return; var i; for (i = suivis.length - 1; i >= 0; i--) if (l.indexOf(suivis[i]) < 0) { suivis[i]._mcr.kit = null; suivis[i]._mcr.model = null; suivis.splice(i, 1); }   // vendu ou retiré
+    for (i = 0; i < l.length; i++) if (l[i]._mcr) { if (l[i]._mcr.f && suivis.indexOf(l[i]) < 0) suivis.push(l[i]); } else { try { brancherVehicule(l[i]); } catch (e) { erreur('veh', e); } } }
 
   // la boîte du modèle (dans son propre repère), pour placer les phares, les feux et les bouts d'ailes
   function boiteModele(m) {
@@ -706,8 +707,9 @@
   // =====================================================================================
   //  6. LE BRANCHEMENT : une fois, quand la partie démarre
   // =====================================================================================
-  var pret = false;
+  var pret = false, etaitArme = null;
   function image(dt) {
+    var arme = oui('ARMES') && REG.A.details; if (arme !== etaitArme) { if (etaitArme !== null) try { PL.equip(); } catch (e0) { } etaitArme = arme; }   // interrupteur touché en cours de jeu
     tic++; clarte = 1 - 0.6 * borne(game.night || 0, 0, 1);
     try { majEclats(dt); majLueurs(dt); majFumee(dt); majMarques(dt); } catch (e) { erreur('fx', e); }
     if (tic % 90 === 1) scruter();

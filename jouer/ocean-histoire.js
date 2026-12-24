@@ -18,18 +18,20 @@
     PRES: 14,               // distance minimale entre le départ du joueur et le monument
     CADEAU: 60,             // pièces offertes par Papi Quartz pour chaque Trésor montré
     APPEL: 11,              // secondes entre le 4e Trésor et l'invitation « Le Grand Cœur t'appelle »
+    ACCUEIL: 80,            // secondes de jeu avant que Papi Quartz fasse signe au joueur (une fois passées les premières annonces du jeu)
     INVITES: 75             // secondes pendant lesquelles les invités restent après la finale
   };
   var ORDRE = ['soleil', 'boussole', 'perle', 'etoile'];     // l'ordre conseillé par Papi Quartz
   var TRESORS = {
     soleil: { ico: '☀️', nom: 'Le Soleil de Sable', x: 392, z: -505, col: '#ffb52e', c3: 0xffc63a, lieu: 'dans la Grande Pyramide du désert', court: 'Traverse la Grande Oasis, puis suis le rayon doré.',
       aide: function () { return "Le Soleil de Sable dort dans la Grande Pyramide, au milieu du désert. Va à la Grande Oasis, passe le pont et suis le rayon doré. Une momie le garde. Elle s'appelle Toutankharton, et elle est surtout très grognon !"; } },
-    boussole: { ico: '🧭', nom: 'La Boussole des Pirates', x: -532, z: 330, col: '#e8574a', c3: 0xff7a5a, lieu: "chez les pirates, à l'Île du Crâne", court: "Prends un bateau au Port, longe la côte sud, puis cap à l'ouest.",
-      aide: function () { return "La Boussole est chez le capitaine Barbe-Corail, sur le galion de l'Île du Crâne, très loin à l'ouest. Prends un bateau au Port des Coquillages. Il crie fort, mais il a un cœur en guimauve : deviens son ami !"; } },
-    perle: { ico: '🫧', nom: "La Perle d'Atlantis", x: 60, z: 640, col: '#3fb8ff', c3: 0x9fe8ff, lieu: 'dans la cité d\'Atlantis, au fond de la mer', court: 'Au sud du monde, sous l\'eau. Il faut un masque !',
+    boussole: { ico: '🧭', nom: 'La Boussole des Pirates', x: -532, z: 330, col: '#e8574a', c3: 0xff7a5a, lieu: "chez les pirates, à l'Île du Crâne", court: 'Parle d\'abord au capitaine Bigorneau, au Port des Coquillages.',
+      ou: function () { var b = etatDe('bateaux'); return !b || b.ami ? null : b.perro === 2 ? [-500, 530] : b.perro === 1 ? [-70, 500] : [264, 152]; },
+      aide: function () { var b = etatDe('bateaux') || {}; return b.ami ? "Barbe-Corail est ton ami ! Il t'attend sur son galion, à l'Île du Crâne, loin à l'ouest. Réussis ses 4 épreuves de pirate, et la Boussole est à toi." : b.perro === 2 ? "Tu as retrouvé Jacasse, le perroquet ! Ramène-le au Requin Noir, le bateau pirate, au sud-ouest. Avec lui, personne ne te tirera dessus." : b.perro === 1 ? "Le capitaine Barbe-Corail boude : il a perdu Jacasse, son perroquet. Il est posé sur la Bouée Rouge, au sud du monde. Suis le rayon vert !" : "La Boussole est chez le capitaine Barbe-Corail, un pirate qui crie fort mais qui a un cœur en guimauve. Pour devenir son ami, commence par le Port des Coquillages : le capitaine Bigorneau te prêtera un bateau et t'expliquera tout."; } },
+    perle: { ico: '🫧', nom: "La Perle d'Atlantis", x: 60, z: 640, col: '#3fb8ff', c3: 0x9fe8ff, ou: function (O) { return O.a('masque') ? null : [264, 158]; }, lieu: 'dans la cité d\'Atlantis, au fond de la mer', court: 'Au sud du monde, sous l\'eau. Il faut un masque !',
       aide: function (O) { return (O.a('masque') ? '' : "D'abord, achète un masque et des palmes à Mamie Bernique, au Port des Coquillages. ") + "La Perle éclairait Atlantis, la cité sous la mer, au sud du monde. Un gros poulpe, Krakoss, l'a chipée. Va voir la Reine Coralia dans son palais."; } },
-    etoile: { ico: '⭐', nom: "L'Étoile des Profondeurs", x: -520, z: -582, col: '#a67cff', c3: 0xfff08a, lieu: 'dans le Titanic, au fond de la Grande Fosse', court: 'Trouve la plateforme du Commandant Hublot, au nord-ouest.',
-      aide: function () { return "L'Étoile est tout au fond de la Grande Fosse, dans un très vieux bateau. Là-bas il fait noir comme dans une chaussette ! Le Commandant Hublot t'attend sur sa plateforme, en pleine mer au nord-ouest. Il a un petit sous-marin jaune."; } }
+    etoile: { ico: '⭐', nom: "L'Étoile des Profondeurs", x: -520, z: -582, col: '#a67cff', c3: 0xfff08a, lieu: 'dans le Titanic, au fond de la Grande Fosse', court: 'Prends la barque du port de Choops-sur-Mer, puis cap au nord-ouest.',
+      aide: function () { return "L'Étoile est tout au fond de la Grande Fosse, dans un très vieux bateau. Là-bas il fait noir comme dans une chaussette ! Le Commandant Hublot et son petit sous-marin jaune t'attendent sur une plateforme, en pleine mer. Le plus court : la barque Sardine Joyeuse, au port de Choops-sur-Mer, puis cap au nord-ouest !"; } }
   };
   // le voyage rapide. at : point d'arrivée connu d'avance. Sinon, on garde l'endroit où le joueur a posé le pied la première fois.
   var LIEUX = [
@@ -37,7 +39,7 @@
     { id: 'port', ico: '🐚', nom: 'Le Port des Coquillages', x: 264, z: 152, r: 34, at: [268.5, 23, 152.5], yaw: -PI / 2 },
     { id: 'oasis', ico: '🌴', nom: 'La Grande Oasis', x: 300, z: -470, r: 46, at: [288.5, 22, -446.5], yaw: 0 },
     { id: 'grandville', ico: '🏙️', nom: 'Grand-Ville', x: -60, z: 30, r: 42 },
-    { id: 'ville', ico: '☕', nom: 'Choops-sur-Mer', x: -310, z: -265, r: 100 },
+    { id: 'ville', ico: '☕', nom: 'Choops-sur-Mer', x: -310, z: -265, r: 100, at: [-309, 22, -288], yaw: 0 },
     { id: 'pyramide', ico: '🔺', nom: 'La Grande Pyramide', x: 392, z: -505, r: 62 },
     { id: 'portsable', ico: '⛵', nom: 'Le Port des Sables', x: 521, z: -470, r: 40 },
     { id: 'porteavions', ico: '🛩️', nom: 'Le Porte-Avions', x: -241, z: 344, r: 52 },
@@ -53,8 +55,9 @@
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   var CARD = ["à l'est", 'au sud-est', 'au sud', 'au sud-ouest', "à l'ouest", 'au nord-ouest', 'au nord', 'au nord-est'];
   function cardinal(dx, dz) { return CARD[(rond(Math.atan2(dz, dx) / (PI / 4)) + 8) % 8]; }
-  function cible(id, O) { // direction, distance et flèche tournée par rapport au regard du joueur
-    var T = TRESORS[id], p = O.game.player.pos, dx = T.x - p.x, dz = T.z - p.z, d = hyp(dx, dz); if (O.dansFosse) return { d: 0, txt: id === 'etoile' ? "ici, au fond de la Fosse !" : 'remonte d\'abord à la surface', deg: null };
+  function etatDe(id) { for (var i = 0; i < OC.modules.length; i++) if (OC.modules[i].id === id) return OC.modules[i].s; return null; }
+  function cible(id, O) { // direction, distance et flèche tournée par rapport au regard du joueur (vers la prochaine étape, si le Trésor en a une)
+    var T = TRESORS[id], q = T.ou && T.ou(O), p = O.game.player.pos, dx = (q ? q[0] : T.x) - p.x, dz = (q ? q[1] : T.z) - p.z, d = hyp(dx, dz); if (O.dansFosse) return { d: 0, txt: id === 'etoile' ? "ici, au fond de la Fosse !" : 'remonte d\'abord à la surface', deg: null };
     var a = Math.atan2(-dx, -dz) - O.game.player.yaw; return { d: d, txt: d < 60 ? 'tout près de toi !' : cardinal(dx, dz) + ', à ' + (rond(d / 10) * 10) + ' m', deg: -a / PI * 180 };
   }
 
@@ -307,12 +310,12 @@
     var A = O.game.aventures; if (A && A.dire && A.dlg) { O.finDire(); A.dire(M.sage, lignes, fin); return; }
     var t = lignes.map(function (l) { return typeof l === 'string' ? l : l.q; })[0]; O.dire(M.sage, t, 10); if (fin) fin();
   }
-  function choixVoyage(O) { return [['🐚 Au port', function () { voyager(O, 'port'); }], ["🌴 À l'oasis", function () { voyager(O, 'oasis'); }], ['Plus tard', "Tu as raison, prends ton temps. Continue tes missions, deviens plus fort, et reviens me voir quand tu veux !"]]; }
+  function choixVoyage(O) { return [['🐚 Au port', function () { voyager(O, 'port'); }], ["🌴 À l'oasis", function () { voyager(O, 'oasis'); }], ['Plus tard', "Tu as raison, prends ton temps. Quand tu voudras, demande-moi « Voyager » : je connais aussi une jolie ville au bord de la mer."]]; }
   function parler(O) {
     var s = S(), n = nb(O), nv = nouveaux(O), L = [], sv = suivant(O);
     if (n === 4 && !s.finale) { s.sage = 1; nv.forEach(function (k) { s.fel[k] = 1; }); dire(O, ["Les 4 Trésors ! Tu les as tous ! Attends, j'essuie mes lunettes... Non, ce sont mes yeux.", "Recule un peu. Je crois que le Grand Cœur t'a reconnu."], function () { finale(O); }); return; }
     if (!s.sage) {
-      s.sage = 1; s.vus.port = s.vus.port || 1; s.vus.oasis = s.vus.oasis || 1;
+      s.sage = 1; s.vus.port = s.vus.port || 1; s.vus.oasis = s.vus.oasis || 1; s.vus.ville = s.vus.ville || 1;
       L = ["Oh ! Cette petite lumière autour de ton cou... C'est bien toi ! Je t'attends depuis mille ans. Bon, depuis mardi. Mais c'était long.",
         "Je suis Papi Quartz, le dernier gardien du Grand Cœur. Avant, ce cristal tenait ensemble le ciel, la terre et la mer.",
         "Vortax était mon élève. Il a voulu garder toute la lumière pour lui. Il a tiré... CRAC ! Et les îles se sont envolées.",
@@ -334,8 +337,8 @@
     L.push({ q: 'Qu\'est-ce que je peux faire pour toi ?', r: [['🧭 Quel Trésor chercher ?', function () { conseil(O, sv); }], ['✨ Voyager', function () { ecran(O, 'voyage'); }], ['📖 L\'histoire', function () { raconter(O); }]] }); dire(O, L);
   }
   function conseil(O, id) {
-    var T = TRESORS[id], c = cible(id, O), r = id === 'soleil' ? 'oasis' : id === 'boussole' ? (S().vus.crane ? 'crane' : 'port') : id === 'perle' ? (S().vus.atlantis ? 'atlantis' : 'port') : (S().vus.fosse ? 'fosse' : 'port');
-    dire(O, [T.aide(O), 'C\'est ' + c.txt + ' d\'ici. ' + (r === 'port' ? 'Je peux t\'envoyer au port, d\'où partent les bateaux.' : 'Je peux te rapprocher !'), { q: 'On y va ?', r: [['✨ Oui : ' + lieu(r).nom, function () { voyager(O, r); }], ['🗺️ Voir les 4 Trésors', function () { ecran(O, 'tresors'); }], ['Plus tard', null]] }]);
+    var T = TRESORS[id], c = cible(id, O), r = id === 'soleil' ? 'oasis' : id === 'boussole' ? (S().vus.crane ? 'crane' : 'port') : id === 'perle' ? (S().vus.atlantis ? 'atlantis' : 'port') : (S().vus.fosse ? 'fosse' : 'ville');
+    dire(O, [T.aide(O), 'C\'est ' + c.txt + (c.d < 60 ? ' ' : ' d\'ici. ') + (r === 'port' ? 'Je peux t\'envoyer au port, d\'où partent les bateaux.' : 'Je peux te rapprocher !'), { q: 'On y va ?', r: [['✨ Oui : ' + lieu(r).nom, function () { voyager(O, r); }], ['🗺️ Voir les 4 Trésors', function () { ecran(O, 'tresors'); }], ['Plus tard', null]] }]);
   }
   function raconter(O) {
     dire(O, ["Au début, il n'y avait qu'un seul pays, et le Grand Cœur au milieu. Le ciel, la terre et la mer se tenaient par la main.", "Vortax et Mornax, son frère, étaient mes élèves. Un jour, Vortax a voulu le Cœur pour lui tout seul. Il l'a brisé en deux.",
@@ -383,9 +386,19 @@
   function voyager(O, id, fait) {
     var a = arrivee(O, id), l = lieu(id); if (!a || O.enFondu) return false; if (id !== 'maison' && !S().vus[id]) S().vus[id] = 1; O.son('portal'); var p = O.game.player.pos; O.eclat(p.x, p.y + 1, p.z, [0xff8fbd, 0xffffff, 0xffd34d], 40); descendre(O);
     O.fondu(function () {
-      O.tp(a[0], a[1] + .15, a[2], a[3]); O.game.player.pitch = 0; var W = O.W, P = O.game.player.pos; for (var i = 0; i < 24 && (W.solid(P.x, P.y + .4, P.z) || W.solid(P.x, P.y + 1.5, P.z)); i++) P.y = bas(P.y) + 1.05; O.s.air = O.airMax();
+      O.tp(a[0], a[1] + .15, a[2], a[3]); O.game.player.pitch = 0; var W = O.W, P = O.game.player.pos; for (var i = 0; i < 24 && (W.solid(P.x, P.y + .4, P.z) || W.solid(P.x, P.y + 1.5, P.z)); i++) P.y = bas(P.y) + 1.05; O.s.air = O.airMax(); annonces(O, id);
       if (fait) fait(); else { O.toast('✨ ' + l.nom, '#ffd0e4', true); if (!S().pierre && id !== 'maison') { S().pierre = 1; O.game.later(7, function () { O.toast('💗 Pour repartir, touche la Pierre de Voyage : le petit cristal rose', '#ffb0d0', true); }); } } O.sauver();
     }); return true;
+  }
+  // en arrivant quelque part, les grandes annonces « le monde a grandi » ne doivent pas se mettre par-dessus celles du lieu
+  function annonces(O, id) {
+    if (id === 'maison') return; O.s.intro = 1; var G = window.MCGrandMonde, q = G && G.j && G.j.s; if (q && !q.intro) { q.intro = 1; O.game.later(90, function () { if (G.j.s === q) q.intro = 0; }); }
+  }
+  // un K.O. loin du monde : on revient au lieu connu le plus proche (le socle ne connaît que le port)
+  function secours(O) {
+    var p = O.game.player.pos, s = S(), r = O.s.retour, b = null, bd = 1e9; if (O.dansFosse || !O.loinDuMonde() || (r && r.de === 'fosse')) return;
+    LIEUX.forEach(function (l) { if (l.fond || l.id === 'maison' || l.id === 'grandville' || !s.vus[l.id]) return; var a = arrivee(O, l.id); if (!a) return; var d = hyp(p.x - a[0], p.z - a[2]); if (d < bd && (d > 150 || abs(O.W.topAt(bas(a[0]), bas(a[2]), 60, 0) + 1 - a[1]) < 1.6)) { bd = d; b = a; } });
+    if (b) O.s.retour = { x: bas(b[0]), z: bas(b[2]), de: 'voyage' };
   }
   function decouvrir(O) {
     var g = O.game, pl = g.player, p = pl.pos, s = S(); if (pl.vehicle || !pl.onGround || O.dansEau || O.teteSousEau || O.dansFosse || p.y > 55 || O.enFondu) return;
@@ -468,10 +481,12 @@
     init: function (O) { this.t = 0; this.pierres = {}; this.essais = {}; this.att = 0; this.appelT = 0; LIEUX.forEach(function (l) { var q = OC.lieuDe(l.id); if (q && /^ile/.test(l.id)) { l.x = q.x; l.z = q.z; l.nom = q.nom; } }); styles(); brancherCarnet(O); },
     sync: function (O) { if (this.bati) { if (!this.s.place && this.p) this.s.place = { x: this.p.x, y: this.p.y, z: this.p.z }; etat(O); } },
     update: function (dt, O) {
-      var g = O.game, p = g.player.pos, s = this.s, i; this.t += dt;
+      var g = O.game, p = g.player.pos, s = this.s, i, vh = g.player.vehicle; this.t += dt;
+      if (vh && vh.O === O && typeof vh.yaw === 'number') g.player.yaw = vh.yaw + (vh.camYaw || 0);   // la boussole du haut de l'écran suit le bateau (sinon elle reste bloquée)
       // le monument attend que la boutique et Dame Serrure soient posées (elles choisissent leur place toutes seules)
       if (!this.bati) { if (this.sansPlace) return; this.att += dt; if (((g.boutique ? g.boutique.pret : 1) && (g.aventures ? g.aventures.built : 1) && this.att > .3) || this.att > 6) batir(O); return; }
-      if (O.tic % 45 === 20) decouvrir(O); pierres(O, dt);
+      if (O.tic % 45 === 20) decouvrir(O); if (O.tic % 60 === 40) secours(O);
+      if (!s.sage && !s.signe && O.I.time > REG.ACCUEIL && O.I.mode === 'playing' && this.sage && !(g.aventures && g.aventures.conv) && O.pres(this.p.x, this.p.y, this.p.z, 90, 25)) { s.signe = 1; O.toast('💗 Ton petit éclat brille... Papi Quartz t\'attend près du grand cœur rose !', '#ffb0d0', true); } pierres(O, dt);
       if (nb(O) === 4 && !s.finale && !s.appel && !this.film && O.I.mode === 'playing' && O.s.fin) { this.appelT += dt; if (this.appelT > REG.APPEL && !O.enFondu) appel(O); }
       var P = this.p, dx = p.x - P.x, dz = p.z - P.z, d = hyp(dx, dz), dy = p.y - P.y, vu = d < 210 && dy < 90 && dy > -30; this.g.visible = vu; if (!vu) { if (this.film) film(O, dt); return; }
       if (this.film) film(O, dt);

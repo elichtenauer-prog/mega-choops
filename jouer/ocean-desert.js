@@ -12,7 +12,8 @@
 
   // ---------- réglages (tout se change ici) ----------
   var REG = {
-    BOSS_PV: 800,            // vie de Toutankharton
+    BOSS_PV: 1300,           // vie de Toutankharton (environ 1 minute avec le Pistolet Moineau)
+    BOSS_SOIN: .15,          // un K.O. : il regagne seulement cette part de sa vie, et on revient dans le couloir
     BOSS_PIECES: 600,        // récompense du boss
     PIEGE: 6,                // dégâts d'un piège (flèche, piques, flammes) : toujours petit
     SCARABEE_PV: 14, MOMIE_PV: 40,
@@ -422,8 +423,11 @@
   }
 
   // ---------- Naïma, la marchande nomade de la Grande Oasis ----------
+  // sans arme à feu, on ne peut pas battre la momie : Naïma en donne une (une seule fois)
+  function estArme(O) { var A = O.K.armes || {}; return O.game.player.items.some(function (i) { return A[i] && A[i].kind !== 'tool'; }); }
   function parlerNaima(n, O) {
     var s = M.s, nb = s.fen[0] + s.fen[1] + s.fen[2] + s.fen[3] + s.fen[4];
+    if (!s.arme && !estArme(O)) { s.arme = 1; O.game.later(9, function () { if (estArme(O)) return; try { O.game.player.giveWeapon('pistol'); } catch (e) { } O.toast('🔫 Naïma te donne un Pistolet Moineau : la pyramide est pleine de scarabées !', '#ffd34d', true); }); }
     if (!s.m1) { s.m1 = 1; n.dire('Bienvenue à la Grande Oasis, petit Éclaireur ! Je suis Naïma. Catastrophe : mes 5 bébés fennecs sont partis jouer dans les dunes et ils se sont perdus ! Tu les retrouves ? Suis les rayons de lumière jaune.', 12); }
     else if (s.m1 === 1 && nb < 5) n.dire('Tu as retrouvé ' + nb + ' bébé' + (nb > 1 ? 's' : '') + ' fennec' + (nb > 1 ? 's' : '') + ' sur 5. Ils sont dans les dunes autour de l\'oasis, de ce côté du fleuve. Cherche les rayons jaunes !');
     else if (s.m1 === 1) { s.m1 = 2; n.dire('Mes bébés ! Tous les 5 ! Merci, tu es un champion. Tiens, ils ont déterré ce vieux papier dans le sable. Il y a écrit « SA ». C\'est un morceau de la formule du Rocher de Sésame !', 12); O.bravo({ title: 'LES 5 BÉBÉS FENNECS', text: '🦊 Ils sont tous rentrés à l\'oasis et font déjà la sieste', color: '#ffd34d' }, REG.M_FENNECS, 'Les bébés fennecs'); O.game.later(4, function () { formule(O, 1, 'Les bébés fennecs l\'avaient trouvé dans le sable'); O.sync(); O.sauver(); }); }
@@ -448,6 +452,13 @@
     id: 'desert',
     etat: function () { return { vu: 0, f: [0, 0, 0], sesame: 0, or: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], cf: {}, m1: 0, fen: [0, 0, 0, 0, 0], m2: 0, m3: 0, hall: 0, mur: 0, p2: 0, boss: 0 }; },
     init: function (O) {
+      // un K.O. contre la momie : on revient dans le couloir d'à côté, pas à l'autre bout de la carte
+      var pl0 = O.game.player, rs0 = pl0.respawn.bind(pl0);
+      pl0.respawn = function (m) {
+        var b = LEBOSS, ici = b && !b.dead && O.I.world === 'iles' && pl0.pos.y < 10; rs0(m); if (!ici) return;
+        pl0.pos.set(GP.x - 15.5, BOSS.y + .3, GP.z + .5); pl0.vel.set(0, 0, 0); O.flux(true); b.hp = min(b.hpMax * (b.mem.ph === 1 ? 1 : b.mem.ph === 2 ? .66 : .33), b.hp + b.hpMax * REG.BOSS_SOIN); b.pos.set(GP.x + 6.5, BOSS.y, GP.z + .5); b.mem.trans = 4;
+        O.toast('😴 « Ha ! Encore toi ? » Toutankharton est déjà fatigué : retournes-y !', '#e9dfc6', true);
+      };
       K = O.K; M.O = O; brille = new K.Basic({ vertexColors: true }); feu = new K.Basic({ vertexColors: true, transparent: true, opacity: .72, depthWrite: false });
       var S = SALLE, gx = GP.x, gz = GP.z, F0 = NIV[0].y, F1 = NIV[1].y, Z, i;
       // ----- les repères : un grand rayon de couleur au-dessus de chaque lieu -----
