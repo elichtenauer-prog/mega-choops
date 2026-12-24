@@ -10,6 +10,6 @@ def une(a, b):
     if n != 1: sys.exit(f'point de branchement trouvé {n} fois : {a[:60]}')
     s = s.replace(a, b)
 # avant MCFluide : les mouvements de l'ami sont lissés comme le reste
-une('window.MCFluide&&window.MCFluide(this,{I:I}),', 'window.MCDuo&&window.MCDuo(this,{Group:Tt,V3:O,Ln:Ln,label:a1,beam:Jy,hero:of,armure:Zi,tenir:Xp,armes:Ie,I:I,emit:(a,b)=>W.emit(a,b),on:(a,b)=>W.on(a,b),prenom:()=>In.name}),window.MCFluide&&window.MCFluide(this,{I:I}),')
+une('window.MCFluide&&window.MCFluide(this,{I:I}),', 'window.MCDuo&&window.MCDuo(this,{Group:Tt,V3:O,Ln:Ln,label:a1,beam:Jy,hero:of,armure:Zi,tenir:Xp,armes:Ie,blocs:v,I:I,emit:(a,b)=>W.emit(a,b),on:(a,b)=>W.on(a,b),prenom:()=>In.name}),window.MCFluide&&window.MCFluide(this,{I:I}),')
 une('<script src="fluide.js?v=1"></script>', '<script src="duo.js?v=1"></script><script src="fluide.js?v=1"></script>')
 f.write_text(s, encoding='utf-8'); print('branché')

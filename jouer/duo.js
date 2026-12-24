@@ -24,6 +24,9 @@
   var PRES = 7;              // à moins de 7 m de son ami, les cœurs remontent plus vite
   var SOIN = 4;              // points de vie par seconde près de son ami
   var REJOINDRE = 8;         // secondes entre deux "rejoindre mon ami"
+  var BLOCS_SECONDE = 400;   // blocs par seconde acceptés de l'ami (une grosse explosion en fait 300)
+  var BLOCS_RAFALE = 3000;   // réserve pour une rafale
+  var BLOCS_MONDE = 250000;  // au-delà, le monde de l'hôte n'accepte plus de blocs de l'ami (sa sauvegarde doit rester petite)
   var SIEGES = { car: [-.38, 1, .2], gunjeep: [-.38, 1, .25], kart: [0, .55, .1], plane: [0, 1.15, .35], jet: [0, 1.35, .9], heli: [0, 1, -.4], tank: [0, 2.1, 0, 1], dino: [0, 2.35, .3] };
 
   function r2(n) { return Math.round(n * 100) / 100; }
@@ -85,11 +88,11 @@
         return r.text().then(function (t) { var j; try { j = JSON.parse(t); } catch (e) { j = null; } if (!j || typeof j !== 'object') j = { ok: false, absent: true }; j.http = r.status; return j; });
       });
     }
-    function versServeur(o) { sortie.push(JSON.stringify(o)); if (sortie.length > 300) sortie.splice(0, sortie.length - 300); }
+    function versServeur(o) { var j = JSON.stringify(o); if (j.length > 19000) return; sortie.push(j); if (sortie.length > 2000) sortie.splice(0, sortie.length - 2000); }
     function sonder(ms) { delai = ms; clearTimeout(sonde); if (!mort) sonde = setTimeout(tour, ms); }
     function tour() {
       if (mort) return; if (enCours) return sonder(delai);
-      enCours = true; var m = sortie; sortie = [];
+      enCours = true; var m = sortie.splice(0, 60);
       if (etatRelais) { m.push(etatRelais); etatRelais = null; }
       api({ a: 'echange', cle: cle, m: m }).then(function (j) {
         enCours = false; if (mort) return;
@@ -174,7 +177,7 @@
       if (L.mode === 'local') { try { bc.postMessage({ de: L.role, t: 'm', id: L.role === 'h' ? pris : monId, m: m }); } catch (e) { } }
       else if (L.mode === 'rtc' && dc && dc.readyState === 'open') { try { dc.send(JSON.stringify(m)); } catch (e) { } }
       else if (m[0] === 's') etatRelais = JSON.stringify({ m: m });   // en relais, seule la dernière position compte
-      else versServeur({ m: m });
+      else if (m[0] !== 'k' || !sortie.length) versServeur({ m: m });
     };
     L.fermer = function () {
       if (mort) return;
@@ -226,7 +229,7 @@
     var score = [0, 0];        // moi, ami
     var tic = 0, dernierProfil = '', moiPret = false, amiPret = false, mondeEnvoye = false;
     var tmp = new V3(), tmp2 = new V3();
-    var sansSauvegarde = false;
+    var sansSauvegarde = false, mondeRecu = [], mondeT = 0;
 
     function dire(texte, couleur, gros) { K.emit('hud:toast', { text: texte, color: couleur || '#7fe6ff', big: !!gros }); }
     function annonce(titre, texte, sous, couleur) { K.emit('hud:popup', { title: titre, text: texte, sub: sous || '', color: couleur || '#7fe6ff' }); }
@@ -249,7 +252,6 @@
       if (!origine.has(k)) origine.set(k, this.get(x, y, z));
       poser0.call(this, x, y, z, n);
       if (distant || !this.track) return;
-      if (miens) miens.set(k, n);
       if (D.etat === 'jeu') fileBlocs.push(x, y, z, n);
     };
     function toutRemettre() {   // le monde redevient comme au premier jour (sans aucun bloc posé ou cassé)
@@ -260,10 +262,17 @@
       }
       W.edits.clear();
     }
-    function poserListe(l) {
+    // Les blocs venus de l'ami : seulement de vrais blocs, pas plus vite qu'un joueur ne peut construire ou faire exploser,
+    // et jamais au point de faire grossir la sauvegarde sans fin.
+    var connus = {}; connus[0] = 1; Object.keys(K.blocs || {}).forEach(function (k) { connus[K.blocs[k]] = 1; });
+    var credit = 0, creditT = 0;
+    function poserListe(l, sansLimite) {
+      var t = performance.now(); credit = Math.min(BLOCS_RAFALE, credit + (t - creditT) / 1000 * BLOCS_SECONDE); creditT = t;
       for (var i = 0; i + 3 < l.length; i += 4) {
         var x = l[i], y = l[i + 1], z = l[i + 2], n = l[i + 3];
-        if (!ent(x) || !ent(y) || !ent(z) || !ent(n) || y < 0 || y > 255 || n < 0 || n > 255 || Math.abs(x) > 1e5 || Math.abs(z) > 1e5) continue;
+        if (!ent(x) || !ent(y) || !ent(z) || !ent(n) || y < 0 || y > 255 || !connus[n] || Math.abs(x) > 1e5 || Math.abs(z) > 1e5) continue;
+        if (W.get(x, y, z) === n) continue;                       // rien ne change : rien à retenir
+        if (!sansLimite) { if (credit < 1 || W.edits.size >= BLOCS_MONDE) return; credit--; }
         W.set(x, y, z, n);
       }
     }
@@ -290,6 +299,7 @@
       try {
         poserMeubles([]); toutRemettre();
         m.forEach(function (n, k) { var c = k.split(','); poser0.call(W, +c[0], +c[1], +c[2], n); });
+        try { (g.meta.gates || []).forEach(function (p) { if (I.gatesOpen && I.gatesOpen.has(p.id)) p.blocks.forEach(function (b) { poser0.call(W, b[0], b[1], b[2], 0); }); }); } catch (e) { }   // grilles ouvertes pendant la visite
         poserMeubles(f || []);
       } finally { distant--; }
       try { W.flush(1e5); } catch (e) { }
@@ -305,13 +315,37 @@
       }
       return d;
     };
+    // Meubles : on n'envoie que ce qui a changé (posé, enlevé, ouvert), jamais la liste entière.
+    function cleMeuble(m) { return m[1] + ',' + m[2] + ',' + m[3] + ',' + (m[8] || 'iles'); }
+    function envoyerMeubles() {
+      var s = JSON.stringify(meubles()); if (s === meublesVus) return;
+      var avant = {}, apres = {}, plus = [], moins = [];
+      try { JSON.parse(meublesVus || '[]').forEach(function (m) { avant[cleMeuble(m)] = JSON.stringify(m); }); } catch (e) { }
+      var l = JSON.parse(s); l.forEach(function (m) { var k = cleMeuble(m); apres[k] = 1; if (avant[k] !== JSON.stringify(m)) plus.push(m); });
+      Object.keys(avant).forEach(function (k) { if (!apres[k]) moins.push(k); });
+      meublesVus = s;
+      for (var i = 0; i < Math.max(plus.length, moins.length); i += 40) envoyer(['f', plus.slice(i, i + 40), moins.slice(i, i + 40)]);
+    }
+    function recevoirMeubles(plus, moins) {
+      if (!g.furniture || !Array.isArray(plus) || !Array.isArray(moins)) return;
+      plus = plus.filter(meubleValide).slice(0, 40); moins = moins.filter(function (k) { return typeof k === 'string'; }).slice(0, 40);
+      if (!plus.length && !moins.length) return;
+      var ote = {}; moins.forEach(function (k) { ote[k] = 1; }); plus.forEach(function (m) { ote[cleMeuble(m)] = 1; });
+      var l = meubles().filter(function (m) { return !ote[cleMeuble(m)]; }).concat(plus);
+      distant++; try { poserMeubles(l); } finally { distant--; }
+      // ce que j'ai changé de mon côté et pas encore envoyé reste à envoyer
+      var vus = {}; try { JSON.parse(meublesVus || '[]').forEach(function (m) { vus[cleMeuble(m)] = m; }); } catch (e) { }
+      moins.forEach(function (k) { delete vus[k]; }); plus.forEach(function (m) { vus[cleMeuble(m)] = m; });
+      meublesVus = JSON.stringify(Object.keys(vus).map(function (k) { return vus[k]; }));
+    }
     function envoyerMonde() {   // hôte : tout mon monde part chez l'invité
       var e = []; W.edits.forEach(function (n, k) { var c = k.split(','); e.push(+c[0], +c[1], +c[2], n); });
       envoyer(['w0', e.length / 4, r3(I.dayT || 0)]);
       for (var i = 0; i < e.length; i += 3200) envoyer(['w', e.slice(i, i + 3200)]);
       var v = P.vehicle, p = v ? v.pos : P.pos;
-      meublesVus = JSON.stringify(meubles());
-      envoyer(['w1', meubles(), [r2(p.x), r2(p.y), r2(p.z), I.world]]);
+      var f = meubles(); meublesVus = JSON.stringify(f);
+      for (var j = 0; j < f.length; j += 100) envoyer(['wf', f.slice(j, j + 100)]);
+      envoyer(['w1', [r2(p.x), r2(p.y), r2(p.z), I.world]]);
     }
 
     /* =====================================================================
@@ -356,6 +390,7 @@
     function lireEtat(m) {   // ['s', x, y, z, yaw, pitch, bits, véhicule, rx, ry, rz]
       var a = ami; if (!a) return;
       for (var i = 1; i <= 7; i++) if (!nb(m[i])) return;
+      if (Math.abs(m[1]) > 1e5 || Math.abs(m[3]) > 1e5 || m[2] < -200 || m[2] > 2000 || Math.abs(m[4]) > 1e4 || Math.abs(m[5]) > 4) return;
       var p = { t: performance.now(), x: m[1], y: m[2], z: m[3], yaw: m[4], pitch: m[5], bits: m[6] | 0, veh: m[7] | 0, vr: nb(m[8]) && nb(m[9]) && nb(m[10]) ? [m[8], m[9], m[10]] : null };
       var d = a.points.length ? a.points[a.points.length - 1] : null;
       if (d && Math.hypot(p.x - d.x, p.y - d.y, p.z - d.z) > 25) a.points.length = 0;   // téléportation : pas de glissade
@@ -451,7 +486,7 @@
     function lookPropre(l) {   // un petit objet simple, rien d'autre
       if (!l || typeof l !== 'object' || Array.isArray(l)) return null;
       var o = {}, n = 0;
-      for (var k in l) { var v = l[k]; if (++n > 16 || k.length > 24) break; if (typeof v === 'string' ? v.length <= 40 : typeof v === 'boolean' || nb(v) || v === null) o[k] = v; }
+      for (var k in l) { var v = l[k]; if (++n > 16 || k.length > 24) break; if (!/^[A-Za-z0-9_]+$/.test(k)) continue; if (typeof v === 'string' ? /^[A-Za-z0-9_#\-]{0,24}$/.test(v) : typeof v === 'boolean' || nb(v) || v === null) o[k] = v; }
       return o;
     }
     function envoyerProfil(force) {
@@ -462,11 +497,11 @@
     function lireProfil(p) {
       if (!ami || !p || typeof p !== 'object') return;
       ami.perso = ent(p.c) ? ((p.c % 4) + 4) % 4 : 0;
-      var nom = typeof p.n === 'string' ? p.n.replace(/[^A-Za-zÀ-ÖØ-öø-ÿ0-9 '\-]/g, '').trim().slice(0, 16) : '';
-      ami.nom = nom || HEROS[ami.perso];
+      // prénom : des lettres seulement (pas de chiffres, donc pas de numéro), 12 au plus, et il ne change plus pendant le duo
+      if (!ami.nomFixe) { var nom = typeof p.n === 'string' ? p.n.replace(/[^A-Za-zÀ-ÖØ-öø-ÿ\-]/g, '').slice(0, 12) : ''; ami.nom = nom || HEROS[ami.perso]; ami.nomFixe = true; }
       ami.armure = nb(p.a) ? p.a : 0; ami.or = p.o ? 1 : 0; ami.ailes = !!p.w;
       ami.objet = typeof p.i === 'string' && K.armes[p.i] ? p.i : 'pickaxe';
-      ami.monde = typeof p.m === 'string' ? p.m.slice(0, 20) : 'iles'; ami.pause = !!p.p;
+      ami.monde = typeof p.m === 'string' && /^[a-z0-9_]{1,20}$/.test(p.m) ? p.m : 'iles'; ami.pause = !!p.p;
       ami.look = lookPropre(p.l); ami.lookS = ami.look ? JSON.stringify(ami.look) : '';
       construire();
     }
@@ -516,7 +551,7 @@
       if (I.mode !== 'playing') return false;
       if (g.arena) { if (!muet) dire('⚔️ Finis d\'abord ton combat !', '#ffd34d'); return false; }
       if (monde !== I.world) {
-        if (monde !== 'iles') { if (!muet) dire('🌀 ' + nomAmi() + ' est dans ' + (MONDES[monde] || 'un monde secret') + ' : prends le même passage que lui, ou attends qu\'il revienne', '#ffd34d'); return false; }
+        if (monde !== 'iles') { if (!muet) dire('🌀 ' + nomAmi() + ' est dans ' + (MONDES.hasOwnProperty(monde) ? MONDES[monde] : 'un monde secret') + ' : prends le même passage que lui, ou attends qu\'il revienne', '#ffd34d'); return false; }
         g.goTo('iles', { x: x, y: y, z: z });
       }
       var s = solSous(x, y, z);
@@ -581,8 +616,12 @@
       envoyer(['d', 'go', d]); lancer(d, true);
       return '';
     }
+    function point(p) { return Array.isArray(p) && nb(p[0]) && nb(p[1]) && nb(p[2]) && Math.abs(p[0]) < 1e5 && Math.abs(p[2]) < 1e5 && p[1] > -10 && p[1] < 400; }
     function lancer(d, deMoi) {
-      if (defi || !d || !NOMS[d.type] || !Array.isArray(d.o)) return;
+      if (defi || !d || typeof d !== 'object' || !NOMS.hasOwnProperty(d.type) || !point(d.o)) return;
+      if (d.type === 'course' && !point(d.but)) return;
+      if (d.type === 'etoiles' && !(Array.isArray(d.et) && d.et.length >= 3 && d.et.length <= 15 && d.et.every(point))) return;
+      if (typeof d.m !== 'string') return;
       if (!deMoi) {   // l'ami me propose : je le rejoins pour partir du même endroit
         if (I.mode !== 'playing' || !allerVers(d.o[0], d.o[1], d.o[2], d.m, true) && Math.hypot(P.pos.x - d.o[0], P.pos.z - d.o[2]) > 14) { envoyer(['d', 'non']); return dire('😕 ' + nomAmi() + ' voulait lancer un défi, mais tu es trop loin', '#ffd34d'); }
       } else if (P.vehicle && d.type !== 'course') g.vehicles.exit(true);
@@ -622,22 +661,26 @@
       if (moi) { score[0]++; annonce('🏆 GAGNÉ !', pourquoi || 'Bravo, tu as gagné : ' + nom, 'Toi ' + score[0] + ' - ' + score[1] + ' ' + nomAmi(), '#5bd75b'); son('victory', .9); P.heal(999); try { g.effects.burst(tmp.set(P.pos.x, P.pos.y + 2, P.pos.z), [0xffd34d, 0x7fe6ff, 0xff6ad5, 0x5bd75b], 40, 6, 1.4, .18); } catch (e) { } }
       else { score[1]++; annonce('👏 ' + nomAmi().toUpperCase() + ' A GAGNÉ', pourquoi || 'Bien joué quand même ! La revanche ?', 'Toi ' + score[0] + ' - ' + score[1] + ' ' + nomAmi(), '#7fe6ff'); son('coin', .7); }
     }
-    function trancher(qui, pourquoi) { if (D.role !== 'h' || !defi || defi.fini) return; defi.fini = true; envoyer(['d', 'res', qui, pourquoi || '']); resultat(qui, pourquoi); }
+    function trancher(qui, pourquoi) { if (D.role !== 'h' || !defi || defi.fini) return; defi.fini = true; envoyer(['d', 'res', qui, pourquoi || '']); resultat(qui, traduire(pourquoi)); }
     function autre(r) { return r === 'h' ? 'i' : 'h'; }
     function recevoirDefi(m) {
       var a = m[1];
-      if (a === 'go') return lancer(m[2], false);
+      if (a === 'go') {   // lancés en même temps : c'est le défi de l'hôte qui compte
+        if (defi && defi.moi && defi.phase !== 'jeu' && defi.t < 4 && D.role === 'i') nettoyerDefi();
+        return lancer(m[2], false);
+      }
       if (a === 'stop') { if (defi) { nettoyerDefi(); dire('Le défi est arrêté', '#ffd34d'); } return; }
       if (!defi) return;
       if (a === 'non') { nettoyerDefi(); return dire('😕 ' + nomAmi() + ' est trop loin pour ce défi : rejoins-le d\'abord', '#ffd34d'); }
-      if (a === 'res') { if (D.role === 'i') resultat(m[2] === 'h' || m[2] === 'i' ? m[2] : '', typeof m[3] === 'string' && m[3] ? traduire(m[3]) : ''); return; }
-      if (a === 'fin' && D.role === 'h') return trancher('i');                                // course : l'invité est arrivé
-      if (a === 'trouve' && D.role === 'h' && defi.type === 'cache') return trancher(defi.role === 'cache' ? 'i' : 'h', 'trouve');
+      if (a === 'res') { if (D.role === 'i') resultat(m[2] === 'h' || m[2] === 'i' ? m[2] : '', traduire(m[3])); return; }
+      if (defi.phase !== 'jeu') return;
+      if (a === 'fin' && D.role === 'h' && defi.type === 'course') return trancher('i');                                // course : l'invité est arrivé
+      if (a === 'trouve' && D.role === 'h' && defi.type === 'cache' && defi.role === 'cache') return trancher('i', 'trouve');
       if (a === 'et?' && D.role === 'h' && defi.type === 'etoiles') return prendreEtoile(m[2] | 0, 'i');
       if (a === 'et' && D.role === 'i' && defi.type === 'etoiles') return etoilePrise(m[2] | 0, m[3] === 'h' ? 'h' : 'i');
     }
     // les raisons voyagent en mots-clés : chacun les lit de son côté ("tu" ou le prénom de l'ami)
-    function traduire(c) { return c; }
+    function traduire(c) { return c === 'trouve' || c === 'temps' ? c : c === 'tard' ? 'Personne n\'est arrivé à temps' : ''; }
     function prendreEtoile(i, qui) { if (!defi || defi.pris[i] || !defi.objets[i]) return; envoyer(['d', 'et', i, qui]); etoilePrise(i, qui); }
     function etoilePrise(i, qui) {
       if (!defi || defi.pris[i] || !defi.objets[i]) return;
@@ -665,7 +708,7 @@
         var b = f.d.but, dh = Math.hypot(mo.pos.x - b[0], mo.pos.z - b[2]);
         f.reste = dh;
         if (!f.arrive && dh < 5 && Math.abs(mo.pos.y - b[1]) < 9) { f.arrive = true; if (D.role === 'h') trancher('h'); else envoyer(['d', 'fin']); }
-        else if (D.role === 'h' && f.t > 240) trancher('', 'Personne n\'est arrivé à temps');
+        else if (D.role === 'h' && f.t > 240) trancher('', 'tard');
       } else if (f.type === 'etoiles') {
         for (var i = 0; i < f.objets.length; i++) {
           var o = f.objets[i]; if (!o) continue;
@@ -718,6 +761,7 @@
       reperes.forEach(function (r) { g.scene.remove(r.g); }); reperes.length = 0;
       if (miens) { retrouverMonMonde(); if (etait === 'jeu') dire('🏠 Te revoilà dans ton monde, comme tu l\'avais laissé', '#5bd75b'); }
       if (sansSauvegarde) { sansSauvegarde = false; g.saver.blocked = false; }
+      mondeT = 0; mondeRecu = [];
       D.etat = 'off'; D.role = ''; D.mode = ''; fileBlocs.length = 0; amiPret = moiPret = mondeEnvoye = false; dernierProfil = '';
       if (etait === 'jeu' || etait === 'lie') { if (raison !== 'moi') annonce('MODE DUO', texte, '', '#ffd34d'); else dire(texte, '#ffd34d'); }
       ecran.fin(raison, texte, etait);
@@ -764,14 +808,15 @@
       if (t === 'p') return lireProfil(m[1]);
       if (t === 'b') return arreter('parti');
       if (D.role === 'i' && D.etat === 'lie') {   // j'arrive chez mon ami
-        if (t === 'w0') { if (!enJeu()) return; quitterMonMonde(); if (nb(m[2])) I.dayT = m[2]; ecran.etat('🌍 Le monde de ' + nomAmi() + ' arrive…'); return; }
-        if (t === 'w' && miens && Array.isArray(m[1])) { distant++; try { poserListe(m[1]); } finally { distant--; } return; }
+        if (t === 'w0') { if (!enJeu()) return; quitterMonMonde(); mondeRecu = []; mondeT = performance.now(); if (nb(m[2])) I.dayT = m[2]; ecran.etat('🌍 Le monde de ' + nomAmi() + ' arrive…'); return; }
+        if (t === 'wf' && miens && Array.isArray(m[1]) && mondeRecu.length < 600) { mondeRecu = mondeRecu.concat(m[1].slice(0, 100)); return; }
+        if (t === 'w' && miens && Array.isArray(m[1])) { distant++; try { poserListe(m[1], true); } finally { distant--; } return; }
         if (t === 'w1' && miens) {
-          distant++; try { poserMeubles(m[1]); } finally { distant--; }
-          meublesVus = JSON.stringify(meubles());
+          distant++; try { poserMeubles(mondeRecu); } finally { distant--; }
+          meublesVus = JSON.stringify(meubles()); mondeRecu = []; mondeT = 0;
           try { W.flush(1e5); } catch (e) { }
           enDuo();
-          var o = m[2]; if (Array.isArray(o) && nb(o[0]) && nb(o[1]) && nb(o[2]) && I.mode === 'playing') allerVers(o[0], o[1], o[2], String(o[3]), true); else degager();
+          var o = m[1]; if (Array.isArray(o) && nb(o[0]) && nb(o[1]) && nb(o[2]) && I.mode === 'playing') allerVers(o[0], o[1], o[2], String(o[3]), true); else degager();
           return;
         }
       }
@@ -780,7 +825,7 @@
         var l = m[1]; distant++; try { poserListe(l); } finally { distant--; }
         if (l.length <= 16 && ami.visible) for (var i = 0; i + 3 < l.length; i += 4) if (l[i + 3] === 0 && nb(l[i]) && Math.hypot(l[i] - P.pos.x, l[i + 2] - P.pos.z) < 30) { try { g.effects.burst(tmp.set(l[i] + .5, l[i + 1] + .5, l[i + 2] + .5), [0xffffff, 0xcfcfcf], 8, 4, .5, .13); } catch (e) { } }
       }
-      else if (t === 'f') { distant++; try { poserMeubles(m[1]); } finally { distant--; } meublesVus = JSON.stringify(meubles()); }
+      else if (t === 'f') recevoirMeubles(m[1], m[2]);
       else if (t === 'm') recevoirSigne(m[1] | 0);
       else if (t === 'g' && nb(m[1]) && nb(m[2]) && nb(m[3])) { if (m[4] === I.world) { repere(m[1], m[2], m[3], false); dire('📍 ' + nomAmi() + ' te montre un endroit : suis le rayon bleu !', '#7fe6ff'); son('coin', .5); } }
       else if (t === 't') { if (ami.visible && ami.dist < 60 && typeof m[1] === 'string' && K.armes[m[1]]) { try { tmp.set(ami.x - Math.sin(ami.yaw) * .9, ami.y + 1.35, ami.z - Math.cos(ami.yaw) * .9); g.effects.muzzle(tmp); g.audio.play('shot', { weapon: m[1], vol: Math.max(.08, .6 * (1 - ami.dist / 60)) }); } catch (e) { } } }
@@ -798,12 +843,13 @@
       if (ami && maintenant - ami.vu > PERDU) return arreter('perdu');
       var pret = enJeu();
       if (pret !== moiPret) { moiPret = pret; envoyer(['h', { v: VERSION, pret: pret, p: profil() }]); commencer(); }
+      if (D.etat === 'lie' && mondeT && maintenant - mondeT > 60000) return arreter('serveur');   // le monde de l'ami n'est jamais arrivé en entier
       if (D.etat !== 'jeu') return;
       var jeu = I.mode === 'playing';
       if (tic % ENVOI === 0 && jeu) envoyerEtat();
       if (tic % 30 === 0) envoyerProfil(false);
       if (tic % 6 === 0 && fileBlocs.length) { var f = fileBlocs; fileBlocs = []; for (var i = 0; i < f.length; i += 3200) envoyer(['e', f.slice(i, i + 3200)]); }
-      if (tic % 90 === 0) { var s = JSON.stringify(meubles()); if (s !== meublesVus) { meublesVus = s; envoyer(['f', JSON.parse(s)]); } }
+      if (tic % 90 === 0) envoyerMeubles();
       if (tic % 1200 === 0 && D.role === 'h') envoyer(['j', r3(I.dayT || 0)]);
       if (jeu && P.stats && P.stats.shots !== tirs) { tirs = P.stats.shots; if (I.time - tirT > .09) { tirT = I.time; envoyer(['t', P.item]); } }
       if (ami) {
@@ -811,7 +857,7 @@
         if (jeu && ami.visible && !ami.pause && ami.dist < PRES && P.hp > 0 && !defi) P.heal(SOIN * dt);
       }
       for (var r = reperes.length - 1; r >= 0; r--) { var o = reperes[r]; o.t -= dt; o.g.visible = o.monde === I.world; if (o.t <= 0) { g.scene.remove(o.g); reperes.splice(r, 1); } }
-      if (jeu) defiTic(dt);
+      defiTic(dt);   // même en pause : les comptes à rebours continuent
       if (tic % 8 === 0) hud();
     }
     var pas0 = g.step;
@@ -840,7 +886,7 @@
       if (D.etat === 'jeu' && ami && I.mode !== 'menu') {
         var secret = defi && defi.type === 'cache' && defi.role === 'cherche';
         h = '<b>👫 ' + nomAmi() + '</b>';
-        if (ami.monde !== I.world) h += '<small>est dans ' + (MONDES[ami.monde] || 'un monde secret') + '</small>';
+        if (ami.monde !== I.world) h += '<small>est dans ' + (MONDES.hasOwnProperty(ami.monde) ? MONDES[ami.monde] : 'un monde secret') + '</small>';
         else if (ami.visible && !secret) {
           var dx = ami.x - P.pos.x, dz = ami.z - P.pos.z, y = P.yaw;
           var devant = dx * -Math.sin(y) + dz * -Math.cos(y), droite = dx * Math.cos(y) + dz * -Math.sin(y);

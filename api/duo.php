@@ -1,7 +1,8 @@
 <?php require __DIR__ . '/lib.php';
 // MEGA CHOOPS - Mode Duo : salon à deux, ouvert par un code de 4 dessins.
 // Sert à mettre deux appareils en relation (puis ils se parlent en direct), et de relais de secours si le direct ne passe pas.
-// Aucun nom, aucun texte libre, aucune adresse gardée : seulement le code, deux clés tirées au hasard et les messages en attente.
+// Rien de personnel n'est gardé : le code, deux clés tirées au hasard, les messages en attente (effacés dès qu'ils sont lus),
+// et pendant une heure une empreinte de l'adresse de connexion, seulement pour freiner les abus.
 // Base à part (mc-private/duo.sqlite), vidée toute seule. Un salon = 2 joueurs, pas un de plus.
 const DUO_ICONES = 16;        // nombre de dessins possibles par case (16 x 16 x 16 x 16 = 65 536 codes)
 const DUO_ATTENTE = 900;      // un salon sans invité s'efface après 15 minutes
@@ -32,7 +33,7 @@ function duo_menage() { $d = duo_db(); $t = time();
   $q = $d->prepare('SELECT code FROM salons WHERE (i IS NULL AND cree < ?) OR (MAX(vu_h, COALESCE(vu_i, 0)) < ?) OR cree < ?'); $q->execute([$t - DUO_ATTENTE, $t - DUO_SILENCE, $t - DUO_DUREE]);
   foreach ($q->fetchAll(PDO::FETCH_COLUMN) as $c) duo_fermer($c); }
 function duo_fermer($code) { $d = duo_db(); $d->prepare('DELETE FROM msgs WHERE code = ?')->execute([$code]); $d->prepare('DELETE FROM salons WHERE code = ?')->execute([$code]); }
-function duo_code($v) { if (!is_array($v) || count($v) !== 4) return null; $o = [];
+function duo_code($v) { if (!is_array($v) || count($v) !== 4 || array_values($v) !== $v) return null; $o = [];
   foreach ($v as $n) { if (!is_int($n) || $n < 0 || $n >= DUO_ICONES) return null; $o[] = $n; } return implode('.', $o); }
 function duo_cle($v) { return is_string($v) && preg_match('/^[a-f0-9]{32}\z/', $v) ? hash('sha256', $v) : null; }
 
@@ -40,7 +41,7 @@ $a = $in['a'] ?? ''; $d = duo_db(); $t = time();
 
 if ($a === 'creer') {
   if (duo_trop('creer', 30, 3600)) mc_json(['ok' => false, 'attendre' => true], 429);
-  if (random_int(0, 5) === 0) duo_menage();
+  duo_menage();
   $cle = bin2hex(random_bytes(16));
   for ($n = 0; $n < 40; $n++) { $c = []; for ($k = 0; $k < 4; $k++) $c[] = random_int(0, DUO_ICONES - 1);
     $q = $d->prepare('INSERT OR IGNORE INTO salons(code, h, i, cree, vu_h, vu_i) VALUES(?,?,NULL,?,?,NULL)'); $q->execute([implode('.', $c), hash('sha256', $cle), $t, $t]);
@@ -70,7 +71,7 @@ if ($a === 'echange') {
   $d->exec('BEGIN IMMEDIATE');
   $d->prepare("UPDATE salons SET vu_$moi = ? WHERE code = ?")->execute([$t, $s['code']]);
   $envoi = is_array($in['m'] ?? null) ? $in['m'] : [];
-  if (count($envoi) > 80) $envoi = array_slice($envoi, 0, 80);
+  if (count($envoi) > 80) { $d->exec('ROLLBACK'); mc_json(['ok' => false, 'trop' => true], 413); }
   $ins = $d->prepare('INSERT INTO msgs(code, pour, m) VALUES(?,?,?)');
   foreach ($envoi as $m) if (is_string($m) && strlen($m) <= DUO_MAX_MSG) $ins->execute([$s['code'], $autre, $m]);
   if ($envoi) { // file trop longue (l'autre ne lit plus) : on jette les plus vieux
