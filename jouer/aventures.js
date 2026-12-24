@@ -10,7 +10,7 @@
   // ---------- réglages ----------
   var VALEUR = { piece: 5, grosse: 20, sac: 25, coffre: 50, etoile: 15, tas: 30, petitCoffre: 75, grandCoffre: 500, cle: 60, cadeau: 25 };
   var BUT_TAUPE = 10, BUT_PIE = 4;          // pièces cachées à trouver pour la clé de Terre
-  var SALLE = { x: -900, y: 100, z: -900, lx: 15, lz: 24, h: 13 }; // la Salle aux Mille Pièces (très loin, fermée)
+  var SALLE = { x: 150, y: 228, z: -150, lx: 15, lz: 24, h: 13 }; // la Salle aux Mille Pièces : fermée, très haut dans le ciel (au-dessus du plafond des avions, et à moins de 290 du centre sinon le jeu repousse le joueur)
   var COMETE = [300, 480];     // une étoile filante toutes les 5 à 8 minutes
   var CLES = [
     { id: 'terre', nom: 'Clé de Terre', ico: '🟤', col: 0xb9853a, css: '#c98f45', qui: 'taupe' },
@@ -204,11 +204,11 @@
   P.eclat = function (x, y, z, cols, n, v) { var e = this.game.effects; if (e && e.burst) e.burst(new this.K.V3(x, y, z), cols || [OR, ORC, 0xffffff], n || 16, v || 4, .7, .14); };
   P.sauver = function () { var sv = this.game.saver; if (sv && sv.save) sv.save(); };
   P.medaille = function (id, title, icon, desc) { this.K.emit('medal', { id: id, title: title, icon: icon, desc: desc }); };
-  P.dansSalle = function () { var p = this.game.player.pos; return Math.abs(p.x - SALLE.x) < 60 && Math.abs(p.z - SALLE.z) < 60; };
+  P.dansSalle = function () { var p = this.game.player.pos, S = SALLE; return Math.abs(p.x - S.x) < S.lx + 3 && Math.abs(p.z - S.z) < S.lz + 3 && p.y > S.y - 3 && p.y < S.y + S.h + 3; };
   P.total = function () { return this.pieces.filter(function (c) { return c.sorte !== 'sac'; }).length; };
   P.trouvees = function () { return this.s.pris.length; };
 
-  // ---------- la Salle aux Mille Pièces (construite en blocs incassables, très loin) ----------
+  // ---------- la Salle aux Mille Pièces (construite en blocs incassables, très haut dans le ciel) ----------
   P.salle = function () {
     var w = this.game.world, B = this.K.blocs, S = SALLE, tr = w.track; w.track = false;
     var or = B.GOLD, bri = B.GOLDBRICK || B.GOLD, lampe = B.LAMP || B.GOLD, x, y, z;
