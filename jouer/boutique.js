@@ -69,9 +69,9 @@
     '#bq-plus.vu{opacity:1;transform:translateY(-14px);transition:none}' +
     '#bq-auto{position:absolute;right:18px;bottom:300px;padding:8px 12px;border-radius:12px;border:3px solid #ffd34d;background:#14304acc;color:#fff;font:400 17px "Lilita One",sans-serif;cursor:pointer;pointer-events:auto;-webkit-user-select:none;user-select:none}' +
     '#bq-auto.cache,#bq.cache{display:none}' +
-    '@media(max-width:1250px){#bq-or{bottom:264px}#bq-plus{bottom:268px}#bq-auto{bottom:310px}}' +
+    '@media(max-width:1250px){#bq-or{bottom:320px}#bq-plus{bottom:324px}#bq-auto{bottom:366px}}' +
     'html.touch #bq-or{right:auto;bottom:auto;left:calc(var(--sl) + 112px);top:calc(var(--st) + 82px);font-size:15px;padding:2px 9px 2px 7px;gap:5px}html.touch #bq-or kbd{display:none}' +
-    'html.touch #bq-plus{right:auto;bottom:auto;left:calc(var(--sl) + 200px);top:calc(var(--st) + 84px);font-size:16px}' +
+    'html.touch #bq-plus{right:auto;bottom:auto;left:calc(var(--sl) + 112px);top:calc(var(--st) + 106px);font-size:15px}' +
     'html.touch #bq-auto{right:auto;bottom:auto;left:calc(var(--sl) + 8px);top:calc(var(--st) + 158px);font-size:15px;padding:9px 11px}html.touch #bq-auto kbd{display:none}' +
     '#bq{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(12,8,30,.72);font-family:Nunito,sans-serif;color:#fff;-webkit-user-select:none;user-select:none}' +
     '#bq .boite{display:flex;gap:14px;width:min(1040px,calc(100vw - 24px));height:min(640px,calc(100vh - 20px));box-sizing:border-box;padding:14px;border-radius:20px;border:4px solid #ffd34d;background:#1b1438;box-shadow:0 8px 0 rgba(0,0,0,.4)}' +
@@ -325,10 +325,15 @@
       if (d.a) for (var k in d.a) if (d.a[k]) f.a[k] = 1;
       if (d.ex) for (var e in d.ex) if (d.ex[e]) f.ex[e] = 1;
       if (Array.isArray(d.pris)) f.pris = d.pris.slice(0, 200);
-      if (d.look) for (var l in f.look) if (d.look[l] != null) f.look[l] = d.look[l];
+      if (d.look) for (var l in f.look) if (typeof d.look[l] === 'string') f.look[l] = d.look[l];
     }
+    // on ne porte que ce qu'on possède
+    var k2 = f.look;
+    ['chap', 'coif', 'tenue', 'voiture'].forEach(function (c) { if (k2[c] && !f.a[c + ':' + k2[c]] && !(c === 'coif' && k2[c] === 'court')) k2[c] = null; });
+    if (k2.teinte && !(T_TEINTE[k2.teinte] && (!T_TEINTE[k2.teinte][3] || f.a['teinte:' + k2.teinte]))) k2.teinte = null;
+    if (k2.armure !== 'aucune' && !f.a['armure:' + k2.armure]) k2.armure = 'jeu';
     this.s = f; this.sigJoueur = null; this.suivi = false; this.affiche();
-    if (this.pieces) this.pieces.forEach(function (p, i) { p.m.visible = f.pris.indexOf(i) < 0; });
+    if (this.pieces) this.pieces.forEach(function (p, i) { p.m.visible = p.ok && f.pris.indexOf(i) < 0; });
   };
 
   /* ---------- l'argent ---------- */
@@ -341,7 +346,7 @@
     this.affiche(true);
     return this.s.or;
   };
-  P.payer = function (n) { n = Math.round(+n || 0); if (n < 0 || this.s.or < n) return false; this.s.or -= n; this.affiche(); return true; };
+  P.payer = function (n) { n = Math.round(+n); if (!(n >= 0) || this.s.or < n) return false; this.s.or -= n; this.affiche(); return true; };
   P.affiche = function (pop) {
     if (!this.elOr) return;
     this.elOrN.textContent = nombre(this.s.or);
@@ -358,7 +363,7 @@
     var l = [
       { ok: n >= 3, txt: 'Battre les 3 grands boss des îles (' + n + '/3)' },
       { ok: this.s.total >= OR_PIECES_GAGNEES, txt: 'Gagner ' + nombre(OR_PIECES_GAGNEES) + ' pièces en tout (' + nombre(Math.min(this.s.total, OR_PIECES_GAGNEES)) + ')' },
-      { ok: !!(q.giants || (sw && sw.s && sw.s.giantsDone)), txt: "Battre les 4 géants de pierre de la Caverne d'Or" },
+      { ok: !!(q.giants || (sw && sw.s && sw.s.giantsDone)), txt: "Battre les 4 géants de pierre du Palais d'Or" },
       { ok: !!(sw && sw.s && sw.s.dragonDone), txt: 'Battre Flambaros, le Dragon Gardien' }
     ];
     if (window.MCAventures) l.splice(2, 0, { ok: !!this.s.ex.tresor, txt: 'Trouver la grande salle au trésor' });
@@ -466,7 +471,7 @@
       sw.takeDiamondArmor = function () {
         var reste = self.epreuves().filter(function (e) { return !e.ok; });
         if (reste.length && !(g.debug && g.debug.unlockAll)) {
-          K.popup({ title: "L'ARMURE DORÉE EST SCELLÉE", text: '🔒 Encore ' + reste.length + (reste.length > 1 ? ' épreuves' : ' épreuve') + ' : ' + reste[0].txt, sub: 'Ouvre ta tenue (touche T ou le bouton 🪙), onglet Armures, pour voir toutes les épreuves', color: '#ffd34d', legendary: true });
+          K.popup({ title: "L'ARMURE DORÉE EST SCELLÉE", text: '🔒 Encore ' + reste.length + (reste.length > 1 ? ' épreuves' : ' épreuve') + ' : ' + reste[0].txt, sub: 'Ouvre ta tenue (le bouton 🪙), onglet Armures, pour voir toutes les épreuves', color: '#ffd34d', legendary: true });
           if (g.audio) g.audio.play('click');
           return;
         }
@@ -481,9 +486,9 @@
     K.on('miniboss:dead', function () { self.gagner(GAINS.miniboss, 'miniboss'); });
     K.on('quiz:correct', function () { self.gagner(GAINS.calcul, 'calcul'); });
     K.on('secret:key', function () { self.gagner(GAINS.cle, 'cle'); });
-    K.on('secret:chest', function () { self.gagner(GAINS.coffre, 'coffre'); });
+    K.on('secret:chest', function (d) { var k = 'coffre:' + (d && d.id); if (self.s.ex[k]) return; self.s.ex[k] = 1; self.gagner(GAINS.coffre, 'coffre'); });
     K.on('sky:done', function () { self.gagner(GAINS.ciel, 'ciel'); });
-    K.on('defense:wave', function () { self.gagner(GAINS.vague, 'vague'); });
+    K.on('defense:wave', function (d) { if (d && d.win) self.gagner(GAINS.vague, 'vague'); });
     this.dom();
     // l'étal de Pépite et le garage de Turbo
     var e1 = this.place([]), e2 = e1 ? this.place([[e1.x, e1.z, 9]]) : null;
@@ -551,7 +556,7 @@
     I.mode = 'paused'; if (g.input.unlock) g.input.unlock(); if (g.audio && g.audio.setEngine) g.audio.setEngine(null);
     this.essai = Object.assign({}, this.s.look); this.choix = null;
     this.elTitre.textContent = mode === 'garage' ? '🏎️ Le garage de Turbo' : mode === 'boutique' ? '🛍️ La boutique de Pépite' : '👕 Ma tenue';
-    this.elDit.textContent = mode === 'garage' ? 'Turbo : « Choisis ton bolide ! Tu peux l\'appeler partout avec la touche K. »'
+    this.elDit.textContent = mode === 'garage' ? 'Turbo : « Choisis ton bolide ! Tu peux l\'appeler partout avec ' + (g.touch ? 'le bouton Ma voiture' : 'la touche K') + '. »'
       : mode === 'boutique' ? 'Pépite : « Bienvenue ! Touche un article pour l\'essayer, il ne coûte rien de regarder. »'
         : 'Change de tenue quand tu veux. Pour acheter, va voir Pépite et Turbo près du départ.';
     this.elOnglets.innerHTML = '';
@@ -582,7 +587,7 @@
     else if (o === 'tenue') { l.push({ g: 'tenue', id: null, nom: 'Mes habits de départ', ico: '🙂', prix: 0, cas: 'tenue' }); tous('tenue', TENUES, 'tenue'); }
     else if (o === 'armure') {
       l.push({ or: true });
-      l.push({ g: 'armure', id: 'jeu', nom: (p.armorTier || p.armor >= 4) ? "L'armure gagnée dans le jeu" : 'Normal', ico: p.armorTier ? '🌟' : '🛡️', prix: 0, cas: 'armure' });
+      l.push({ g: 'armure', id: 'jeu', nom: (p.armorTier || p.armor >= 4) ? "L'armure gagnée dans le jeu" : 'Sans armure spéciale', ico: p.armorTier ? '🌟' : '🛡️', prix: 0, cas: 'armure' });
       l.push({ g: 'armure', id: 'aucune', nom: 'Montrer mes habits', ico: '👕', prix: 0, cas: 'armure' });
       tous('armure', ARMURES, 'armure');
     } else { l.push({ g: 'voiture', id: null, nom: 'Le buggy du jeu', ico: '🚙', prix: 0, cas: 'voiture' }); tous('voiture', VOITURES, 'voiture'); }
@@ -598,7 +603,7 @@
       c.className = 'carte' + (mien ? ' a' : '') + (mis ? ' mis' : '') + (self.choix && self.choix.g === a.g && self.choix.id === a.id ? ' sel' : '');
       c.innerHTML = (a.rond != null ? '<span class="rond" style="background:#' + ('00000' + a.rond.toString(16)).slice(-6) + '"></span>' : '<i>' + a.ico + '</i>') + '<span></span><em></em>';
       c.children[1].textContent = a.g === 'voiture' && a.id ? a.nom.charAt(0).toUpperCase() + a.nom.slice(1) : a.nom;
-      c.lastChild.textContent = mien ? (mis ? 'Sur toi' : (a.prix ? 'À toi' : 'Gratuit')) : '🪙 ' + nombre(a.prix);
+      c.lastChild.textContent = mien ? (mis ? (a.g === 'voiture' ? 'Ma voiture' : a.g === 'teinte' ? 'Choisie' : 'Sur toi') : (a.prix ? 'À toi' : 'Gratuit')) : '🪙 ' + nombre(a.prix);
       c.addEventListener('click', function () { self.choisir(a); });
       L.appendChild(c);
     });
@@ -629,23 +634,24 @@
     var d = document.createElement('div');
     if (a.g === 'armure' && a.def) d.textContent = 'Les monstres font ' + Math.round(a.def[4] * 100) + ' % de dégâts en moins';
     else if (a.g === 'armure') d.textContent = a.id === 'jeu' ? 'Tu gardes toujours ta meilleure protection' : 'Ta protection reste la même, on voit juste tes habits';
+    else if ((a.g === 'coif' || a.g === 'teinte') && this.game.player.model.userData.helmet.visible) d.textContent = 'Pour voir tes cheveux, enlève ton casque : onglet Armures, « Montrer mes habits »';
     else if (a.g === 'voiture' && a.def) d.textContent = a.def[10] + ' (vitesse +' + Math.round((a.def[4] - 1) * 100) + ' %)';
     f.appendChild(d);
     var bt = document.createElement('button');
     if (this.aMoi(a)) {
       if (a.g === 'voiture' && a.id) { bt.textContent = '🏎️ Appeler ma voiture'; bt.className = 'gris'; bt.addEventListener('click', function () { self.fermer(); self.appeler(); }); }
-      else { bt.textContent = '✓ Sur toi'; bt.className = 'non'; }
+      else { bt.textContent = a.g === 'voiture' ? '✓ Ma voiture' : a.g === 'teinte' ? '✓ Choisie' : '✓ Sur toi'; bt.className = 'non'; }
     } else if (!this.achat) { bt.textContent = '🪙 ' + nombre(a.prix) + ' chez ' + (a.g === 'voiture' ? 'Turbo' : 'Pépite'); bt.className = 'non'; }
     else if (this.s.or < a.prix) { bt.textContent = 'Il te manque ' + nombre(a.prix - this.s.or) + ' 🪙'; bt.className = 'non'; }
     else {
       bt.textContent = 'Acheter 🪙 ' + nombre(a.prix);
       bt.addEventListener('click', function () {
-        if (!self.payer(a.prix)) return;
+        if (self.possede(a.g, a.id) || !self.payer(a.prix)) return;
         self.s.a[a.g + ':' + a.id] = 1; self.s.look[a.cas] = a.id;
         if (g.audio) { g.audio.play('coin'); g.audio.play('weapon'); }
         if (a.cas === 'voiture') self.changerVoiture();
         self.liste(); self.fiche(); self.apercu();
-        self.elDit.textContent = (a.g === 'voiture' ? 'Turbo : « Elle est à toi ! Appelle-la avec la touche K. »' : 'Pépite : « Ça te va super bien ! »');
+        self.elDit.textContent = (a.g === 'voiture' ? 'Turbo : « C\'est ta voiture ! Tu peux l\'appeler avec ' + (g.touch ? 'le bouton Ma voiture' : 'la touche K') + '. »' : 'Pépite : « Ça te va super bien ! »');
       });
     }
     f.appendChild(bt);
@@ -687,7 +693,7 @@
   P.changerVoiture = function () {
     var c = this.auto, id = this.s.look.voiture, g = this.game;
     if (!c) return;
-    if (!id || !T_VOITURE[id]) { if (g.player.vehicle === c) g.vehicles.exit(true); c.model.visible = false; c.pos.y = -500; c.model.position.y = -500; c.bqId = null; return; }
+    if (!id || !T_VOITURE[id]) { if (g.player.vehicle === c) g.vehicles.exit(true); g.scene.remove(c.model); [g.vehicles.list, g.vehicles.cars].forEach(function (l) { var i = l.indexOf(c); if (i >= 0) l.splice(i, 1); }); this.auto = null; return; }
     if (c.bqId === id) return;
     var m = this.F.bolide(T_VOITURE[id]); m.rotation.order = 'YXZ'; m.traverse(function (x) { if (x.isMesh) x.castShadow = true; });
     m.position.copy(c.model.position); m.rotation.copy(c.model.rotation); m.visible = c.model.visible;
@@ -702,7 +708,7 @@
     var w = g.world, lieu = null;
     [[1, 0], [-1, 0], [0, -1], [0, 1], [0.7, -0.7], [-0.7, -0.7]].forEach(function (o) {
       if (lieu) return;
-      var cx = Math.cos(p.yaw), sx = Math.sin(p.yaw), x = p.pos.x + (o[0] * cx - o[1] * sx) * 3.4, z = p.pos.z + (-o[0] * sx - o[1] * cx) * 3.4, t = w.topAt(x, z, p.pos.y + 2.5, p.pos.y - 5);
+      var cx = Math.cos(p.yaw), sx = Math.sin(p.yaw), x = p.pos.x + (o[0] * cx - o[1] * sx) * 3.4, z = p.pos.z + (-o[0] * sx - o[1] * cx) * 3.4, t = w.topAt(x, z, p.pos.y + 1.2, p.pos.y - 5);
       if (t < 0) return; var y = t + 1, ok = true;
       for (var i = -1; ok && i <= 1; i++) for (var j = -1; ok && j <= 1; j++) if (w.solid(x + i * 1.2, y + 0.6, z + j * 1.2) || w.solid(x + i * 1.2, y + 1.5, z + j * 1.2)) ok = false;
       if (ok) lieu = { x: x, y: y, z: z, yaw: p.yaw };
@@ -716,7 +722,7 @@
     c.model.position.set(lieu.x, lieu.y, lieu.z); c.model.rotation.set(0, lieu.yaw, 0, 'YXZ');
     g.effects.burst(new K.V3(lieu.x, lieu.y + 0.8, lieu.z), [T_VOITURE[id][6], 0xffffff, 0xffe066], 40, 6, 0.9, 0.16);
     if (g.audio) g.audio.play('weapon');
-    K.toast('🏎️ Voici ' + T_VOITURE[id][1] + ' ! Approche-toi et appuie sur E', '#7fe6ff');
+    K.toast('🏎️ Voici ' + T_VOITURE[id][1] + ' ! Approche-toi et ' + (g.touch ? 'touche ✋' : 'appuie sur E'), '#7fe6ff');
   };
 
   /* ---------- à chaque image ---------- */
