@@ -152,11 +152,12 @@
           if (ici === v.CONCRETE && bord) { routes.set(cle, y); return; }
           if (ici && ici !== v.CONCRETE && !naturel(ici)) return;
           if (ici === v.WATER || get(x, y - 1, z) === v.WATER || get(x, y + 1, z) === v.WATER) return;   // jamais dans l'eau d'un lac
-          for (var h = 1; h <= 9; h++) { var bh = get(x, y + h, z); if (!naturel(bh)) return; if (o.horsVilles && (bh === v.WOOD || bh === v.BARK)) return; }   // un mur, une maison, une lampe : on n'y touche pas (ni un tronc au bord d'une vieille route)
+          for (var h = 1; h <= 9; h++) { var bh = get(x, y + h, z); if (!naturel(bh)) return; if (o.horsVilles && (bh === v.WOOD || bh === v.BARK)) return; }
+          if (o.horsVilles && ici === v.SAND) return;   // un mur, une maison, une lampe : on n'y touche pas (ni un tronc au bord d'une vieille route)
           for (h = 1; h <= 9; h++) { bh = get(x, y + h, z); if (bh === v.WOOD || bh === v.BARK) { abattre(x, y + h, z); break; } }
           if (ici === v.CONCRETE && !naturel(get(x, y - 1, z)) && get(x, y - 1, z) !== v.CONCRETE) return;
           if (!solide(get(x, y - 1, z))) { if (occ[ix(x, z)] && haut[ix(x, z)] < y - 3) return; set(x, y - 1, z, v.DIRT); }
-          set(x, y, z, bord ? v.CONCRETE : pp < .5 ? c.along : v.ROAD);
+          set(x, y, z, bord ? v.CONCRETE : pp <= .5 ? c.along : v.ROAD);
           for (h = 1; h <= 9; h++) if (get(x, y + h, z)) set(x, y + h, z, 0);
           routes.set(cle, y); n++;
         } else {
@@ -259,6 +260,9 @@
     var iles = (meta.islands || []).filter(function (I) { return I.r >= 20; }), autres = (meta.islands || []).slice();
     if (meta.fort) autres.push({ id: 'fort', x: 118, z: 40, r: 42, y: 75, fixe: true });
     var couronnes = [];
+    // les tremplins du sol qui remontent vers une île : on laisse leur couloir de vol libre
+    var couloirs = []; (meta.pads || []).forEach(function (p) { if (p.world && p.world !== 'iles') return; var t = p.target && p.target !== 'spawn' ? p.target : (meta.spawn || { x: 0, y: 76, z: 0 }); if (t.y - p.y < 12) return; couloirs.push([p.x, p.z, t.x, t.z]); });
+    var dansCouloir = function (x, z) { for (var i = 0; i < couloirs.length; i++) { var c = couloirs[i], ax = c[2] - c[0], az = c[3] - c[1], l2 = ax * ax + az * az || 1, t = Math.max(0, Math.min(1, ((x + .5 - c[0]) * ax + (z + .5 - c[1]) * az) / l2)); if (hyp(x + .5 - c[0] - ax * t, z + .5 - c[1] - az * t) < 4) return true; } return false; };
     iles.forEach(function (I) {
       var Rm = I.r * REG.COURONNE, lim = Math.ceil(Rm * 1.08) + 2, th = I.theme, y0 = I.y, n = 0, cols = [];
       for (var dz = -lim; dz <= lim; dz++) for (var dx = -lim; dx <= lim; dx++) {
@@ -266,7 +270,7 @@
         var Re = Rm * (.9 + .16 * bruit(x * .09 + 70, z * .09)), q = d / Re; if (q > 1) continue;
         var pris = false;
         for (var j = 0; j < autres.length && !pris; j++) { var o = autres[j]; if (o.id === I.id) continue; if (Math.abs((o.y || 0) - y0) > 60) continue; var lim2 = (o.fixe || o.r < 20 ? o.r * 1.12 : o.r * REG.COURONNE * 1.06) + 6; if (hyp(x - o.x, z - o.z) < lim2) pris = true; }
-        if (pris) continue;
+        if (pris || dansCouloir(x, z)) continue;
         var T = y0 + rond(bruit(x * .09, z * .09) * 1.6 * (1 - .4 * q)); if (q > .92) T -= 1;
         if (th === 'volcano') T = y0 + rond(bruit(x * .12, z * .12) * 1.2);
         var ep = 3 + bas((1 - q) * 5 + (bruit(x * .3, z * .3) + 1) * 1.2), B = T - ep;
@@ -337,10 +341,12 @@
       for (yy = y + 1; yy <= y + 2; yy++) { set(x + dd[0] * 3, yy, z + dd[1] * 3, 0); }
       for (yy = y + 1; yy <= y + H; yy++) set(x, yy, z, v.WOOD);
       var tour = [[1, -2], [2, -1], [2, 0], [2, 1], [1, 2], [0, 2], [-1, 2], [-2, 1], [-2, 0], [-2, -1], [-1, -2], [0, -2]], m = 0;
-      for (yy = y + 1; yy <= y + H; yy++) { for (var k = 0; k < 2; k++, m++) { var p = tour[m % tour.length]; set(x + p[0], yy, z + p[1], v.PLANKS); var p2 = tour[(m + 1) % tour.length]; if (k === 1) set(x + p2[0], yy, z + p2[1], v.PLANKS); } }
+      for (yy = y + 1; yy <= y + H; yy++) { for (var k = 0; k < 2; k++, m++) { var p = tour[m % tour.length]; set(x + p[0], yy, z + p[1], v.PLANKS); var p2 = tour[(m + 1) % tour.length]; if (k === 1) set(x + p2[0], yy, z + p2[1], v.PLANKS); if (p[0] !== p2[0] && p[1] !== p2[1]) { var fx = Math.abs(p[0]) > Math.abs(p2[0]) ? p2[0] : p[0], fz = Math.abs(p[1]) > Math.abs(p2[1]) ? p2[1] : p[1]; set(x + fx, yy, z + fz, v.PLANKS); } } }
+      // la sortie : le plancher est ouvert au-dessus des 7 dernières marches
+      var sortie = {}; for (k = 2 * H - 6; k <= 2 * H; k++) { var ps = tour[k % tour.length], pn = tour[(k + 1) % tour.length]; sortie[ps[0] + ',' + ps[1]] = 1; if (ps[0] !== pn[0] && ps[1] !== pn[1]) sortie[(Math.abs(ps[0]) > Math.abs(pn[0]) ? pn[0] : ps[0]) + ',' + (Math.abs(ps[1]) > Math.abs(pn[1]) ? pn[1] : ps[1])] = 1; } var pal = tour[(2 * H + 1) % tour.length]; var libreHaut = {}; for (k in sortie) libreHaut[k] = 1; libreHaut[pal[0] + ',' + pal[1]] = 1;
       for (yy = y + 5; yy < y + H; yy += 5) { set(x + 3, yy, z, v.WINDOW); set(x - 3, yy, z, v.WINDOW); set(x, yy, z + 3, v.WINDOW); set(x, yy, z - 3, v.WINDOW); }
-      var g = y + H + 1; for (a = -5; a <= 5; a++) for (c = -5; c <= 5; c++) { d = hyp(a, c); if (d > 5.3) continue; if (d > 2.6 || true) { var trou = tour.slice(0).some(function (q, i) { var w = (m + i) % tour.length; return i < 4 && tour[w][0] === a && tour[w][1] === c; }); if (!trou || d > 2.6) set(x + a, g, z + c, d > 4.3 ? v.MARBLE : v.PLANKS); } if (d > 4.3) set(x + a, g + 1, z + c, (a + c) % 2 ? v.MARBLE : 0); }
-      for (yy = g + 1; yy <= g + 3; yy++) for (a = -2; a <= 2; a++) for (c = -2; c <= 2; c++) { d = hyp(a, c); if (d > 2.3 || d < 1.4) continue; if (yy <= g + 2 && a === dd[0] * 2 && c === dd[1] * 2) continue; set(x + a, yy, z + c, v.WINDOW); }
+      var g = y + H + 1; for (a = -5; a <= 5; a++) for (c = -5; c <= 5; c++) { d = hyp(a, c); if (d > 5.3) continue; if (d > 2.6 || true) { var trou = sortie[a + ',' + c] === 1; if (!trou || d > 2.6) set(x + a, g, z + c, d > 4.3 ? v.MARBLE : v.PLANKS); } if (d > 4.3) set(x + a, g + 1, z + c, (a + c) % 2 ? v.MARBLE : 0); }
+      for (yy = g + 1; yy <= g + 3; yy++) for (a = -2; a <= 2; a++) for (c = -2; c <= 2; c++) { d = hyp(a, c); if (d > 2.3 || d < 1.4) continue; if (yy <= g + 2 && (a === dd[0] * 2 && c === dd[1] * 2 || libreHaut[a + ',' + c])) continue; set(x + a, yy, z + c, v.WINDOW); }
       set(x, g, z, v.WOOD); set(x, g + 1, z, v.GOLDLAMP); set(x, g + 2, z, v.GOLDLAMP);
       for (k = 0; k < 4; k++) disque(x, g + 4 + k, z, 3.2 - k, v.ROOF); set(x, g + 8, z, v.GOLD);
       poi.phare = { x: x + .5, y: y + 1, z: z + .5, galerie: g + 1, lampe: { x: x + .5, y: g + 2, z: z + .5 }, porte: { x: x + dd[0] * 5 + .5, y: y + 1, z: z + dd[1] * 5 + .5 } };
@@ -360,7 +366,7 @@
       for (w = -demi - 2; w <= demi + 2; w++) { cx = rond(ux * (rc + w) - .5); cz = rond(uz * (rc + w) - .5); set(cx, y + 8, cz, (w + 20) % 2 ? v.MARBLE : v.OBSIDIAN); set(cx, y + 9, cz, (w + 20) % 2 ? v.OBSIDIAN : v.MARBLE); }
       set(pil[0][0], y + 10, pil[0][1], v.GOLDLAMP); set(pil[1][0], y + 10, pil[1][1], v.GOLDLAMP);
       // tribune, de l'autre côté de la piste
-      for (var r = 0; r < 4; r++) for (var q = -8; q <= 8; q++) { cx = rond(ux * (rc + demi + 5 + r) + tx * (q - 14) - .5); cz = rond(uz * (rc + demi + 5 + r) + tz * (q - 14) - .5); for (var yy = y + 1; yy <= y + 1 + r; yy++) set(cx, yy, cz, yy === y + 1 + r ? v.PLANKS : v.CONCRETE); pris.add(cx + ',' + cz); }
+      var ox = ux * (rc + demi + 5) + tx * -14, oz = uz * (rc + demi + 5) + tz * -14; for (cx = bas(ox) - 14; cx <= bas(ox) + 14; cx++) for (cz = bas(oz) - 14; cz <= bas(oz) + 14; cz++) { var du = (cx + .5 - ox) * ux + (cz + .5 - oz) * uz, dt2 = (cx + .5 - ox) * tx + (cz + .5 - oz) * tz; if (du < 0 || du >= 4 || Math.abs(dt2) > 8.5) continue; var r = bas(du); for (var yy = y + 1; yy <= y + 1 + r; yy++) set(cx, yy, cz, yy === y + 1 + r ? v.PLANKS : v.CONCRETE); pris.add(cx + ',' + cz); }
       // garage : un auvent
       var gx = L.x - rond(ux * 5), gz = L.z - rond(uz * 5);
       for (var a = -4; a <= 4; a++) for (var c = -3; c <= 3; c++) { set(gx + a, y + 5, gz + c, v.ROOF); if ((Math.abs(a) === 4) && Math.abs(c) === 3) for (yy = y + 1; yy <= y + 4; yy++) set(gx + a, yy, gz + c, v.CONCRETE); }
@@ -424,7 +430,7 @@
       for (var yy = y + 1; yy <= y + h + 5; yy++) { set(x, yy, z, v.BARK); set(x + 1, yy, z, v.BARK); set(x, yy, z + 1, v.BARK); set(x + 1, yy, z + 1, v.BARK); }
       var tour = [[-1, -1], [0, -1], [1, -1], [2, -1], [2, 0], [2, 1], [2, 2], [1, 2], [0, 2], [-1, 2], [-1, 1], [-1, 0]];
       for (var i = 0; i < h; i++) { var p = tour[i % 12], p2 = tour[(i + 1) % 12]; set(x + p[0], y + 1 + i, z + p[1], v.PLANKS); set(x + p2[0], y + 1 + i, z + p2[1], v.PLANKS); }
-      var g = y + h + 1; for (var a = -4; a <= 5; a++) for (var c = -4; c <= 5; c++) { if (hyp(a - .5, c - .5) > 5.2) continue; var surTronc = a >= 0 && a <= 1 && c >= 0 && c <= 1, arr = tour[h % 12], arr2 = tour[(h + 1) % 12], arr3 = tour[(h + 2) % 12], trou = (a === arr[0] && c === arr[1]) || (a === arr2[0] && c === arr2[1]) || (a === arr3[0] && c === arr3[1]); if (!surTronc && !trou) set(x + a, g, z + c, v.PLANKS); if (hyp(a - .5, c - .5) > 4.3 && !trou) set(x + a, g + 1, z + c, (a + c) % 2 ? v.WOOD : 0); }
+      var g = y + h + 1; for (var a = -4; a <= 5; a++) for (var c = -4; c <= 5; c++) { if (hyp(a - .5, c - .5) > 5.2) continue; var surTronc = a >= 0 && a <= 1 && c >= 0 && c <= 1, trou = [h - 3, h - 2, h - 1, h].some(function (w) { var q = tour[w % 12]; return q[0] === a && q[1] === c; }); if (!surTronc && !trou) set(x + a, g, z + c, v.PLANKS); if (hyp(a - .5, c - .5) > 4.3 && !trou) set(x + a, g + 1, z + c, (a + c) % 2 ? v.WOOD : 0); }
       for (a = -3; a <= 4; a++) for (var b = 0; b <= 1; b++) for (c = -3; c <= 4; c++) { if ((a - .5) * (a - .5) + (c - .5) * (c - .5) + b * b * 6 > 17) continue; si(x + a, g + 5 + b, z + c, v.JLEAVES); }
       set(x - 3, g + 1, z + 3, v.LAMP);
       poi.cabane = { x: x - 2.5, y: y + 1, z: z - 2.5, haut: { x: x + 3.5, y: g + 1, z: z + 3.5 } }; L.y = y + 1;
@@ -485,10 +491,10 @@
       if (th === 'meadow' || th === 'forest') cols.forEach(function (c2) { if (get(c2[0], c2[1], c2[2]) !== v.GRASS || get(c2[0], c2[1] + 1, c2[2])) return; var t2 = h2(c2[0] * 5 + 7, c2[2] * 9 + 3); if (t2 < .1) set(c2[0], c2[1] + 1, c2[2], v.TUFT); else if (t2 < .13) set(c2[0], c2[1] + 1, c2[2], v.FLOWER_R + bas(h2(c2[0], c2[2]) * 3)); });
     });
 
-    // ---------- des monstres dans trois des nouveaux pays, et des panneaux aux carrefours ----------
-    var zs = [['gm-sapins', 'Bois des Sapins', 140, 268, { mutant: 3, toilet: 2 }], ['gm-dunes', 'Désert des Dunes', -70, 240, { boumeur: 2, mutant: 2 }], ['gm-monts', 'Pics des Neiges', -140, 238, { colosse: 1, mutant: 2 }], ['gm-champis', 'Bois des Champignons Géants', 200, 232, { toilet: 2, mutant: 2 }]];
+    // ---------- des monstres dans quatre des nouveaux pays, et des panneaux aux carrefours ----------
+    var zs = [['gm-sapins', 'Bois des Sapins', 140, 268, { mutant: 3, toilet: 2 }], ['gm-dunes', 'Désert des Dunes', -62, 262, { boumeur: 2, mutant: 2 }], ['gm-monts', 'Pics des Neiges', -140, 238, { colosse: 1, mutant: 2 }], ['gm-champis', 'Bois des Champignons Géants', 200, 232, { toilet: 2, mutant: 2 }]];
     zs.forEach(function (q) { var p = polaire(q[2], q[3]); (meta.zones || (meta.zones = [])).push({ id: q[0], name: q[1], x: p.x, z: p.z, y: SOL, r: 18, spawns: q[4] }); });
-    var NOMS = { '-90': ['🏜️ PYRAMIDE DES DUNES →', '❄️ ← PIC DES NEIGES'], '0': ['🏖️ ← LAGON ET PHARE', '🏁 DÉPART DU CIRCUIT →'], '55': ['🌻 FERME DE MAMIE TOURNESOL →', '🏁 ← DÉPART DU CIRCUIT'], '180': ['🍄 ← CAMPING DES CHAMPIGNONS', '🪓 BOIS DES SAPINS →'] };
+    var NOMS = { '-90': ['🏜️ PYRAMIDE DES DUNES →', '❄️ ← PIC DES NEIGES'], '0': ['🏖️ ← LAGON', '🔦 PHARE ET DÉPART DU CIRCUIT →'], '55': ['🌻 FERME DE MAMIE TOURNESOL →', '🏁 ← DÉPART DU CIRCUIT'], '180': ['🪓 ← BOIS DES SAPINS', '🍄 CAMPING DES CHAMPIGNONS →'] };
     REG.LIAISONS.forEach(function (th) {
       var ux = cos(th * RAD), uz = sin(th * RAD), tx = -uz, tz = ux, f = Math.abs(ux) > Math.abs(uz) ? (ux > 0 ? 'w' : 'e') : (uz > 0 ? 'n' : 's');
       var p = [rond(ux * 108 + tx * 6), rond(uz * 108 + tz * 6)], yb = W.topAt(p[0], p[1], SOL + 6, SOL - 2);
@@ -536,7 +542,7 @@
     coco: { b: [[.4, .4, .4, 0, 0, 0, 0x7a4a22], [.3, .46, .3, 0, 0, 0, 0x8a5a2c], [.08, .08, .05, -.08, .06, -.21, 0x2a1a0c], [.08, .08, .05, .08, .06, -.21, 0x2a1a0c]], rayon: 0x6fd24a },
     colis: { b: [[.5, .4, .5, 0, 0, 0, 0xc99a5a], [.52, .1, .12, 0, 0, 0, 0xd23b3b], [.12, .42, .52, 0, 0, 0, 0xd23b3b]], rayon: 0xff9a3d }
   };
-  function objet(K, type) { var g = new K.Group(), s = new K.Group(), d = OBJETS[type]; g.add(s); K.Ln(s, d.b); g.add(K.beam(d.rayon, 9)); g.userData = { spin: s }; return g; }
+  function objet(K, type) { var g = new K.Group(), s = new K.Group(), d = OBJETS[type]; g.add(s); K.Ln(s, d.b); g.add(K.beam(d.rayon, 26, .42)); g.userData = { spin: s }; return g; }
   function longueVue(K) { var g = new K.Group(); K.Ln(g, [[.08, 1.1, .08, -.2, .55, .12, 0x6a4a2a, .18, 0, .18], [.08, 1.1, .08, .2, .55, .12, 0x6a4a2a, .18, 0, -.18], [.08, 1.1, .08, 0, .55, -.2, 0x6a4a2a, -.25, 0, 0], [.2, .2, .2, 0, 1.12, 0, 0x3a3340]]); var t = K.Ln(g, [[.2, .2, .9, 0, 0, 0, 0xd9a521], [.26, .26, .16, 0, 0, -.5, 0xffd34d], [.16, .16, .2, 0, 0, .5, 0x3a3340]], 0, 1.3, 0); t.rotation.x = .25; return g; }
   function drapeau(K) { var g = new K.Group(); K.Ln(g, [[.9, .5, .05, .5, 0, 0, 0xe23f4e], [.3, .18, .06, .5, .02, 0, 0xffe066]]); return g; }
   function banderole(K, texte) { var g = new K.Group(), t = K.label(texte, '#ffe9a8', 1.6, 'rgba(0,0,0,.45)'); g.add(t); return g; }
@@ -556,19 +562,19 @@
   var MISSIONS = {
     phare: { pnj: 'gaspard', titre: 'Le phare éteint', objet: 'eclat', n: 3, pieces: 120, couleur: '#ffe066',
       debut: "Nom d'une crevette ! Mon phare s'est éteint : le vent a emporté ses 3 ÉCLATS DE LUMIÈRE sur la plage. Tu me les rapportes ? Ils brillent en jaune.",
-      encore: ['Encore {n} éclats ! Cherche les rayons jaunes sur le sable.', 'Encore 1 éclat ! Regarde du côté du lagon.'], mission: '🔦 Mission : retrouve les 3 éclats de lumière sur la plage', pris: '✨ Éclat de lumière ', retour: '✨ Les 3 éclats ! Retourne voir Gaspard au phare',
+      encore: ['Encore {n} éclats ! Cherche les rayons jaunes sur le sable.', 'Encore 1 éclat ! Cherche le grand rayon jaune.'], mission: '🔦 Mission : retrouve les 3 éclats de lumière sur la plage', pris: '✨ Éclat de lumière ', retour: '✨ Les 3 éclats ! Retourne voir Gaspard au phare',
       quiz: { title: '🔦 Rallumer le phare', intro: 'Il faut régler la lanterne ! Réponds juste à 2 calculs.', need: 2 },
       fin: { title: 'LE PHARE EST RALLUMÉ !', text: '🔦 Il éclaire de nouveau tout le bord du monde', sub: "Monte l'escalier : de là-haut on voit très loin" }, apres: "Grâce à toi, les bateaux des nuages ne se perdront plus. Tu peux monter tout en haut !" },
     poules: { pnj: 'mamie', titre: 'Les poules de Mamie', objet: 'poule', n: 6, pieces: 100, couleur: '#ffd34d',
       debut: "Oh, bonjour mon lapin ! J'ai laissé le poulailler ouvert et mes 6 POULES se promènent partout autour de la ferme. Tu veux bien les attraper ? Il suffit de les toucher.",
-      encore: ['Encore {n} poules ! Elles ne sont jamais bien loin des champs.', 'Encore 1 poule ! Écoute bien, elle caquette.'], mission: '🐔 Mission : attrape les 6 poules autour de la ferme', pris: '🐔 Poule ', retour: '🐔 Les 6 poules ! Retourne voir Mamie Tournesol',
+      encore: ['Encore {n} poules ! Elles ne sont jamais bien loin des champs.', 'Encore 1 poule ! Cherche son rayon doré près des champs.'], mission: '🐔 Mission : attrape les 6 poules autour de la ferme', pris: '🐔 Poule ', retour: '🐔 Les 6 poules ! Retourne voir Mamie Tournesol',
       fin: { title: 'LES POULES SONT RENTRÉES !', text: '🐔 Mamie Tournesol te fait un gros bisou', sub: 'Elle te donne aussi des œufs tout frais' }, apres: "Mes cocottes sont au chaud. Reviens quand tu veux, mon lapin !" },
     champis: { pnj: 'castor', titre: 'Les champignons dorés', objet: 'champidor', n: 5, pieces: 110, couleur: '#ffc928',
       debut: "Toujours prêt ! Pour la soupe du camp, il me faut 5 CHAMPIGNONS DORÉS. Ils poussent au pied des champignons géants, dans tout le bois. Bonne chasse, éclaireur !",
       encore: ['Encore {n} champignons dorés ! Suis les rayons dorés entre les champignons géants.', 'Encore 1 champignon doré, éclaireur !'], mission: '🍄 Mission : trouve les 5 champignons dorés', pris: '🍄 Champignon doré ', retour: '🍄 Les 5 champignons ! Retourne au camping voir Chef Castor',
       fin: { title: 'LA SOUPE EST PRÊTE !', text: '🍄 Tu gagnes le badge du Bois des Champignons', sub: 'Chef Castor te garde un bol au chaud' }, apres: "La meilleure soupe du monde. Enfin, du Grand Monde !" },
     temple: { pnj: 'sablier', titre: 'Le secret de la pyramide', objet: 'tablette', n: 3, pieces: 150, couleur: '#2aa7c9',
-      debut: "Fascinant ! La grille de cette pyramide s'ouvre avec 3 TABLETTES BLEUES. Le vent du désert les a enterrées dans les dunes. Rapporte-les, et nous verrons ce qu'elle cache !",
+      debut: "Fascinant ! La grille de cette pyramide s'ouvre avec 3 TABLETTES BLEUES. Le vent du désert les a éparpillées dans les dunes. Rapporte-les, et nous verrons ce qu'elle cache !",
       encore: ['Encore {n} tablettes ! Cherche les rayons bleus dans les dunes.', 'Encore 1 tablette. Nous y sommes presque !'], mission: '🏜️ Mission : trouve les 3 tablettes bleues dans les dunes', pris: '🔷 Tablette ', retour: '🔷 Les 3 tablettes ! Retourne voir le Professeur Sablier',
       quiz: { title: '🏜️ Le code de la pyramide', intro: 'Les tablettes donnent 3 calculs. Trouve les bonnes réponses pour ouvrir la grille !', need: 3 },
       fin: { title: 'LA PYRAMIDE EST OUVERTE !', text: '🏆 Entre vite : la salle au trésor est au bout du couloir', sub: 'Le Professeur note tout dans son carnet' }, apres: "Une salle toute en or... Je vais en parler pendant cent ans !" },
@@ -577,7 +583,7 @@
       encore: ['Encore {n} noix de coco ! Suis les rayons verts au bord de la jungle.', 'Encore 1 noix de coco !'], mission: '🥥 Mission : trouve les 4 noix de coco à la lisière de la jungle', pris: '🥥 Noix de coco ', retour: '🥥 Les 4 noix de coco ! Retourne voir Liane',
       fin: { title: 'LES PERROQUETS SE RÉGALENT !', text: '🦜 La cabane perchée est à toi', sub: "Monte par l'escalier qui tourne autour du tronc" }, apres: "Tu es de la tribu maintenant. La cabane est aussi la tienne !" }
   };
-  var VUES = { depart: "Tout en bas, une grande route fait le tour du monde : c'est le GRAND CIRCUIT.", foret: "Au sud du monde d'en bas, un moulin tourne près des tournesols de Mamie.", glace: "À l'ouest, des champignons plus grands que des maisons. Si, si !", volcan: "À l'est, un phare rayé rouge et blanc garde le bord du monde.", etoile: "Au nord, une pyramide dort dans le sable. Qui l'a construite ?", givre: "Les Pics des Neiges ! Il paraît qu'un drapeau attend tout en haut." };
+  var VUES = { depart: "Tout en bas, une grande route fait le tour du monde : c'est le GRAND CIRCUIT.", foret: "Au sud du monde d'en bas, un grand moulin se dresse près des tournesols de Mamie.", glace: "À l'ouest, des champignons plus grands que des maisons. Si, si !", volcan: "À l'est, un phare rayé rouge et blanc garde le bord du monde.", etoile: "Au nord, une pyramide dort dans le sable. Qui l'a construite ?", givre: "Les Pics des Neiges ! Il paraît qu'on peut grimper tout en haut." };
   var COULEUR_PAYS = { plage: '#ffe9a8', ferme: '#ffd34d', sapins: '#7fd28a', champis: '#ff8f7a', monts: '#bfe8ff', dunes: '#f2c98a', jungle: '#6fd24a' };
 
   function Jeu(game, K) {
@@ -601,7 +607,7 @@
     var W = this.game.world, v = this.K.blocs, dep = yRef == null ? 60 : yRef + 3;
     for (var r = 0; r <= 7; r++) for (var i = 0; i < Math.max(1, r * 6); i++) {
       var a = i / Math.max(1, r * 6) * TAU, px = rond(x + cos(a) * r), pz = rond(z + sin(a) * r), y = W.topAt(px, pz, dep, 15); if (y < 0) continue;
-      var b = W.get(px, y, pz); if (b === v.LEAVES || b === v.WOOD || b === v.JLEAVES || b === v.BARK || b === v.ROAD || b === v.LINE || b === v.LINEX || b === v.MARBLE || b === v.ROOF || b === v.BRICK || b === v.GOLDBRICK || b === v.MOSS && W.get(px, y - 1, pz) === v.MOSS) continue;
+      var b = W.get(px, y, pz); if (b === v.LEAVES || b === v.WOOD || b === v.JLEAVES || b === v.BARK || b === v.ROAD || b === v.CONCRETE || b === v.LINE || b === v.LINEX || b === v.MARBLE || b === v.ROOF || b === v.BRICK || b === v.GOLDBRICK || b === v.MOSS && W.get(px, y - 1, pz) === v.MOSS) continue;
       if (W.get(px, y + 1, pz) === v.WATER || W.get(px, y, pz) === v.WATER) continue;
       return { x: px + .5, y: y + 1, z: pz + .5 };
     }
@@ -625,7 +631,7 @@
     var self = this, K = this.K, g = this.game, poi = GM.poi || {}, SOL = REG.SOL; this.built = true;
     this.npcs = []; this.by = {}; this.items = {}; this.zones = [];
     var pied = polaire(-116, rayonCircuit(-116) - 9);
-    var OU = { phare: poi.phare && poi.phare.porte, ferme: poi.ferme, paddock: poi.paddock && { x: poi.paddock.x + poi.paddock.tx * 7, z: poi.paddock.z + poi.paddock.tz * 7, y: poi.paddock.y }, scierie: poi.scierie, camping: poi.camping && { x: poi.camping.x + 3, z: poi.camping.z + 2, y: poi.camping.y }, temple: poi.temple && { x: poi.temple.x + poi.temple.cote[0] * 3, z: poi.temple.z + poi.temple.cote[1] * 3, y: poi.temple.y }, cabane: poi.cabane, pied: { x: pied.x, z: pied.z } };
+    var OU = { phare: poi.phare && poi.phare.porte, ferme: poi.ferme, paddock: poi.paddock && { x: poi.paddock.x + poi.paddock.tx * 14 - poi.paddock.ux * 3, z: poi.paddock.z + poi.paddock.tz * 14 - poi.paddock.uz * 3, y: poi.paddock.y }, scierie: poi.scierie, camping: poi.camping && { x: poi.camping.x + 3, z: poi.camping.z + 2, y: poi.camping.y }, temple: poi.temple && { x: poi.temple.x + poi.temple.cote[0] * 3, z: poi.temple.z + poi.temple.cote[1] * 3, y: poi.temple.y }, cabane: poi.cabane, pied: { x: pied.x, z: pied.z } };
     Object.keys(PNJ).forEach(function (id) {
       var d = PNJ[id], o = OU[d.lieu]; if (!o) return; var p = self.poseLibre(bas(o.x), bas(o.z), o.y), m = perso(K, d.look);
       m.position.set(p.x, p.y, p.z); m.rotation.y = Math.atan2(p.x, p.z); self.root.add(m);
@@ -634,15 +640,15 @@
     // les objets à ramasser
     var lg = poi.lagon || { x: 220, z: -30, r: 15 };
     var OBJ = {
-      phare: [polaire(-14, 287), polaire(27, 284), { x: bas(lg.x - lg.r + 5), z: bas(lg.z) }],
-      champis: [polaire(170, 248), polaire(180, 283), polaire(193, 224), polaire(199, 272), polaire(207, 246)],
-      temple: [polaire(-98, 248), polaire(-71, 246), polaire(-89, 284)],
-      cocos: [polaire(-30, 246), polaire(-41, 296), polaire(-60, 276), polaire(-25, 281)]
+      phare: [polaire(-14, 274), polaire(27, 270), { x: bas(lg.x - lg.r + 5), z: bas(lg.z) }],
+      champis: [polaire(170, 248), polaire(180, 270), polaire(193, 224), polaire(199, 272), polaire(207, 246)],
+      temple: [polaire(-98, 248), polaire(-71, 246), polaire(-89, 268)],
+      cocos: [polaire(-30, 246), polaire(-35, 268), polaire(-14, 246), polaire(-25, 276)]
     };
     Object.keys(OBJ).forEach(function (id) { self.items[id] = OBJ[id].map(function (q, i) { var p = id === 'phare' && i === 2 ? { x: q.x + .5, y: (self.sol(q.x, q.z, 30, 15) || SOL + 1), z: q.z + .5 } : self.poseLibre(q.x, q.z), m = objet(K, MISSIONS[id].objet); m.position.set(p.x, p.y, p.z); self.root.add(m); return m; }); });
     // les poules : elles se promènent autour de leur coin
     var F = poi.ferme || { x: 87, z: 208 };
-    this.items.poules = [0, 1, 2, 3, 4, 5].map(function (i) { var a = i / 6 * TAU + .5, r = 17 + (i % 3) * 6, p = self.poseLibre(bas(F.x + cos(a) * r), bas(F.z + 5 + sin(a) * r)), m = poule(K, i); m.position.set(p.x, p.y, p.z); m.add(K.beam(0xffd34d, 7)); m.userData.maison = { x: p.x, z: p.z }; m.userData.cap = a; m.userData.pause = i; self.root.add(m); return m; });
+    this.items.poules = [0, 1, 2, 3, 4, 5].map(function (i) { var a = i / 6 * TAU + .5, r = 17 + (i % 3) * 6, p = self.poseLibre(bas(F.x + cos(a) * r), bas(F.z + 5 + sin(a) * r)), m = poule(K, i); m.position.set(p.x, p.y, p.z); m.add(K.beam(0xffd34d, 20, .36)); m.userData.maison = { x: p.x, z: p.z }; m.userData.cap = a; m.userData.pause = i; self.root.add(m); return m; });
     // décor vivant : feu et tentes du camping, banderole du départ, lumière du phare, drapeau du sommet, longues-vues
     if (poi.camping) { this.feu = K.fire(); this.feu.position.set(poi.camping.x, poi.camping.y, poi.camping.z); this.feu.userData.setLit(1); this.root.add(this.feu); var T = window.MCAmis && window.MCAmis.modeles && window.MCAmis.modeles.tente; if (T) [[-5, -3, .9, 0x2f8a4a], [5, -3, -.9, 0xe0553a], [-1, 6, 3.1, 0x3a7ac8]].forEach(function (q) { var t = T(K, q[3], 0xfff0dc), y = self.sol(poi.camping.x + q[0], poi.camping.z + q[1], 30, 18) || poi.camping.y; t.position.set(poi.camping.x + q[0], y, poi.camping.z + q[1]); t.rotation.y = q[2]; self.root.add(t); }); }
     if (poi.paddock) { var d = poi.paddock.depart, b = banderole(K, '🏁 GRAND CIRCUIT'); b.position.set(d.x, d.y + 10.6, d.z); this.root.add(b); }
@@ -742,7 +748,7 @@
   P.cacher = function () {
     var g = this.game, p = g.player.pos, cache = this.K.I.world === 'iles' && hyp(p.x, p.z) < 372;
     // et, partout : un morceau de monde entièrement dans le brouillard n'est plus dessiné (c'est ce qui garde le jeu fluide avec un monde 2 fois plus grand)
-    var fog = g.scene.fog, cam = g.camera && g.camera.position, loinMax = REG.BROUILLARD && fog && fog.isFog && cam ? fog.far + 8 : Infinity, n = 0;
+    var fog = g.scene.fog, cam = g.camera && g.camera.position, loinMax = REG.BROUILLARD && fog && fog.isFog && cam ? fog.far + 14 : Infinity, n = 0;
     g.world.chunks.forEach(function (c) {
       if (!c.meshes || !c.meshes.length) return; var x0 = c.cx * 32, y0 = c.cy * 32, z0 = c.cz * 32, vu = true;
       if (cache && hyp(x0 + 16, z0 + 16) > 400) vu = false;
@@ -755,15 +761,15 @@
   P.update = function (dt) {
     var g = this.game, K = this.K, I = K.I, pl = g.player, p = pl.pos, self = this, s = this.s;
     this.vitesse(dt);
-    this.cacher();
+    if ((this.tic = (this.tic || 0) + 1) % 3 === 0) this.cacher();
     if (!this.built) { if (I.world !== 'iles') return; this.build(); }
     this.t += dt; var t = this.t; this.root.visible = I.world === 'iles';
     if (this.talk > 0) { this.talk -= dt; var w = this.parle; if (this.talk <= 0 || !w || I.world !== 'iles' || hyp(p.x - w.x, p.z - w.z) > 10) this.fin(); }
     if (I.world !== 'iles') { if (this.chrono) this.chrono.classList.add('cache'); return; }
-    var R = hyp(p.x, p.z), enBas = p.y < 62, poi = GM.poi || {};
 
+    var R = hyp(p.x, p.z), enBas = p.y < 62, poi = GM.poi || {};
     // premier passage : on annonce le Grand Monde, puis chaque pays découvert
-    if (!s.intro && I.time > 25 && I.mode === 'playing') { s.intro = 1; K.toast('🗺️ NOUVEAU : le monde a grandi ! En bas, suis une route jusqu\'au GRAND CIRCUIT', '#ffe066', true); }
+    if (!s.intro && I.time > 25 && I.mode === 'playing' && enBas && !pl.vehicle) { s.intro = 1; K.toast('🗺️ NOUVEAU : le monde a grandi ! En bas, suis une route jusqu\'au GRAND CIRCUIT', '#ffe066', true); }
     if (enBas && R > 205 && R < 350 && !pl.vehicle || enBas && R > 205 && pl.vehicle && pl.vehicle.kind !== 'plane') {
       var hA = GM.hauteurAnneau ? GM.hauteurAnneau(bas(p.x), bas(p.z)) : -1;
       if (hA >= 0) { var py = pays(p.x, p.z).p; if (s.pays.indexOf(py.id) < 0 && (this.paysT = (this.paysT || 0) + dt) > 1.2) { this.paysT = 0; s.pays.push(py.id); K.popup({ title: py.nom.toUpperCase(), text: '🗺️ Nouveau pays découvert : ' + s.pays.length + ' / 7', color: COULEUR_PAYS[py.id] || '#ffe066' }); if (g.audio) g.audio.play('pickup'); if (s.pays.length === 7) g.later(4, function () { K.emit('medal', { id: 'sept-pays', title: 'Les 7 pays', icon: '🧭', desc: 'Tu as découvert tous les nouveaux pays' }); self.payer(100, 'Les 7 pays'); }); } }
@@ -858,7 +864,7 @@
         var tt = Math.round(r.t * 10) / 10, premier = !c.tours, mieux = !c.record || tt < c.record; c.tours++; if (mieux) c.record = tt; c.etat = 0; this.chrono.classList.add('cache');
         var or = tt <= REG.TEMPS_OR, txt = '⏱️ ' + this.temps(tt) + (mieux && !premier ? ' : nouveau record !' : '');
         if (or && !c.or) { c.or = 1; K.emit('medal', { id: 'grand-prix-or', title: 'Coupe du Grand Circuit', icon: '🏆', desc: 'Un tour en moins de ' + REG.TEMPS_OR + ' secondes' }); }
-        if (premier) this.bravo({ title: 'TOUR TERMINÉ !', text: txt, sub: or ? '🏆 Temps de championne !' : 'Moins de ' + REG.TEMPS_OR + ' s pour la coupe en or', color: '#7cf0ff' }, 120, 'Le Grand Prix');
+        if (premier) this.bravo({ title: 'TOUR TERMINÉ !', text: txt, sub: or ? '🏆 Temps en or !' : 'Moins de ' + REG.TEMPS_OR + ' s pour la coupe en or', color: '#7cf0ff' }, 120, 'Le Grand Prix');
         else { K.popup({ title: or ? '🏆 TEMPS EN OR !' : 'TOUR TERMINÉ !', text: txt, sub: mieux ? this.payer(40, 'Record du circuit') : 'Record : ' + this.temps(c.record), color: '#7cf0ff', legendary: or }); if (g.audio) g.audio.play('victory'); this.sauver(); }
       }
     } else if (this.chrono && !this.chrono.classList.contains('cache')) this.chrono.classList.add('cache');
