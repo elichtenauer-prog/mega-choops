@@ -8,8 +8,8 @@
   var TAU = Math.PI * 2, sin = Math.sin, cos = Math.cos, hyp = Math.hypot;
 
   // ---------- réglages ----------
-  var VALEUR = { piece: 2, grosse: 10, sac: 25, coffre: 50, etoile: 15, tas: 30, petitCoffre: 75, grandCoffre: 500, cle: 60, cadeau: 25 };
-  var BUT_TAUPE = 15;          // pièces cachées à trouver pour la clé de Terre
+  var VALEUR = { piece: 5, grosse: 20, sac: 25, coffre: 50, etoile: 15, tas: 30, petitCoffre: 75, grandCoffre: 500, cle: 60, cadeau: 25 };
+  var BUT_TAUPE = 10, BUT_PIE = 4;          // pièces cachées à trouver pour la clé de Terre
   var SALLE = { x: -900, y: 100, z: -900, lx: 15, lz: 24, h: 13 }; // la Salle aux Mille Pièces (très loin, fermée)
   var COMETE = [300, 480];     // une étoile filante toutes les 5 à 8 minutes
   var CLES = [
@@ -142,7 +142,7 @@
     pie: { nom: 'Chipeur la pie', ico: '🐦', col: '#2a6fd0', pitch: 2.1, ou: "sur l'Île de départ, il saute de perchoir en perchoir" },
     croa: { nom: 'Sa Majesté Croâ', ico: '🐸', col: '#2f8f3a', pitch: .8, ou: 'au bord du lac, en bas, près du Village du Lac' },
     chef: { nom: 'Chef Tambouille', ico: '👨‍🍳', col: '#e0453a', pitch: .9, ou: 'au Village des Prés, en bas' },
-    bouh: { nom: 'Bouh le petit fantôme', ico: '👻', col: '#6a5acd', pitch: 2.4, ou: 'à Grand-Ville, en bas, seulement la nuit' },
+    bouh: { nom: 'Bouh le petit fantôme', ico: '👻', col: '#6a5acd', pitch: 2.4, ou: 'à Grand-Ville, en bas (il se réveille la nuit)' },
     barbe: { nom: "Barbe-d'Or", ico: '🏴‍☠️', col: '#d99a1e', pitch: .6, ou: 'dans la Salle aux Mille Pièces' }
   };
   var COUCOU = {
@@ -161,12 +161,12 @@
   }
   var P = Aventures.prototype;
   P.fresh = function () {
-    return { v: 1, porte: 0, cles: [], vus: {}, pris: [], sacs: [], coffres: [], carte: 0, flair: 0, bourse: 0, etoiles: 0, tas: [], pc: [], grand: 0, cadeau: '',
+    return { v: 1, porte: 0, cles: [], vus: {}, pris: [], sacs: [], coffres: [], carte: 0, flair: 0, bourse: 0, etoiles: 0, tas: [], pc: [], grand: 0, cadeau: '', tresorVu: 0, bla: {},
       q: { taupe: { stage: 0 }, pie: { stage: 0, hop: 0 }, croa: { stage: 0, got: [] }, chef: { stage: 0, got: [] }, bouh: { stage: 0, n: 0 }, barbe: { stage: 0 } } };
   };
   P.serialize = function () { return JSON.parse(JSON.stringify(this.s)); };
   P.deserialize = function (d) {
-    var f = this.fresh(); if (d && d.v === 1) { for (var k in f) if (d[k] != null) f[k] = JSON.parse(JSON.stringify(d[k])); var q = this.fresh().q; for (var n in q) if (!f.q[n]) f.q[n] = q[n]; }
+    var f = this.fresh(); if (d && d.v === 1) { for (var k in f) if (d[k] != null) f[k] = JSON.parse(JSON.stringify(d[k])); var q = this.fresh().q; for (var n in q) { var o = f.q[n] && typeof f.q[n] === 'object' ? f.q[n] : {}; for (var c in q[n]) if (o[c] == null || (Array.isArray(q[n][c]) && !Array.isArray(o[c]))) o[c] = q[n][c]; f.q[n] = o; } }
     this.s = f; this.fin(); if (this.built) this.sync();
   };
 
@@ -228,16 +228,17 @@
   P.dom = function () {
     if (typeof document === 'undefined') return;
     var st = document.createElement('style'), self = this;
-    st.textContent = '#av-dialog{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);width:min(700px,calc(100vw - 32px));background:rgba(255,250,240,.97);color:#2a2238;border:4px solid #2a2238;border-radius:20px;padding:12px 18px 12px 92px;font-family:var(--text,sans-serif);font-weight:800;font-size:19px;line-height:1.35;box-shadow:0 6px 0 rgba(0,0,0,.3);z-index:8;min-height:74px;animation:avpop .22s ease}' +
-      '#av-dialog.cache,#av-chip.cache,#av-carnet.cache{display:none}@keyframes avpop{0%{transform:translateX(-50%) scale(.8);opacity:0}100%{transform:translateX(-50%) scale(1);opacity:1}}' +
+    st.textContent = '#av-dialog{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);width:min(600px,calc(100vw - 32px));background:rgba(255,250,240,.97);color:#2a2238;border:4px solid #2a2238;border-radius:20px;padding:12px 18px 12px 92px;font-family:var(--text,sans-serif);font-weight:800;font-size:19px;line-height:1.35;box-shadow:0 6px 0 rgba(0,0,0,.3);z-index:12;min-height:74px;animation:avpop .22s ease}' +
+      '#av-dialog.cache,#av-chip.cache,#av-carnet.cache{display:none}@keyframes avpop{0%{transform:translateX(-50%) scale(.86)}100%{transform:translateX(-50%) scale(1)}}' +
       '#av-dialog .av-tete{position:absolute;left:14px;top:12px;width:62px;height:62px;border-radius:50%;border:4px solid #2a2238;background:#fff;display:flex;align-items:center;justify-content:center;font-size:34px;animation:avbob 1.2s ease-in-out infinite}@keyframes avbob{50%{transform:translateY(-3px) rotate(-4deg)}}' +
       '#av-dialog b{display:block;font-family:var(--title,sans-serif);font-weight:400;font-size:21px;margin-bottom:3px;letter-spacing:.5px}#av-dialog .av-suite{display:block;margin-top:6px;font-size:13px;color:#8a7f99;text-align:right}' +
       '#av-dialog .av-choix{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}#av-dialog .av-choix button{font:inherit;font-size:17px;background:#ffe066;color:#2a2238;border:3px solid #2a2238;border-radius:12px;padding:6px 12px;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.25)}#av-dialog .av-choix button kbd{background:#2a2238;color:#fff;border-radius:6px;padding:0 6px;margin-right:6px;font:inherit;font-size:14px}' +
       '#av-chip{position:fixed;left:14px;top:50%;transform:translateY(-50%);z-index:6;background:rgba(27,20,56,.86);border:3px solid #ffc93a;border-radius:14px;color:#fff;font-family:var(--text,sans-serif);font-weight:800;font-size:15px;line-height:1.5;padding:6px 10px;box-shadow:0 4px 0 rgba(0,0,0,.5);cursor:pointer;user-select:none;-webkit-user-select:none;text-align:left}#av-chip i{font-style:normal;display:block}#av-chip .av-flair{color:#ffe066}#av-chip.neuf{animation:avneuf .5s ease 4}@keyframes avneuf{50%{transform:translateY(-50%) scale(1.15)}}' +
       '#av-carnet{position:fixed;inset:0;z-index:30;background:rgba(10,8,24,.72);display:flex;align-items:center;justify-content:center}#av-carnet .av-page{width:min(760px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;background:#fff7e4;color:#2a2238;border:5px solid #2a2238;border-radius:22px;padding:16px 20px;font-family:var(--text,sans-serif);font-weight:700;font-size:16px;line-height:1.4;box-shadow:0 8px 0 rgba(0,0,0,.4)}' +
       '#av-carnet h2{font-family:var(--title,sans-serif);font-weight:400;font-size:28px;margin:0 0 6px}#av-carnet h3{font-family:var(--title,sans-serif);font-weight:400;font-size:20px;margin:8px 0 4px;color:#b06a00}#av-carnet .av-g{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px}@media(max-width:620px){#av-carnet .av-g{grid-template-columns:1fr}}#av-carnet .av-l{display:flex;font-size:14.5px;line-height:1.3;gap:10px;align-items:flex-start;padding:5px 8px;border-radius:12px;background:#fff}#av-carnet .av-l.fait{background:#e2f6d8}#av-carnet .av-l.mystere{background:#ece6f5;color:#7c7391}#av-carnet .av-l span{font-size:26px;line-height:1.1}#av-carnet .av-cles{font-size:30px;letter-spacing:6px}#av-carnet button{font:inherit;font-size:18px;background:#ffe066;border:3px solid #2a2238;border-radius:12px;padding:6px 16px;margin-top:10px;cursor:pointer}' +
-      '@media(max-height:480px){#av-dialog{left:45%;bottom:84px;width:min(420px,calc(100vw - 420px));min-width:270px;font-size:14px;line-height:1.25;padding:7px 10px 8px 62px;border-width:3px;min-height:48px}#av-dialog b{font-size:16px}#av-dialog .av-tete{width:40px;height:40px;font-size:22px;left:9px;top:8px;border-width:3px}#av-dialog .av-choix button{font-size:14px;padding:5px 9px}#av-chip{font-size:12px;padding:4px 7px;top:36%}#av-carnet .av-page{font-size:14px;padding:10px 14px}}';
+      '@media(max-height:480px){#av-dialog{left:45%;bottom:84px;width:min(420px,calc(100vw - 420px));min-width:270px;font-size:14px;line-height:1.25;padding:7px 10px 8px 62px;border-width:3px;min-height:48px}#av-dialog b{font-size:16px}#av-dialog .av-tete{width:40px;height:40px;font-size:22px;left:9px;top:8px;border-width:3px}#av-dialog .av-choix button{font-size:14px;padding:5px 9px}#av-chip{font-size:12px;padding:3px 8px;top:166px;left:8px;transform:none;display:flex;gap:10px;white-space:nowrap}#av-chip.neuf{animation:none}#av-carnet .av-page{font-size:14px;padding:10px 14px}}';
     document.head.appendChild(st);
+    setInterval(function () { var I = self.K.I; if (I.mode !== 'playing') { if (self.conv) self.fin(); if (self.cntOuvert) self.carnet(false); if (self.chip) self.chip.classList.add('cache'); } }, 250);
     var d = this.dlg = document.createElement('div'); d.id = 'av-dialog'; d.className = 'cache'; document.body.appendChild(d);
     d.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('button'); if (b && b.dataset.i != null) self.choisir(+b.dataset.i); else self.suite(); });
     var c = this.chip = document.createElement('div'); c.id = 'av-chip'; c.className = 'cache'; document.body.appendChild(c);
@@ -310,12 +311,17 @@
       self.npcs.push(o); self.by[id] = o; return o;
     }
     // Dame Serrure et Taupinette, près du Camp des Amis
-    var px = dep.x - 13, pz = dep.z + 28, py = this.sol(px, pz, dep.y + 12, dep.y - 8) || dep.y + 1;
+    var camp = { x: dep.x - 12, z: dep.z + 16 }, px = dep.x - 6, pz = dep.z + 14, py = null, bestD = 1e9;
+    [.78, .68, .58].forEach(function (f) { for (var an = 0; an < 360; an += 12) { var qx = Math.round(dep.x + cos(an / 360 * TAU) * dep.r * f), qz = Math.round(dep.z + sin(an / 360 * TAU) * dep.r * f), dc = hyp(qx - camp.x, qz - camp.z); if (dc < 14 || dc >= bestD) continue;
+      var qy = self.sol(qx, qz, dep.y + 12, dep.y - 8), ok = qy != null; for (var ax = -4; ax <= 4 && ok; ax += 2) for (var az = -4; az <= 4 && ok; az += 2) { var yy = self.sol(qx + ax, qz + az, qy + 2, qy - 2); if (yy == null || Math.abs(yy - qy) > 1) ok = false; }
+      if (ok) { bestD = dc; px = qx; pz = qz; py = qy; } } });
+    if (py == null) py = this.sol(px, pz, dep.y + 12, dep.y - 8) || dep.y + 1;
+    var vx = dep.x - px, vz = dep.z - pz, vl = hyp(vx, vz) || 1; vx /= vl; vz /= vl; this.devant = { x: vx, z: vz };
     this.degager(px, py, pz, 3, 7);
-    npc('porte', porte(K), px + .5, py, pz + .5, 0, 5.2);
-    var tx = px + 4.5, tz = pz - 2.5, ty = this.sol(tx, tz, py + 4, py - 5) || py;
+    npc('porte', porte(K), px + .5, py, pz + .5, Math.atan2(-vx, -vz), 5.2);
+    var tx = px + .5 + vx * 3 - vz * 4, tz = pz + .5 + vz * 3 + vx * 4, ty = this.sol(tx, tz, py + 4, py - 5); if (ty == null) { tx = px + .5 + vx * 3 + vz * 4; tz = pz + .5 + vz * 3 - vx * 4; ty = this.sol(tx, tz, py + 4, py - 5) || py; }
     this.trou = trou(K); this.trou.position.set(tx, ty, tz); this.root.add(this.trou);
-    npc('taupe', taupe(K), tx, ty, tz, .5);
+    npc('taupe', taupe(K), tx, ty, tz, Math.atan2(-vx, -vz));
     // Chipeur : 5 perchoirs puis son nid
     this.perchoirs = [[0, 0], [205, .55], [330, .6], [60, .5], [150, .35], [265, .3]].map(function (a, i) {
       if (i === 0) return { x: px + .5, y: py + 5.75, z: pz + .5 };
@@ -381,7 +387,7 @@
       }
     }
     function sommet(nom, cx, cz, r, haut, bas) { // le point le plus haut : un sac d'or
-      var best = null; for (var a = -r; a <= r; a += 2) for (var b = -r; b <= r; b += 2) { if (a * a + b * b > r * r) continue; var y = self.haut(cx + a, cz + b, haut, bas); if (y != null && (!best || y > best.y)) best = { x: cx + a, y: y, z: cz + b }; }
+      var best = null; for (var a = -r; a <= r; a += 2) for (var b = -r; b <= r; b += 2) { if (a * a + b * b > r * r) continue; var y = self.haut(cx + a, cz + b, haut, bas); if (y != null && (W.solid(cx + a, y + .5, cz + b) || W.solid(cx + a, y + 1.5, cz + b))) y = self.sol(cx + a, cz + b, haut, bas); if (y != null && (!best || y > best.y)) best = { x: cx + a, y: y, z: cz + b }; }
       if (best) poser(nom + ':sac', 'sac', best.x, best.y, best.z);
     }
     (meta.islands || []).forEach(function (il) {
@@ -435,7 +441,7 @@
   P.arrivees = function () { // les personnages apparaissent au fur et à mesure
     var s = this.s, n = s.cles.length;
     if (s.porte >= 1 && !s.vus.taupe) this.arrive('taupe', '⛑️ La terre bouge... Taupinette sort de son trou, juste à côté de la porte !');
-    if (s.porte >= 1 && !s.vus.pie && this.trouvees() >= 6) this.arrive('pie', '🐦 Une pie a volé la Clé du Vent ! Elle est perchée sur Dame Serrure.');
+    if (s.porte >= 1 && !s.vus.pie && this.trouvees() >= BUT_PIE) this.arrive('pie', '🐦 Un oiseau filou a volé la Clé du Vent ! Il est perché sur Dame Serrure.');
     if (!s.vus.croa && n >= 1) this.arrive('croa');
     if (!s.vus.chef && n >= 2) this.arrive('chef');
     if (s.porte >= 1 && !s.vus.bouh && this.game.night > .6) this.arrive('bouh', "👻 C'est la nuit... Quelqu'un fait « bouh » tout doucement à Grand-Ville, en bas !");
@@ -455,62 +461,63 @@
     var self = this, s = this.s, q = s.q, K = this.K, g = this.game, id = n.id, nb = s.cles.length;
     if (id === 'porte') {
       if (s.porte === 0) this.dire(n, ["Hmm... Hmmmm ? Oh ! Un visiteur ! Ça fait cent ans que personne ne m'a dit bonjour.", "Je suis DAME SERRURE. Derrière moi dort le plus gros trésor du monde : la SALLE AUX MILLE PIÈCES.",
-        { q: "Tu veux entrer, petit curieux ?", r: [['Oui ! Ouvre-toi !', "Ha ha ! Pas si vite. J'ai 5 serrures, il me faut 5 CLÉS."], ["C'est quoi, ce trésor ?", "Des montagnes de pièces d'or ! Mais j'ai 5 serrures, il me faut 5 CLÉS."]] },
+        { q: "Tu veux entrer, graine de héros ?", r: [['Oui ! Ouvre-toi !', "Ha ha ! Pas si vite. J'ai 5 serrures, il me faut 5 CLÉS."], ["C'est quoi, ce trésor ?", "Des montagnes de pièces d'or ! Mais j'ai 5 serrures, il me faut 5 CLÉS."]] },
         "Chaque clé est gardée par un ami. Ils arriveront un par un. Le premier est tout près... regarde par terre !"], function () { s.porte = 1; K.toast('🚪 Mission : trouve les 5 clés de Dame Serrure (carnet : J)', '#ffe066', true); self.arrivees(); self.sync(); self.sauver(); });
-      else if (s.porte === 1 && nb < 5) this.dire(n, [nb ? "Déjà " + nb + " clé" + (nb > 1 ? 's' : '') + " ! Mes serrures chatouillent de joie." : "Pas encore de clé ? Courage, petit curieux !",
-        { q: 'Tu veux un indice ?', r: [['Oui, où chercher ?', this.indice()], ['Non merci, je me débrouille !', 'Voilà un vrai aventurier ! Reviens vite.']] }]);
-      else if (s.porte === 1) this.dire(n, ["LES 5 CLÉS ! Clic, clac, cloc, clic, CLAC ! Oh, ça fait du bien.", "Une dernière chose : mon cadenas secret s'ouvre avec 3 calculs. Prêt ?"], function () {
-        self.demander({ title: '🚪 Le cadenas de Dame Serrure', intro: 'Réponds juste à 3 calculs pour ouvrir la Salle aux Mille Pièces !', need: 3, cat: 'calcul', level: 1, onSuccess: function () { self.ouvrir(); } }); });
+      else if (s.porte === 1 && nb < 5) this.dire(n, [["Pas encore de clé ? Courage, graine de héros !", "Une clé ! Ça chatouille ma serrure du milieu. Hi hi !", "Deux clés ! Je sens un courant d'air. C'est bon signe.", "Trois clés ! Encore deux et je bâille en grand.", "Quatre clés ! Je grince d'impatience. Écoute : criiiic !"][nb],
+        { q: 'Tu veux un indice ?', r: [['Oui, où chercher ?', this.indice()], ['Non merci, je me débrouille !', 'Quelle bravoure ! Reviens vite.']] }]);
+      else if (s.porte === 1) this.dire(n, ["LES 5 CLÉS ! Clic, clac, cloc, clic, CLAC ! Ouh, ça chatouille.", "Entre vite, avant que j'éternue !"], function () { self.ouvrir(); });
       else this.entrer();
     } else if (id === 'taupe') {
       var f = this.trouvees();
       if (q.taupe.stage === 0) this.dire(n, ["Sniff sniff ! Bonjour ! Moi c'est TAUPINETTE. Mon nez sent l'or à 100 mètres.", "Il y a des PIÈCES CACHÉES partout : derrière les maisons, au bord des îles, au fond du lac...",
         { q: 'Tu veux apprendre à les sentir ?', r: [['Oh oui !', "Tiens, je te prête mon FLAIR ! Regarde à gauche de l'écran : quand ça dit BRÛLANT, une pièce est tout près."], ['Ça sent quoi, une pièce ?', "Le chocolat doré ! Tiens, je te prête mon FLAIR. Regarde à gauche de l'écran : BRÛLANT veut dire tout près."]] },
         "Trouve " + BUT_TAUPE + " pièces cachées et je te donne la CLÉ DE TERRE. Juré, craché, creusé !"], function () { q.taupe.stage = 1; s.flair = 1; K.toast('⛑️ Mission : trouve ' + BUT_TAUPE + ' pièces cachées (tu en as ' + f + ')', '#ffcf3a', true); self.sync(); self.sauver(); });
-      else if (q.taupe.stage === 1 && f < BUT_TAUPE) this.dire(n, ["Tu as " + f + " pièce" + (f > 1 ? 's' : '') + " sur " + BUT_TAUPE + ". " + this.nez()]);
-      else if (q.taupe.stage === 1) this.dire(n, ["QUINZE PIÈCES ! Tu as un nez de championne... heu, de champion ! Enfin, un super nez.", "Voilà la CLÉ DE TERRE. Et prends aussi ma CARTE AUX TRÉSORS : des coffres sont enterrés sous des croix rouges !"], function () { q.taupe.stage = 3; s.carte = 1; self.joie(n); self.cle('terre'); K.toast('❌ Nouveau : des croix rouges marquent des coffres enterrés (carnet : J)', '#ff8a7a'); });
-      else this.dire(n, [this.nez(), { q: 'Autre chose ?', r: [['Il reste des coffres ?', this.resteCoffres()], ['Merci Taupinette !', 'De rien ! Creuse bien !']] }]);
+      else if (q.taupe.stage === 1 && f < BUT_TAUPE) this.dire(n, ["Tu as " + f + " pièce" + (f > 1 ? 's' : '') + " sur " + BUT_TAUPE + ". " + this.nez()], function () { self.poum(); });
+      else if (q.taupe.stage === 1) this.dire(n, [BUT_TAUPE + " PIÈCES ! Tu as un nez en or !", "Voilà la CLÉ DE TERRE. Et prends aussi ma CARTE AUX TRÉSORS : des coffres sont enterrés sous des croix rouges !"], function () { q.taupe.stage = 3; s.carte = 1; self.joie(n); self.cle('terre'); K.toast('❌ Nouveau : des croix rouges marquent des coffres enterrés (carnet : J)', '#ff8a7a'); });
+      else this.dire(n, [this.nez(), { q: 'Autre chose ?', r: [['Il reste des coffres ?', this.resteCoffres()], ['Quoi de neuf ?', "Chipeur ? Il m'a emprunté mon casque. Il l'a rendu plein de plumes."], ['Merci Taupinette !', 'De rien ! Creuse bien !']] }], function () { self.poum(); });
     } else if (id === 'pie') {
       if (q.pie.stage === 2) this.dire(n, ["Kra ! Bon, d'accord, tu cours plus vite que je ne vole. Moi c'est CHIPEUR.", "J'adore ce qui brille. Mais j'adore encore plus les devinettes !",
         { q: 'Si tu en réussis 2, je te rends la clé. On joue ?', r: [['On joue !', null], ['Pourquoi tu voles tout ?', "Je ne vole pas, j'EMPRUNTE. Très longtemps. Allez, on joue !"]] }], function () {
           self.demander({ title: '🐦 Les devinettes de Chipeur', intro: 'Réponds juste à 2 questions et Chipeur rend la Clé du Vent !', need: 2, cat: 'mixte', level: 1, onSuccess: function () { q.pie.stage = 3; self.joie(n); self.cle('vent'); self.voler(0); } }); });
-      else if (q.pie.stage >= 3) this.dire(n, [["D'ici, je vois tout ce qui brille. Toi, tu brilles pas mal !", "Kra ! Une pièce cachée, ça se voit mieux d'en haut. Grimpe !", "Je garde la porte. Enfin... je la regarde."][Math.floor(Math.random() * 3)]]);
+      else if (q.pie.stage >= 3) this.dire(n, [this.tour('pie', ["D'ici, je vois tout ce qui brille. Toi, tu brilles pas mal !", "Kra ! Une pièce cachée, ça se voit mieux d'en haut. Grimpe !", "Je garde la porte. Enfin... je la regarde.", "Taupinette dit que je vole. Moi je dis que je range. Ailleurs."])]);
     } else if (id === 'croa') {
       if (q.croa.stage === 0) this.dire(n, ["CROÂ ! Incline-toi ! Je suis SA MAJESTÉ CROÂ, roi du lac et de 3 nénuphars.", "Catastrophe royale : mes 6 MOUCHES DORÉES se sont envolées pendant ma sieste !",
-        { q: 'Les attraperas-tu pour ton roi ?', r: [['Oui, Majesté !', 'Bien ! Elles volent autour du lac. Saute pour les toucher !'], ['Vous allez les manger ?', "Jamais ! Ce sont mes amies. Elles me racontent des blagues. Elles volent autour du lac, saute pour les toucher !"]] }],
+        { q: 'Les attraperas-tu pour ton roi ?', r: [['Oui, Majesté !', 'Bien ! Elles volent autour du lac. Attention, elles sont malignes : la première fois, elles filent !'], ['Vous allez les manger ?', "Jamais ! Ce sont mes amies. Elles me racontent des blagues. Elles volent autour du lac, saute pour les toucher !"]] }],
         function () { q.croa.stage = 1; K.toast('🐸 Mission : attrape les 6 mouches dorées autour du lac', '#7cff6a', true); self.sync(); self.sauver(); });
       else if (q.croa.stage === 1) { var r = 6 - q.croa.got.length; this.dire(n, ['Encore ' + r + ' mouche' + (r > 1 ? 's' : '') + ' ! Elles brillent en jaune, tout autour du lac. Croâ !']); }
-      else if (q.croa.stage === 2) this.dire(n, ["Mes mouches ! Bzz bzz, oui oui, moi aussi je vous aime.", "Tu es un vrai chevalier du lac. Reçois la CLÉ D'EAU, trouvée au fond de ma mare !"], function () { q.croa.stage = 3; self.joie(n); self.cle('eau'); });
-      else this.dire(n, [["Sais-tu pourquoi les grenouilles sont toujours contentes ? Elles mangent ce qui les embête. Croâ croâ croâ !", "Un roi sans couronne, c'est juste une grenouille. Une grenouille sans roi, c'est tranquille.", "Au fond du lac, quelque chose brille. Je dis ça, je dis rien. Croâ."][Math.floor(Math.random() * 3)]]);
+      else if (q.croa.stage === 2) this.dire(n, ["Mes mouches ! Bzz bzz, oui oui, moi aussi je vous aime.", "Tu es l'ami des mouches, donc l'ami du roi. Reçois la CLÉ D'EAU, trouvée au fond de mon lac !"], function () { q.croa.stage = 3; self.joie(n); self.cle('eau'); });
+      else this.dire(n, [this.tour('croa', ["Sais-tu pourquoi les grenouilles sont toujours contentes ? Elles sautent par-dessus ce qui les embête. Croâ croâ croâ !", "Au fond du lac, quelque chose brille. Je dis ça, je dis rien. Croâ.", "La soupe de Tambouille ? J'ai goûté. J'ai fait croâ pendant trois jours.", "Un roi sans couronne, c'est juste une grenouille. Une grenouille sans roi, c'est tranquille."])]);
     } else if (id === 'chef') {
       if (q.chef.stage === 0) this.dire(n, ["Oh là là là là ! Ma SOUPE DES HÉROS n'a aucun goût ! Je suis le CHEF TAMBOUILLE, et c'est la honte.", "Il me manque 3 ingrédients, tout là-haut dans le ciel : le CHAMPIGNON BLEU de l'Île Forêt, le GLAÇON ÉTERNEL de l'Île Glacée et le PIMENT DE LAVE de l'Île Volcan.",
         { q: 'Tu peux me les rapporter ?', r: [['Oui Chef !', "Magnifique ! Chacun brille avec un grand rayon de lumière. Tu ne peux pas les rater."], ["Elle est bonne, ta soupe ?", "Elle donne un CŒUR EN PLUS à ceux qui la goûtent ! Les ingrédients brillent avec un grand rayon de lumière."]] }],
         function () { q.chef.stage = 1; K.toast("👨‍🍳 Mission : rapporte 3 ingrédients des îles Forêt, Glacée et Volcan", '#ff8a6a', true); self.sync(); self.sauver(); });
-      else if (q.chef.stage === 1) { var manque = this.ingr.filter(function (o, i) { return q.chef.got.indexOf(i) < 0; }).map(function (o) { return o.nom + ' (' + o.ou + ')'; }); this.dire(n, ['Il me manque encore : ' + manque.join(', ') + '. Vite, ça refroidit !']); }
+      else if (q.chef.stage === 1) { var manque = this.ingr.filter(function (o, i) { return q.chef.got.indexOf(i) < 0; }).map(function (o) { return o.nom + ' (sur ' + o.ou + ')'; }); this.dire(n, ['Il me manque encore : ' + manque.join(', ') + '. Vite, ça refroidit !']); }
       else if (q.chef.stage === 2) this.dire(n, ["Les 3 ingrédients ! Hop, hop, hop, dans la marmite !", "Attention, il faut bien doser. Aide-moi à compter les cuillères !"], function () {
         self.demander({ title: '👨‍🍳 La Soupe des Héros', intro: 'Réponds juste à 2 calculs pour bien doser la soupe !', need: 2, cat: 'calcul', level: 1, onSuccess: function () { self.soupe(); } }); });
-      else this.dire(n, [["Un bon héros mange sa soupe. Un très bon héros en reprend.", "Mon secret ? Une pincée de courage. Et beaucoup de fromage.", "Si tu trouves une pièce dans ta soupe, c'est normal. Je cuisine au trésor."][Math.floor(Math.random() * 3)]], function () { g.player.heal(999); });
+      else this.dire(n, [this.tour('chef', ["Un bon héros mange sa soupe. Un très bon héros en reprend. Tiens, ta vie est remplie !", "Bouh adore ma soupe. Elle lui passe à travers, mais il adore.", "Mon secret ? Une pincée de courage. Et beaucoup de fromage.", "Si tu trouves une pièce dans ta soupe, c'est normal. Je cuisine au trésor."])], function () { g.player.heal(999); });
     } else if (id === 'bouh') {
-      if (q.bouh.stage === 0) this.dire(n, ["B... bouh ? Tu... tu n'as pas peur de moi ? Trop bien ! Moi c'est BOUH.", "Tout le monde dort la nuit. Je n'ai personne avec qui jouer...",
+      if (g.night <= .35 && q.bouh.stage !== 1 && q.bouh.stage !== 2) this.dire(n, ["Zzz... Hein ? Il fait jour ! Les fantômes dorment le jour. Reviens quand la lune se lève, on jouera !"]);
+      else if (q.bouh.stage === 0) this.dire(n, ["B... bouh ? Tu... tu n'as pas peur de moi ? Trop bien ! Moi c'est BOUH.", "Tout le monde dort la nuit. Je n'ai personne avec qui jouer...",
         { q: 'On joue à cache-cache ?', r: [['Oui ! Cache-toi !', "Youpi ! Je me cache 3 fois dans Grand-Ville. Écoute bien : quand tu es tout près, je rigole !"], ["Tu es un vrai fantôme ?", "Un vrai de vrai ! Mais un gentil. Allez, je me cache 3 fois dans Grand-Ville. Quand tu es tout près, je rigole !"]] }],
-        function () { q.bouh.stage = 1; q.bouh.n = 0; self.cacher(); K.toast('👻 Mission : trouve Bouh 3 fois dans Grand-Ville (la nuit)', '#b38cff', true); self.sauver(); });
+        function () { q.bouh.stage = 1; q.bouh.n = 0; self.cacher(); K.toast('👻 Mission : trouve Bouh 3 fois dans Grand-Ville', '#b38cff', true); self.sauver(); });
       else if (q.bouh.stage === 2) this.dire(n, ["Tu m'as trouvé 3 fois ! Tu es mon meilleur ami de toute ma vie de fantôme.", "Tiens, j'ai trouvé ça dans un grenier. Ça brille comme la lune : la CLÉ DE LUNE !"], function () { q.bouh.stage = 3; self.joie(n); self.cle('lune'); });
-      else if (q.bouh.stage >= 3) this.dire(n, [["Reviens jouer quand tu veux ! Je suis là toutes les nuits.", "Tu sais garder un secret ? Sur les toits, il y a des sacs d'or.", "Bouh ! ... Même pas peur ? Zut."][Math.floor(Math.random() * 3)]]);
+      else if (q.bouh.stage >= 3) this.dire(n, [this.tour('bouh', ["Tu sais garder un secret ? Sur les toits, il y a des sacs d'or.", "Dame Serrure ronfle la nuit. On dirait une porte qui grince. Ah ben oui.", "Bouh ! ... Même pas peur ? Zut.", "Reviens jouer quand tu veux ! Je suis là toutes les nuits."])]);
     } else if (id === 'barbe') {
       if (q.barbe.stage === 0) this.dire(n, ["HO HO HO ! Enfin quelqu'un ! Je suis BARBE-D'OR, l'arrière-arrière-grand-père de Capitaine Moustache.", "J'ai mis 300 ans à remplir cette salle. Sers-toi, tout est pour toi : marche sur les tas de pièces !",
         { q: "Mais le GRAND COFFRE, tout en haut de la montagne d'or, se mérite.", r: [['Je suis prêt !', null], ["Il y a quoi dedans ?", "500 pièces d'or d'un coup, moussaillon ! Allez, au travail."]] }], function () {
-          self.demander({ title: "🏴‍☠️ L'épreuve de Barbe-d'Or", intro: 'Réponds juste à 3 calculs pour ouvrir le Grand Coffre !', need: 3, cat: 'calcul', level: 1, onSuccess: function () { q.barbe.stage = 1; self.joie(n); K.toast("🏴‍☠️ Le Grand Coffre est ouvert ! Monte en haut de la montagne d'or.", '#ffe066', true); self.sauver(); } }); });
+          self.demander({ title: "🏴‍☠️ L'épreuve de Barbe-d'Or", intro: 'Réponds juste à 3 calculs pour ouvrir le Grand Coffre !', need: 3, cat: 'calcul', level: 1, onSuccess: function () { q.barbe.stage = 1; self.joie(n); K.toast("🏴‍☠️ Le Grand Coffre est déverrouillé ! Grimpe tout en haut de la montagne d'or.", '#ffe066', true); self.sauver(); } }); });
       else { var jour = new Date().toISOString().slice(0, 10);
         if (s.cadeau !== jour) this.dire(n, ["Te revoilà, moussaillon ! Tiens, ton sac d'or du jour. Reviens demain, il y en aura un autre !"], function () { s.cadeau = jour; self.gagner(VALEUR.cadeau, 'tresor'); self.son('coin'); self.joie(n); K.toast("🪙 Cadeau de Barbe-d'Or : +" + VALEUR.cadeau + ' pièces', '#ffe066'); self.sauver(); });
-        else this.dire(n, [["Dis bonjour à Moustache pour moi. Et dis-lui de se peigner.", "Un trésor, c'est bien. Des amis pour le partager, c'est mieux.", "Reviens demain : j'aurai un nouveau sac d'or pour toi."][Math.floor(Math.random() * 3)]]); }
+        else this.dire(n, [this.tour('barbe', ["Dis bonjour à Moustache pour moi. Et dis-lui de se peigner.", "Un trésor, c'est bien. Des amis pour le partager, c'est mieux.", "Reviens demain : j'aurai un nouveau sac d'or pour toi."])]); }
     }
   };
+  P.tour = function (id, l) { var b = this.s.bla; b[id] = (b[id] || 0) + 1; return l[(b[id] - 1) % l.length]; };
   P.indice = function () {
     var s = this.s, q = s.q;
     if (q.taupe.stage < 3) return "Taupinette est juste à côté de moi. Trouve " + BUT_TAUPE + " pièces cachées pour elle.";
-    if (q.pie.stage < 3) return s.vus.pie ? "Cette chipie de pie m'a volé une clé ! Cours-lui après, de perchoir en perchoir." : "Continue à chercher des pièces. Quelqu'un qui aime ce qui brille va venir...";
+    if (q.pie.stage < 3) return s.vus.pie ? "Ce filou de Chipeur m'a volé une clé ! Cours après lui, de perchoir en perchoir." : "Continue à chercher des pièces. Quelqu'un qui aime ce qui brille va venir...";
     if (q.croa.stage < 3) return "Descends sous les nuages : un roi grenouille t'attend au bord du lac.";
-    if (q.chef.stage < 3) return "Un cuisinier s'est installé au Village des Prés, en bas. Sa soupe sent... rien du tout.";
+    if (q.chef.stage < 3) return "Un cuisinier s'est installé au Village des Prés, en bas. Sa soupe ne sent... rien du tout.";
     return "La dernière clé se cache la nuit, à Grand-Ville. N'aie pas peur de dire « bouh » !";
   };
   P.proche = function () { // la pièce cachée la plus proche
@@ -524,7 +531,11 @@
     if (dy < -25) return "Mon nez dit : la plus proche est tout en bas, sous les nuages !";
     if (dy > 25) return "Mon nez dit : la plus proche est là-haut, sur une île du ciel !";
     var d = Math.round(hyp(pr.c.x - p.x, pr.c.z - p.z));
-    return "Mon nez dit : il y en a une à " + d + " pas d'ici. Regarde ton flair, à gauche de l'écran !";
+    return "Je tape du pied... POUM ! Il y en a une à " + d + " pas d'ici. Regarde le rayon doré et cours !";
+  };
+  P.poum = function () { // Taupinette montre la pièce la plus proche avec un rayon, 20 secondes
+    var pr = this.proche(); if (!pr || pr.d > 90) return; if (!this.rayon) { this.rayon = this.K.beam(0xffe066, 30, .3); this.root.add(this.rayon); }
+    this.rayon.position.set(pr.c.x, pr.c.y - .5, pr.c.z); this.rayon.visible = true; this.rayonT = 20; this.rayonC = pr.c; this.son('slam', 1.4); var n = this.by.taupe; n.saut = .5;
   };
   P.resteCoffres = function () { var s = this.s, r = this.croix.filter(function (c) { return s.coffres.indexOf(c.id) < 0; }); return r.length ? 'Encore ' + r.length + ' ! Le prochain est ' + r[0].ou + '. Cherche la croix rouge.' : 'Tu les as tous déterrés ! Quel creuseur !'; };
   P.soupe = function () {
@@ -546,7 +557,7 @@
     if (!s.tresorVu) { s.tresorVu = 1; this.K.popup({ title: 'LA SALLE AUX MILLE PIÈCES !', text: "🪙 Des montagnes de pièces d'or, rien que pour toi", sub: 'Marche sur les tas pour tout ramasser', color: '#ffd34d', legendary: true });
       this.medaille('av-tresor', 'La Salle aux Mille Pièces', '💰', 'Le plus gros trésor du monde'); var A = typeof window !== 'undefined' && window.MCArgent; if (A && A.exploit) try { A.exploit('tresor'); } catch (x) { } this.sauver(); }
   };
-  P.sortir = function () { var n = this.by.porte, pl = this.game.player; pl.pos.set(n.x, n.y + .2, n.z - 3); pl.vel && pl.vel.set(0, 0, 0); this.son('portal'); };
+  P.sortir = function () { var n = this.by.porte, pl = this.game.player; pl.pos.set(n.x + this.devant.x * 3.5, n.y + .2, n.z + this.devant.z * 3.5); pl.vel && pl.vel.set(0, 0, 0); this.son('portal'); };
   P.voler = function (i) { // Chipeur s'envole vers un perchoir
     var m = this.by.pie.m, b = this.perchoirs[i]; this.vol = { a: { x: m.position.x, y: m.position.y, z: m.position.z }, b: b, t: 0, dur: Math.max(1, Math.min(2.4, hyp(b.x - m.position.x, b.z - m.position.z) / 14)) };
     this.son('flap'); this.son('bird', 1.3);
@@ -554,7 +565,7 @@
 
   // ---------- pastille à gauche et carnet d'aventures ----------
   P.peindreChip = function () {
-    var c = this.chip; if (!c) return; var s = this.s, h = '<i>📖 ' + this.K.tx('Carnet : J') + '</i>';
+    var c = this.chip; if (!c) return; var s = this.s, h = '<i>📖 ' + (this.game.touch ? 'Carnet' : 'Carnet : J') + '</i>';
     if (s.porte >= 1) h += '<i>🗝️ ' + s.cles.length + ' / 5</i>';
     if (this.built && (s.flair || this.trouvees())) h += '<i>🪙 ' + this.trouvees() + ' / ' + this.total() + '</i>';
     if (!(typeof window !== 'undefined' && window.MCArgent) && s.bourse) h += '<i>💰 ' + s.bourse + '</i>';
@@ -572,15 +583,15 @@
     l('pie', q.pie.stage >= 3 ? 2 : 1, q.pie.stage < 2 ? "Il a volé la Clé du Vent ! Approche-toi : il s'envole vers un autre perchoir. Suis les plumes jusqu'à son nid (" + q.pie.hop + ' / 5).' : q.pie.stage === 2 ? 'Il est dans son nid. Parle-lui et réponds à ses devinettes.' : 'Clé du Vent gagnée ✅');
     l('croa', q.croa.stage >= 3 ? 2 : 1, q.croa.stage === 0 ? 'Va lui parler : ' + QUI.croa.ou + '.' : q.croa.stage === 1 ? 'Attrape ses 6 mouches dorées autour du lac (' + q.croa.got.length + ' / 6).' : q.croa.stage === 2 ? 'Retourne le voir avec les mouches !' : "Clé d'Eau gagnée ✅");
     l('chef', q.chef.stage >= 3 ? 2 : 1, q.chef.stage === 0 ? 'Va lui parler : ' + QUI.chef.ou + '.' : q.chef.stage === 1 ? 'Rapporte 3 ingrédients des îles Forêt, Glacée et Volcan (' + q.chef.got.length + ' / 3). Ils ont un grand rayon de lumière.' : q.chef.stage === 2 ? 'Retourne le voir avec les ingrédients !' : 'Clé de Feu gagnée ✅');
-    l('bouh', q.bouh.stage >= 3 ? 2 : 1, q.bouh.stage === 0 ? 'Va lui parler la nuit : ' + QUI.bouh.ou + '.' : q.bouh.stage === 1 ? 'Cache-cache à Grand-Ville, la nuit (' + q.bouh.n + ' / 3). Quand il rigole, il est tout près !' : q.bouh.stage === 2 ? 'Tu as gagné : parle-lui !' : 'Clé de Lune gagnée ✅');
-    l('barbe', q.barbe.stage >= 1 && s.grand ? 2 : 1, q.barbe.stage === 0 ? 'Il garde le Grand Coffre, dans la salle.' : (s.grand ? '' : 'Le Grand Coffre est ouvert, en haut de la montagne d\'or. ') + 'Il te donne un sac d\'or chaque jour.');
+    l('bouh', q.bouh.stage >= 3 ? 2 : 1, q.bouh.stage === 0 ? 'Il dort le jour. Va lui parler la nuit, à Grand-Ville, en bas.' : q.bouh.stage === 1 ? 'Cache-cache à Grand-Ville (' + q.bouh.n + ' / 3). Quand il rigole, il est tout près !' : q.bouh.stage === 2 ? 'Tu as gagné : parle-lui !' : 'Clé de Lune gagnée ✅');
+    l('barbe', q.barbe.stage >= 1 && s.grand ? 2 : 1, q.barbe.stage === 0 ? 'Il garde le Grand Coffre, dans la salle.' : (s.grand ? '' : 'Le Grand Coffre est déverrouillé, tout en haut de la montagne d\'or. ') + 'Il te donne un sac d\'or chaque jour.');
     h += '</div><h3>Les secrets</h3><div class="av-g"><div class="av-l"><span>🪙</span><div><b>Pièces cachées : ' + f + ' / ' + (this.built ? this.total() : '?') + '</b><br>Partout : sur les îles, dans les villages, au fond du lac. Elles ne brillent pas de loin, il faut fouiller !</div></div>';
     var ns = this.built ? this.pieces.filter(function (c) { return c.sorte === 'sac'; }).length : '?';
     h += '<div class="av-l"><span>💰</span><div><b>Sacs d\'or : ' + s.sacs.length + ' / ' + ns + '</b><br>Tout en haut : le sommet de chaque île, les toits des villages, le bout du monde.</div></div>';
     if (s.carte && this.built) { var rc = this.croix.filter(function (c) { return s.coffres.indexOf(c.id) < 0; }); h += '<div class="av-l ' + (rc.length ? '' : 'fait') + '"><span>❌</span><div><b>Coffres enterrés : ' + s.coffres.length + ' / ' + this.croix.length + '</b><br>' + (rc.length ? 'Cherche les croix rouges : ' + rc.map(function (c) { return c.ou; }).join(' ; ') + '.' : 'Tous déterrés !') + '</div></div>'; }
     else h += '<div class="av-l mystere"><span>❓</span><div><b>???</b><br>Un secret de Taupinette...</div></div>';
     h += '<div class="av-l"><span>🌠</span><div><b>Étoiles filantes : ' + s.etoiles + '</b><br>De temps en temps, une étoile tombe du ciel. Cours la ramasser avant qu\'elle s\'éteigne !</div></div>';
-    h += '</div><button>' + this.K.tx('Fermer (J)') + '</button></div>'; k.innerHTML = h; k.classList.remove('cache');
+    h += '</div><button>' + (this.game.touch ? 'Fermer' : 'Fermer (J)') + '</button></div>'; k.innerHTML = h; k.classList.remove('cache');
   };
 
   // ---------- animation ----------
@@ -597,7 +608,7 @@
   P.update = function (dt) {
     var g = this.game, K = this.K, I = K.I, pl = g.player, p = pl.pos, s = this.s, self = this;
     if (!this.built) { if (I.world !== 'iles') return; this.build(); }
-    this.t += dt; var t = this.t, joue = I.mode === 'playing', iles = I.world === 'iles', salle = iles && this.dansSalle();
+    this.t += dt; var nuit = g.night > .35, t = this.t, joue = I.mode === 'playing', iles = I.world === 'iles', salle = iles && this.dansSalle();
     this.root.visible = iles;
     if (this.chip) this.chip.classList.toggle('cache', !(joue && iles) || !!(g.riddles && g.riddles.open));
     if (this.cntOuvert && !joue) this.carnet(false);
@@ -611,13 +622,15 @@
       if (hyp(p.x - w.m.position.x, p.z - w.m.position.z) > 11 || !joue) this.fin();
       else if (c.age > .25 && g.input.hit('KeyE')) { g.input.pressed.delete('KeyE'); this.suite(); }
     }
+    if (nuit !== this.nuitAv) { if (nuit && this.nuitAv === false && s.vus.bouh && s.q.bouh.stage === 0 && joue) K.toast('🌙 La nuit tombe : Bouh se réveille à Grand-Ville !', '#b38cff'); this.nuitAv = nuit; }
+    if (this.rayonT > 0) { this.rayonT -= dt; if (this.rayonT <= 0 || this.prise(this.rayonC)) { this.rayonT = 0; this.rayon.visible = false; } }
     this.sauveT -= dt; this.arriveesT = (this.arriveesT || 0) - dt; if (this.arriveesT <= 0) { this.arriveesT = 1.5; this.arrivees(); }
 
     // personnages
-    var pres = null, dmin = 3.4, peutParler = !this.conv && joue && !pl.vehicle && !(g.riddles && g.riddles.open), nuit = g.night > .35;
+    var pres = null, dmin = 3.4, peutParler = !this.conv && joue && !pl.vehicle && !(g.riddles && g.riddles.open);
     this.npcs.forEach(function (n) {
       var m = n.m, id = n.id, q = s.q[id], ici = self.visible(id);
-      if (id === 'bouh') ici = ici && (nuit || q.stage === 2);
+      if (id === 'bouh' && !nuit && q.stage !== 1 && n.coucouT <= 0 && ici) { n.coucouT = 6; self.bulle(n, '💤 Zzz...', 4); }
       if (id === 'porte' || id === 'taupe' || id === 'pie') ici = ici && !salle; if (id === 'barbe') ici = salle;
       n.talkT = Math.max(0, n.talkT - dt); n.coucouT = Math.max(0, n.coucouT - dt);
       if (!ici) { m.visible = false; n.mark.visible = false; n.phare.visible = false; if (n.bulle) n.bulle.visible = false; if (id === 'taupe') self.trou.visible = false; return; }
@@ -630,7 +643,7 @@
       if (id === 'pie' && q.stage < 2) k2 = null; if (id === 'barbe' && q.stage >= 1) k2 = null;
       if (id === 'bouh' && n.cache) k2 = null;
       n.mark.userData.set(k2); if (k2) n.mark.position.set(mx, m.position.y + n.h + .6 + sin(t * 3) * .1, mz);
-      n.phare.visible = !!k2 && d > 14 && !salle; if (n.phare.visible) n.phare.position.set(mx, m.position.y + n.h + 1, mz);
+      n.phare.visible = (!!k2 || (id === 'pie' && q.stage < 2 && !self.vol)) && d > 9 && !salle; if (n.phare.visible) n.phare.position.set(mx, m.position.y + n.h + 1, mz);
       if (d > 70) return;
       // regarde le joueur, salue, parle
       if (id !== 'porte' && !(id === 'pie' && self.vol)) { var v = (d < 10 ? Math.atan2(-(p.x - mx), -(p.z - mz)) : n.yaw0) - m.rotation.y; m.rotation.y += Math.atan2(sin(v), cos(v)) * Math.min(1, dt * 5); }
@@ -663,13 +676,13 @@
     var bq = s.q.bouh, bo = this.by.bouh;
     if (bo.mats) { var op = bo.cache ? Math.max(.06, Math.min(.9, 1.5 - hyp(p.x - bo.m.position.x, p.z - bo.m.position.z) / 7)) : .9; bo.mats.forEach(function (mt) { mt.opacity += (op - mt.opacity) * Math.min(1, dt * 6); }); }
     if (bq.stage === 1 && s.vus.bouh) {
-      if (!bo.cache && !this.conv) this.cacher();
-      if (nuit && bo.cache) {
+      if (!bo.cache && !this.conv) { bo.attente = (bo.attente == null ? 0 : bo.attente) - dt; if (bo.attente <= 0) { bo.attente = null; this.cacher(); } }
+      if (bo.cache) {
         var db = hyp(p.x - bo.m.position.x, p.z - bo.m.position.z); bo.rireT = (bo.rireT || 0) - dt;
         if (db < 16 && bo.rireT <= 0) { bo.rireT = 4; this.son('villager', 2.6); K.toast(db < 8 ? '👻 Hi hi hi ! (tout près !)' : '👻 hi hi... (pas loin)', '#b38cff'); }
         if (db < 2.6 && Math.abs(p.y - bo.m.position.y) < 4 && joue && !pl.vehicle) {
           bq.n++; bo.cache = false; this.joie(bo); this.son('pickup'); this.bulle(bo, 'Trouvé !', 2.5);
-          if (bq.n >= 3) { bq.stage = 2; K.toast('👻 Trouvé 3 fois ! Parle à Bouh.', '#b38cff', true); } else { K.toast('👻 Bouh ! Trouvé ' + bq.n + ' / 3. Il file se cacher ailleurs...', '#b38cff'); this.game.later(2, function () { if (s.q.bouh.stage === 1) self.cacher(); }); bo.cache = false; bo.attente = 2.2; }
+          if (bq.n >= 3) { bq.stage = 2; K.toast('👻 Trouvé 3 fois ! Parle à Bouh.', '#b38cff', true); } else { K.toast('👻 Bouh ! Trouvé ' + bq.n + ' / 3. Il file se cacher ailleurs...', '#b38cff'); bo.attente = 2.4; }
           this.sauver();
         }
       }
@@ -679,6 +692,7 @@
     if (cq.stage === 1) this.mouches.forEach(function (o, i) {
       if (!o.m.visible) return; var a = t * 1.3 + o.ph, x = o.x + cos(a) * 1.6, z = o.z + sin(a * 1.3) * 1.6, y = o.y + sin(t * 2.1 + o.ph) * .5;
       o.m.position.set(x, y, z); o.m.rotation.y = -a; o.m.userData.a.rotation.z = sin(t * 40) * .8; o.m.userData.b.rotation.z = -sin(t * 40) * .8;
+      if (!o.fui && hyp(p.x - x, p.z - z) < 3.2) { o.fui = 1; var fa = Math.atan2(z - p.z, x - p.x), nx = o.x + cos(fa) * 5, nz = o.z + sin(fa) * 5, ny = self.sol(nx, nz, o.y + 4, o.y - 6); if (ny != null) { o.x = nx; o.z = nz; o.y = ny + 1.3; } self.son('whoosh', 1.8); K.toast('🪰 Bzzz ! Raté ! Elle file un peu plus loin...', '#ffe066'); return; }
       if (hyp(p.x - x, p.z - z) < 1.7 && p.y + 2.6 > y && p.y - .6 < y) {
         cq.got.push(i); o.m.visible = false; self.eclat(x, y, z, [0xffd34d, 0xffffff], 14, 3); self.son('pickup', 1.5);
         if (cq.got.length >= 6) { cq.stage = 2; K.toast('🐸 Les 6 mouches ! Retourne voir Sa Majesté Croâ', '#7cff6a', true); } else K.toast('🪰 Mouche dorée ' + cq.got.length + ' / 6', '#7cff6a'); self.sauver();
