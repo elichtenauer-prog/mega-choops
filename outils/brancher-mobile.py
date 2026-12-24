@@ -10,7 +10,7 @@ def une(a, b):
     if n != 1: sys.exit(f'point de branchement trouvé {n} fois : {a[:60]}')
     s = s.replace(a, b)
 une('this.exposeTestHooks(),e.setAnimationLoop(', 'this.exposeTestHooks(),window.MCMobile&&window.MCMobile(this),e.setAnimationLoop(')
-une('<head><script src="amis.js?v=1"></script>', '<head><script src="amis.js?v=1"></script><script src="mobile.js?v=2"></script>')
+une('<head><script src="amis.js?v=1"></script>', '<head><script src="amis.js?v=1"></script><script src="mobile.js?v=3"></script>')
 # phrase du tutoriel mal traduite sur téléphone (« regarde avec la glisse le doigt ou les ← → »)
 une('O6=[[', 'O6=[[/regarde avec la \\{souris\\} ou les \\[←\\]\\[→\\]/g,"glisse le doigt à droite pour regarder"],[')
 f.write_text(s, encoding='utf-8'); print('branché')

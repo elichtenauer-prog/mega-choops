@@ -62,3 +62,19 @@ function mc_paul_garder($json, $base) { $d = mc_paul_db(); $d->exec('BEGIN IMMED
   $q = $d->prepare('INSERT INTO paul VALUES(?,?,?,?)'); $q->bindValue(1, $rev + 1, PDO::PARAM_INT); $q->bindValue(2, time(), PDO::PARAM_INT); $q->bindValue(3, date('Y-m-d')); $q->bindValue(4, gzencode($json, 6), PDO::PARAM_LOB); $q->execute();
   $d->prepare('DELETE FROM paul WHERE rev <= ? AND (quand < ? OR rev NOT IN (SELECT MAX(rev) FROM paul GROUP BY jour))')->execute([$rev - 9, time() - 60 * 86400]);
   $d->exec('COMMIT'); return $rev + 1; }
+// Parties des autres joueurs (un code d'achat = une partie gardée sur le site), dans la même base à part que celle de Paul.
+// Un compte est ouvert quand un code d'achat est accepté (verifier.php) : sans cela, un jeton inconnu ne peut rien enregistrer.
+function mc_compte_id($jeton) { return is_string($jeton) && preg_match('/^[a-f0-9]{64}\z/', $jeton) ? mc_h('compte|' . $jeton) : null; }
+function mc_parties_db() { $d = mc_paul_db();
+  $d->exec('CREATE TABLE IF NOT EXISTS comptes(id TEXT PRIMARY KEY, cree INTEGER)');
+  $d->exec('CREATE TABLE IF NOT EXISTS parties(id TEXT, rev INTEGER, quand INTEGER, jour TEXT, partie BLOB, PRIMARY KEY(id, rev))'); return $d; }
+function mc_compte_ouvrir($jeton) { $id = mc_compte_id($jeton); if ($id) mc_parties_db()->prepare('INSERT OR IGNORE INTO comptes VALUES(?,?)')->execute([$id, time()]); }
+function mc_compte_connu($id) { $q = mc_parties_db()->prepare('SELECT 1 FROM comptes WHERE id = ?'); $q->execute([$id]); return (bool)$q->fetchColumn(); }
+function mc_partie_lire($id) { $q = mc_parties_db()->prepare('SELECT rev, partie FROM parties WHERE id = ? ORDER BY rev DESC LIMIT 1'); $q->execute([$id]); $r = $q->fetch(PDO::FETCH_ASSOC);
+  return $r ? ['rev' => (int)$r['rev'], 'partie' => gzdecode($r['partie'])] : ['rev' => 0, 'partie' => null]; }
+// Même règle que pour Paul : on n'enregistre que si l'appareil partait de la dernière version. Garde les 5 dernières et la dernière de chaque jour sur 30 jours.
+function mc_partie_garder($id, $json, $base) { $d = mc_parties_db(); $d->exec('BEGIN IMMEDIATE');
+  $q = $d->prepare('SELECT COALESCE(MAX(rev), 0) FROM parties WHERE id = ?'); $q->execute([$id]); $rev = (int)$q->fetchColumn(); if ($rev !== $base) { $d->exec('ROLLBACK'); return null; }
+  $q = $d->prepare('INSERT INTO parties VALUES(?,?,?,?,?)'); $q->bindValue(1, $id); $q->bindValue(2, $rev + 1, PDO::PARAM_INT); $q->bindValue(3, time(), PDO::PARAM_INT); $q->bindValue(4, date('Y-m-d')); $q->bindValue(5, gzencode($json, 6), PDO::PARAM_LOB); $q->execute();
+  $d->prepare('DELETE FROM parties WHERE id = ? AND rev <= ? AND (quand < ? OR rev NOT IN (SELECT MAX(rev) FROM parties WHERE id = ? GROUP BY jour))')->execute([$id, $rev - 4, time() - 30 * 86400, $id]);
+  $d->exec('COMMIT'); return $rev + 1; }
