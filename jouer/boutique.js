@@ -1123,7 +1123,7 @@
       m.rotation.y = g === 'voiture' ? 0.2 : g === 'dos' ? Math.PI - 0.3 : g === 'pied' ? -0.6 : -0.12;
       this.objet.visible = false; this.scene.add(m); this.viser(this.cam, cadre, 1);
       if (cadre === 'tout' || cadre === 'dos') { this.cam.position.z *= 0.78; this.cam.position.x *= 0.78; this.cam.lookAt(0, 1.13, 0); }
-      if (cadre === 'auto') this.cam.position.multiplyScalar(0.62);
+      if (cadre === 'auto') this.cam.position.multiplyScalar(0.44);
       r.setViewport(0, 0, c, c); r.render(this.scene, this.cam);
       var x = p.toile.getContext('2d'), k = Math.floor(c * dpr); x.clearRect(0, 0, 160, 160); x.drawImage(this.toile, 0, this.toile.height - k, k, k, 0, 0, 160, 160);
       r.setViewport(0, 0, this.tw, this.th); this.ranger(m); this.objet.visible = true; p.fait = true; p.case_.replaceWith(p.toile);
@@ -1192,7 +1192,9 @@
       if (!m.parent) return false;
       var d = m.userData, x = m.position, a = d.bqPos || (d.bqPos = x.clone()), v = Math.hypot(x.x - a.x, x.z - a.z) / Math.max(dt, 0.001);
       a.copy(x); d.bqVite = (d.bqVite || 0) + (Math.min(14, v) - (d.bqVite || 0)) * Math.min(1, dt * 6);
-      if (m.visible) self.flotter(m, dt, p.vehicle && m === p.model ? 0 : d.bqVite); return true;
+      var assis = !!p.vehicle && m === p.model;   // assis, la cape s'arrête au siège et la queue se range
+      if (d.bqAssis !== assis || assis) { d.bqAssis = assis; (d.bqFlots || []).forEach(function (f) { if (f.userData.flotte) f.scale.y = assis ? 0.5 : 1; else if (f.userData.queue) f.visible = !assis; }); }
+      if (m.visible) self.flotter(m, dt, assis ? 0 : d.bqVite); return true;
     });
     // l'Armure Dorée : auréole, étincelles, soin
     var u = p.model.userData;
