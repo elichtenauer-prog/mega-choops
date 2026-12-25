@@ -15,7 +15,7 @@ def une(a, b):
 une('this.amis=window.MCAmis?', f'this.boutique=window.MCBoutique?new window.MCBoutique(this,{kit}):null,this.amis=window.MCAmis?')
 une('this.amis&&this.amis.update(t),', 'this.amis&&this.amis.update(t),this.boutique&&this.boutique.update(t),')
 une('"furniture","amis"', '"furniture","amis","boutique"')
-une('<script src="amis.js?v=1"></script>', '<script src="amis.js?v=1"></script><script src="boutique.js?v=1"></script>')
+une('<script src="amis.js?v=1"></script>', '<script src="amis.js?v=1"></script><script src="boutique.js?v=2"></script>')
 # aide du menu, si la ligne du Creative Mode est là (posée par brancher-armes-creatif.py)
 aide = '<kbd>N</kbd> <b>Creative Mode</b> : voler et construire</div>'
 if s.count(aide) == 1:
