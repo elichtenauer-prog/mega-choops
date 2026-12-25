@@ -522,7 +522,7 @@
   function face(e, d) { e.yaw = Math.atan2(-d.x, -d.z); }
   function signature(M, dt, joueur) {
     var e = M.e, b = e.brain; if (!REG.ENCHAINEMENTS || !b || !b.engaged || I.mode !== 'playing' || I.world !== e.world) return; M.sig -= dt;
-    if (M.sig > 0 || e.shield > 0 || b.busy > 0 || b.gap > 0.55 || b.plan || b.stunT > 0 || !e.mv || e.mv.kind !== 'ground' || joueur.hp <= 0) return;
+    if (M.sig > 0 || e.shield > 0 || b.busy > 0 || b.gap > (M.sig < -3 ? 9 : 0.55) || b.plan || b.stunT > 0 || !e.mv || e.mv.kind !== 'ground' || joueur.hp <= 0) return;
     var d = Math.hypot(joueur.pos.x - e.pos.x, joueur.pos.z - e.pos.z); if (d > 15 || abs(joueur.pos.y - b.GY) > 5) { M.sig = 1.5; return; }
     var dur = ({ boss: ballet, fulgor: moulinet, gelidor: pilon, vortax: quatreBras })[e.type](M, e, b); M.sig = rnd(REG.REPOS[0], REG.REPOS[1]) - (e.phase - 1) * 1.5; b.busy = dur; b.root = dur; b.gap = 1.1; M.sigN = (M.sigN || 0) + 1;
   }
