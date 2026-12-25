@@ -179,7 +179,10 @@
   //  2. LES MODÈLES (des boîtes fusionnées par K.Ln, l'avant vers -z, y = 0 à la surface de l'eau)
   // =====================================================================================
   var BOIS = 0x8a5c32, BOIS2 = 0xc89a5a, FER = 0x30343c, BLANC = 0xf4f4f4;
+  // les modèles détaillés (modeles-hd.js) ; s'ils manquent ou échouent, on garde ceux en boîtes ci-dessous
+  function hd(nom, a) { var H = window.MCModeles; if (!H || !H.REG.ACTIF) return null; try { return H[nom].apply(H, a); } catch (e) { console.warn('modele ' + nom, e); return null; } }
   function mBarque(K, c1, c2, moteur) {
+    var h = hd('barque', [K, c1, c2, moteur]); if (h) return h;
     var g = new K.Group(), b = [[1.5, .25, 3.6, 0, -.1, .2, BOIS], [.18, .75, 3.8, -.85, .28, .2, c1], [.18, .75, 3.8, .85, .28, .2, c1], [1.5, .75, .18, 0, .28, 2.1, c1],
       [1.3, .75, .5, 0, .28, -1.9, c1], [.9, .78, .5, 0, .3, -2.35, c1], [.45, .8, .45, 0, .33, -2.75, c1], [.22, .1, 3.9, -.85, .7, .2, c2], [.22, .1, 3.9, .85, .7, .2, c2], [1.9, .1, .22, 0, .7, 2.1, c2], [1, .1, .5, 0, .72, -2.2, c2],
       [1.5, .1, .45, 0, .42, .9, BOIS2], [1.5, .1, .45, 0, .42, -.7, BOIS2], [.5, .5, .12, .97, .4, .9, 0xff7a2a], [.3, .3, .14, .97, .4, .9, BLANC], [.2, .2, .2, 0, .9, -2.75, 0xffd34d]];
@@ -190,6 +193,7 @@
   // une voile faite de bandes : large en bas, pointue en haut, un peu bombée (on la gonfle en changeant scale.x)
   function bandes(n, bas0, pas, long0, moins, sens, coul, coul2) { var b = []; for (var i = 0; i < n; i++) { var L = max(.3, long0 - i * moins), ventre = .42 * sin(PI * (i + .6) / (n + .4)); b.push([.06, pas + .02, L, ventre, bas0 + i * pas, sens * (L / 2 + .18), i === 2 && coul2 ? coul2 : coul, 0, sens * .1, 0]); } return b; }
   function mVoilier(K, mem) {
+    var h = hd('voilier', [K, mem]); if (h) return h;
     var g = new K.Group(), BL = 0x2a6ac8;
     K.Ln(g, [[2.2, .95, 5, 0, .12, .3, BLANC], [1.8, .95, .9, 0, .14, -2.6, BLANC], [1.25, .93, .8, 0, .17, -3.4, BLANC], [.65, .9, .7, 0, .2, -4.05, BLANC], [1.9, .85, .5, 0, .17, 3, BLANC],
       [2.26, .18, 5.02, 0, .42, .3, BL], [1.86, .18, .92, 0, .42, -2.6, BL], [1.3, .18, .82, 0, .42, -3.4, BL], [2, .08, 5.6, 0, .62, 0, BOIS2], [1.4, .55, 1.9, 0, .92, .3, BLANC], [1.44, .22, 1.3, 0, 1, .3, 0x2a4a6a], [1.5, .06, 2, 0, 1.22, .3, BL],
@@ -200,6 +204,7 @@
     return g;
   }
   function mCourse(K, c1, mem) {
+    var h = hd('course', [K, c1, mem]); if (h) return h;
     var g = new K.Group(), J = 0xffd34d;
     K.Ln(g, [[2, .62, 3.7, 0, .12, .9, c1], [1.7, .58, 1, 0, .15, -1.35, c1], [1.3, .52, .9, 0, .18, -2.25, c1], [.82, .44, .8, 0, .21, -3.05, c1], [.36, .36, .6, 0, .24, -3.7, c1],
       [1.8, .08, 3.5, 0, .46, .9, BLANC], [1.5, .08, 1, 0, .46, -1.35, BLANC], [1.1, .08, .9, 0, .46, -2.25, BLANC], [.34, .1, 6.6, 0, .49, -.5, c1], [1.5, .5, .1, 0, .78, -.1, 0x7fd8ff, -.5, 0, 0], [1.6, .12, .5, 0, .56, .05, FER],
@@ -210,6 +215,7 @@
     void mem; return g;
   }
   function mPatrouilleur(K, mem) {
+    var h = hd('patrouilleur', [K, mem]); if (h) return h;
     var g = new K.Group(), G = 0x8a929c, G2 = 0xa8b0ba, G3 = 0x5a626c;
     K.Ln(g, [[3.2, 1.3, 7, 0, .35, 1.2, G], [2.8, 1.3, 1.4, 0, .38, -2.9, G], [2.1, 1.3, 1.3, 0, .42, -4.1, G], [1.3, 1.25, 1.1, 0, .46, -5.1, G], [.6, 1.2, .8, 0, .5, -5.9, G],
       [3.24, .34, 7.02, 0, -.2, 1.2, 0x8a2a2a], [2.84, .34, 1.42, 0, -.2, -2.9, 0x8a2a2a], [2.14, .34, 1.32, 0, -.2, -4.1, 0x8a2a2a], [3, .08, 6.8, 0, 1.02, 1.2, G3], [2.6, .08, 1.4, 0, 1.02, -2.9, G3], [1.9, .08, 1.3, 0, 1.02, -4.1, G3],
@@ -226,6 +232,7 @@
   function voilePirate(b, y0, z, larg, haut, e) { var N = 0x24222c, n = 5, F = [1, .78, .95, .66, .9]; b.push([larg + .8 * e, .26 * e, .26 * e, 0, y0, z, 0x6a4a2a]); for (var i = 0; i < n; i++) { var hh = haut * F[(i + abs(rond(z))) % 5], x = (i - 2) * larg / n; b.push([larg / n + .02, hh, .1, x, y0 - hh / 2, z - .05, i % 2 ? N : 0x2c2a36]); } b.push([larg * .14, larg * .14, .12, -larg * .22, y0 - haut * .45, z - .06, 0x9a2020], [larg * .1, larg * .1, .12, larg * .25, y0 - haut * .25, z - .06, 0x5a5666]); }
   function teteDeMort(b, y, z, e) { b.push([.08, 1.9 * e, 2.6 * e, 0, y, z, 0x16141c], [.12, .8 * e, .9 * e, 0, y + .2 * e, z, BLANC], [.12, .32 * e, .56 * e, 0, y - .32 * e, z, BLANC], [.14, .24 * e, .22 * e, 0, y + .24 * e, z - .2 * e, 0x16141c], [.14, .24 * e, .22 * e, 0, y + .24 * e, z + .2 * e, 0x16141c], [.11, .14 * e, 1.9 * e, 0, y - .45 * e, z, BLANC, .5, 0, 0], [.11, .14 * e, 1.9 * e, 0, y - .45 * e, z, BLANC, -.5, 0, 0]); }
   function mGalion(K, mem) {
+    var h = hd('galion', [K, mem]); if (h) return h;
     var g = new K.Group(), N = 0x1c1a22, N2 = 0x2a2732, R = 0x9a2020, OR = 0xd9a521, BO = 0x6a4a2a, b = [];
     b.push([6, 2.8, 15, 0, .8, 1.5, N], [5.2, 1.6, 15, 0, -1, 1.5, N2], [5.4, 2.8, 2, 0, .85, -6.9, N], [4.4, 2.8, 1.8, 0, .9, -8.7, N], [3.2, 2.7, 1.6, 0, .95, -10.3, N], [1.8, 2.6, 1.4, 0, 1, -11.7, N], [.7, 2.4, 1, 0, 1.1, -12.8, N],
       [6.06, .36, 15.02, 0, 1.55, 1.5, R], [5.46, .36, 2.02, 0, 1.55, -6.9, R], [4.46, .36, 1.82, 0, 1.55, -8.7, R],

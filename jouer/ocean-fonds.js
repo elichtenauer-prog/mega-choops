@@ -17,6 +17,7 @@
     RECIF: { x: 306, z: 174, fond: 15, plat: 13 },   // le Récif Arc-en-Ciel (7 m de fond : le premier plongeon)
     BANCS: 8,              // bancs de poissons autour du joueur
     MEDUSES: 5, TORTUES: 2, RAIES: 2, CRABES: 4, DAUPHINS: 3, MOUETTES: 3, DECOR: 18,
+    REQUINS: [[0, 1.05, 2.6], [1, 1.15, 2.2], [2, 2.6, 1.5]],   // requins paisibles : sorte, taille, vitesse
     PIQURE: 4,             // dégâts d'une méduse
     MAX_MONSTRES: 18,      // monstres vivants en même temps
     RETOUR_MONSTRE: 40,    // secondes avant qu'un monstre vaincu revienne
@@ -394,6 +395,8 @@
   function ln(parent, boites, x, y, z, mat) { return mat ? K.Ln(parent, boites, x || 0, y || 0, z || 0, mat) : K.Ln(parent, boites, x || 0, y || 0, z || 0); }
   function geo(boites) { var g = K.Ln(corbeille, boites), ge = g.children[0].geometry; if (!matDef) matDef = g.children[0].material; corbeille.remove(g); return ge; }
   function yeux(x, y, z, t, iris) { return [[.1 * t, .12 * t, .04, -x, y, z, 0xffffff], [.1 * t, .12 * t, .04, x, y, z, 0xffffff], [.05 * t, .07 * t, .04, -x, y, z - .015, iris || 0x14101c], [.05 * t, .07 * t, .04, x, y, z - .015, iris || 0x14101c]]; }
+  // les modèles détaillés (modeles-hd.js) ; s'ils manquent ou échouent, on garde ceux en boîtes ci-dessous
+  function hd(nom, a) { var H = window.MCModeles; if (!H || !H.REG.ACTIF) return null; try { return H[nom].apply(H, [K].concat(a || [])); } catch (e) { console.warn('modele ' + nom, e); return null; } }
   // un anneau de petits poissons qui se suivent (le groupe tourne sur lui-même)
   function anneau(n, r, c1, c2, e, sens) {
     var L = [], i;
@@ -404,28 +407,33 @@
     return geo(L);
   }
   function tortue(taille) {
+    var h = hd('tortue', [taille]); if (h) return h;
     var g = new K.Group(), r = new K.Group(), c = 0x3f8f4f, p = 0x7fc46a; r.scale.setScalar(taille); g.add(r);
     ln(r, [[.9, .3, 1.1, 0, .1, 0, c], [.62, .14, .8, 0, .31, 0, 0x2f6f3f], [.2, .05, .2, -.18, .39, -.15, 0x55a868], [.2, .05, .2, .18, .39, .15, 0x55a868], [.8, .1, 1, 0, -.08, 0, 0xe8d89a], [.3, .26, .36, 0, .08, -.72, p], [.12, .08, .22, 0, 0, .64, p], [.3, .06, .2, -.42, -.02, .42, p], [.3, .06, .2, .42, -.02, .42, p]].concat(yeux(.16, .14, -.9, .8)));
     var aL = ln(r, [[.52, .06, .26, -.26, 0, 0, p]], -.42, 0, -.32), aR = ln(r, [[.52, .06, .26, .26, 0, 0, p]], .42, 0, -.32);
     g.userData = { aL: aL, aR: aR, height: 1 * taille, r: r }; return g;
   }
   function raie() {
+    var h = hd('raie'); if (h) return h;
     var g = new K.Group(), c = 0x4a5a78;
     ln(g, [[.9, .1, .9, 0, 0, 0, c], [.4, .14, .7, 0, .05, 0, 0x5a6a8a], [.8, .04, .8, 0, -.06, 0, 0xe8eef6], [.06, .06, 1, 0, 0, .92, c], [.08, .08, .06, -.14, .1, -.4, 0x14101c], [.08, .08, .06, .14, .1, -.4, 0x14101c]]);
     var aL = ln(g, [[.7, .06, .6, -.35, 0, 0, c], [.3, .05, .3, -.8, 0, .05, 0x5a6a8a]], -.42, 0, 0), aR = ln(g, [[.7, .06, .6, .35, 0, 0, c], [.3, .05, .3, .8, 0, .05, 0x5a6a8a]], .42, 0, 0);
     g.userData = { aL: aL, aR: aR }; return g;
   }
   function meduse(i) {
+    var h = hd('meduse', [i]); if (h) return h;
     var g = new K.Group(), c = [0xff9ad5, 0xb48aff, 0x7fd8ff][i % 3], c2 = [0xffd6f0, 0xe0d0ff, 0xd8f4ff][i % 3], L = [[.6, .3, .6, 0, 0, 0, c], [.4, .14, .4, 0, .2, 0, c], [.72, .08, .72, 0, -.15, 0, c2]];
     [[-.2, -.2], [.2, -.2], [-.2, .2], [.2, .2], [0, 0]].forEach(function (q, k) { L.push([.05, .6 + k * .08, .05, q[0], -.5 - k * .04, q[1], c2]); });
     ln(g, L, 0, 0, 0, matMeduse); return g;
   }
   function crabe() {
+    var h = hd('crabe'); if (h) return h;
     var g = new K.Group(), c = 0xe8553a, L = [[.5, .2, .36, 0, .2, 0, c], [.4, .06, .3, 0, .32, 0, 0xff7a5a], [.06, .16, .06, -.12, .36, -.14, c], [.06, .16, .06, .12, .36, -.14, c], [.09, .09, .09, -.12, .46, -.14, 0xffffff], [.09, .09, .09, .12, .46, -.14, 0xffffff], [.05, .05, .05, -.12, .46, -.19, 0x14101c], [.05, .05, .05, .12, .46, -.19, 0x14101c], [.2, .16, .2, -.4, .24, -.2, 0xff6a4a], [.2, .16, .2, .4, .24, -.2, 0xff6a4a]];
     [-.1, .04, .18].forEach(function (z) { L.push([.24, .05, .05, -.36, .1, z, c, 0, 0, .5], [.24, .05, .05, .36, .1, z, c, 0, 0, -.5]); });
     ln(g, L); return g;
   }
   function dauphin(plouf) {
+    var h = hd('dauphin', [plouf]); if (h) return h;
     var g = new K.Group(), r = new K.Group(), c = plouf ? 0x4aa0e8 : 0x5a8fc8, f = plouf ? 0x2f78c0 : 0x3f6fa8; g.add(r); g.rotation.order = 'YXZ';
     var L = [[.5, .5, 1.4, 0, 0, 0, c], [.4, .2, 1.2, 0, -.2, 0, 0xe6f2ff], [.42, .42, .4, 0, .02, -.85, c], [.18, .14, .36, 0, -.07, -1.2, c], [.16, .05, .3, 0, -.15, -1.18, 0xe6f2ff], [.08, .32, .3, 0, .38, .05, f, -.5, 0, 0], [.36, .06, .2, -.4, -.18, -.35, f, 0, 0, .4], [.36, .06, .2, .4, -.18, -.35, f, 0, 0, -.4], [.06, .08, .06, -.2, .08, -.95, 0x14101c], [.06, .08, .06, .2, .08, -.95, 0x14101c]];
     if (plouf) L.push([.46, .1, .44, 0, .2, -.55, 0xd23b3b], [.14, .1, .2, .2, .22, -.3, 0xd23b3b]);
@@ -469,6 +477,7 @@
     return g;
   }
   function mRequin() {
+    var h = hd('requin', [0, .85]); if (h) return h;
     var g = new K.Group(), c = 0x6a7a8a, d = 0x4f5f70; g.rotation.order = 'YXZ';
     ln(g, [[.7, .7, 2, 0, .5, 0, c], [.6, .25, 1.8, 0, .22, 0, 0xeef2f6], [.6, .56, .6, 0, .5, -1.25, c], [.4, .3, .4, 0, .54, -1.7, c], [.44, .06, .3, 0, .28, -1.4, 0x3a1a1a], [.4, .07, .05, 0, .32, -1.56, 0xffffff], [.07, .09, .09, -.3, .6, -1.3, 0x14101c], [.07, .09, .09, .3, .6, -1.3, 0x14101c], [.1, .55, .5, 0, 1.08, -.1, d, -.4, 0, 0], [.7, .08, .35, -.6, .3, -.5, d, 0, 0, .35], [.7, .08, .35, .6, .3, -.5, d, 0, 0, -.35]]);
     var q = ln(g, [[.36, .4, .8, 0, 0, .4, c], [.08, .8, .36, 0, .4, .9, d, -.5, 0, 0], [.08, .4, .3, 0, -.2, .85, d]], 0, .5, 1);
@@ -533,9 +542,11 @@
   function faireVie(O) {
     var R = Mo.racine, i, k, g, m;
     var PAL = [[0xff8a3a, 0xffffff], [0x4db8ff, 0xffe14d], [0xffe14d, 0x222630], [0xff5a8a, 0xfff0f5], [0x6ae08a, 0x2a7a4a], [0xb48aff, 0xffffff]];
-    var G = PAL.map(function (c) { return [anneau(7, 1.6, c[0], c[1], 1, 1), anneau(6, 1, c[1], c[0], .8, -1), anneau(5, 2.3, c[0], c[1], 1.15, 1)]; });
+    // chaque banc a sa ou ses espèces : [grand anneau, petit anneau, anneau large]
+    var ESP = [['clown', 'chirurgien', 'clown'], ['chirurgien', 'papillon', 'chirurgien'], ['papillon', 'barbier', 'papillon'], ['barbier', 'clown', 'barbier'], ['perroquet', 'papillon', 'perroquet'], ['sardine', 'sardine', 'sardine']];
+    var G = PAL.map(function (c, q) { var e = ESP[q], a = e && hd('banc', [6, 1.6, e[0], 1.05, 1]), b = a && hd('banc', [6, 1, e[1], .85, -1]), d = b && hd('banc', [5, 2.3, e[2], 1.2, 1]); if (d) return [a, b, d]; return [anneau(7, 1.6, c[0], c[1], 1, 1), anneau(6, 1, c[1], c[0], .8, -1), anneau(5, 2.3, c[0], c[1], 1.15, 1)]; });
     Mo.bancs = [];
-    for (i = 0; i < REG.BANCS; i++) { g = new K.Group(); var an = []; for (k = 0; k < 3; k++) { m = new K.Mesh(G[i % G.length][k], matDef); m.position.y = [0, .55, -.45][k]; g.add(m); an.push(m); } g.visible = false; R.add(g); Mo.bancs.push({ g: g, an: an, on: false, x: 0, y: 0, z: 0, a: 0, e: 1, k: 1, st: null, tv: 0 }); }
+    for (i = 0; i < REG.BANCS; i++) { g = new K.Group(); var an = []; for (k = 0; k < 3; k++) { var gk = G[i % G.length][k]; m = Array.isArray(gk) ? window.MCModeles.maille(new K.Group(), gk) : new K.Mesh(gk, matDef); m.position.y = [0, .55, -.45][k]; g.add(m); an.push(m); } g.visible = false; R.add(g); Mo.bancs.push({ g: g, an: an, on: false, x: 0, y: 0, z: 0, a: 0, e: 1, k: 1, st: null, tv: 0 }); }
     Mo.stations = P.bancs.map(function (q) { return { x: q[0], y: q[1], z: q[2], b: null }; });
     Mo.nageurs = [];
     function nageur(type, g, v) { g.visible = false; R.add(g); Mo.nageurs.push({ type: type, g: g, on: false, x: 0, y: 0, z: 0, x0: 0, z0: 0, yc: 0, a: 0, v: v, ph: Math.random() * 9, tv: 0, s: Math.random() < .5 ? 1 : -1, haut: false }); }
@@ -544,12 +555,14 @@
     for (i = 0; i < REG.MEDUSES; i++) nageur('meduse', meduse(i), .25);
     for (i = 0; i < REG.CRABES; i++) nageur('crabe', crabe(), .7);
     for (i = 0; i < REG.DAUPHINS; i++) nageur('dauphin', dauphin(false), 6.5 + i * .6);
+    // les requins paisibles : gris, marteau, et le géant requin-baleine (aucun n'attaque ; l'aileron du gris fend la surface)
+    REG.REQUINS.forEach(function (q) { var r = hd('requin', [q[0], q[1]]); if (r) { nageur('requin', r, q[2]); var n = Mo.nageurs[Mo.nageurs.length - 1]; n.e = q[1]; n.sorte = q[0]; } });
     Mo.goel = new K.Group(); Mo.goel.visible = false; R.add(Mo.goel); Mo.mouettes = []; Mo.gx = 0; Mo.gz = 0;
     for (i = 0; i < REG.MOUETTES; i++) { g = mouette(); Mo.goel.add(g); Mo.mouettes.push(g); }
     Mo.decor = []; Mo.pris = {}; Mo.nPris = 0;
-    var ga = [algueGeante(7, 1), algueGeante(5, 2), algueGeante(9, 3)], gc = [];
-    for (k = 0; k < 6; k++) { var L = []; corail(L, 0, 0, 0, k % 5, COULEURS_CORAIL[k], .9); corail(L, .9, 0, .5, (k + 2) % 5, COULEURS_CORAIL[(k + 3) % 6], .3); corail(L, -.7, 0, -.6, (k + 3) % 5, COULEURS_CORAIL[(k + 1) % 6], .5); gc.push(geo(L)); }
-    for (i = 0; i < REG.DECOR; i++) { var al = i < 8; m = new K.Mesh(al ? ga[i % 3] : gc[i % 6], matDef); m.visible = false; R.add(m); Mo.decor.push({ m: m, algue: al, k: null, x: 0, z: 0, ph: i * 1.7 }); }
+    var ga = [[7, 1], [5, 2], [9, 3]].map(function (q) { return hd('algue', q) || algueGeante(q[0], q[1]); }), gc = [];
+    for (k = 0; k < 6; k++) { var L = []; corail(L, 0, 0, 0, k % 5, COULEURS_CORAIL[k], .9); corail(L, .9, 0, .5, (k + 2) % 5, COULEURS_CORAIL[(k + 3) % 6], .3); corail(L, -.7, 0, -.6, (k + 3) % 5, COULEURS_CORAIL[(k + 1) % 6], .5); gc.push(hd('massif', [[[0, 0, 0, k % 5, COULEURS_CORAIL[k], .9], [.9, 0, .5, (k + 2) % 5, COULEURS_CORAIL[(k + 3) % 6], .3], [-.7, 0, -.6, (k + 3) % 5, COULEURS_CORAIL[(k + 1) % 6], .5]]]) || geo(L)); }
+    for (i = 0; i < REG.DECOR; i++) { var al = i < 8; var gd = al ? ga[i % 3] : gc[i % 6]; m = Array.isArray(gd) ? window.MCModeles.maille(new K.Group(), gd) : new K.Mesh(gd, matDef); m.visible = false; R.add(m); Mo.decor.push({ m: m, algue: al, k: null, x: 0, z: 0, ph: i * 1.7 }); }
   }
   function lacherBanc(b) { b.on = false; b.g.visible = false; if (b.st) { b.st.b = null; b.st = null; } }
   function naitreBanc(b, O) {
@@ -567,6 +580,11 @@
   function naitreNageur(n, O) {
     var p = O.game.player.pos, f, y, RC = P.recif, ty = n.type;
     if (ty === 'dauphin') { autour(O, 26, 55, false); if (hyp(T.x, T.z) < 325 || OC.fond(T.x, T.z) > 14 || !enMer(T.x, T.z)) return; n.x = T.x; n.z = T.z; n.y = OC.MER - 1; n.a = Math.random() * TAU; }
+    else if (ty === 'requin') {   // jamais près des plages : en eau profonde seulement
+      autour(O, 24, 46, true); f = OC.fond(T.x, T.z); if (f > (n.sorte === 2 ? 9 : 12.5) || hyp(T.x, T.z) < 330 || !enMer(T.x, T.z)) return;
+      n.fend = n.sorte === 0 && Math.random() < .6; y = n.fend ? OC.MER - 1.28 * n.e : f + 2.5 * n.e * .7 + Math.random() * max(0, OC.MER - 2.2 * n.e - f - 2.5 * n.e * .7);
+      if (!OC.eau(T.x, y, T.z) || !OC.eau(T.x, y - 1, T.z)) return; n.x = T.x; n.z = T.z; n.y = n.yc = y; n.a = Math.random() * TAU;
+    }
     else if (ty === 'crabe') { autour(O, 7, 30, true); if (!enMer(T.x, T.z)) return; y = O.sol(T.x, T.z, 21, 0); if (y == null) return; n.x0 = n.x = T.x; n.z0 = n.z = T.z; n.y = n.yc = y; n.a = Math.random() * TAU; }
     else {
       autour(O, 15, 38, true); f = OC.fond(T.x, T.z); if (f > (ty === 'meduse' ? 15 : 17) || !enMer(T.x, T.z)) return;
@@ -594,7 +612,7 @@
       var vr = pres ? 2.6 : 1; b.an[0].rotation.y += dt * .9 * vr; b.an[1].rotation.y -= dt * 1.3 * vr; b.an[2].rotation.y += dt * .6 * vr;
     }
     for (i = 0; i < Mo.nageurs.length; i++) {
-      n = Mo.nageurs[i]; g = n.g; u = g.userData; var surf = n.type === 'dauphin';
+      n = Mo.nageurs[i]; g = n.g; u = g.userData; var surf = n.type === 'dauphin' || n.type === 'requin';
       if (!(surf ? Mo.mer : sous)) { if (n.on) { n.on = false; g.visible = false; } continue; }
       if (!n.on) { if (Mo.naissance <= 0) { Mo.naissance = .12; naitreNageur(n, O); } continue; }
       d = hyp(n.x - p.x, n.z - p.z); if (d > (surf ? 82 : 58)) { n.on = false; g.visible = false; continue; }
@@ -603,6 +621,13 @@
         n.a += sin(n.ph * .3) * .25 * dt; var fx = -sin(n.a), fz = -cos(n.a); n.x += fx * n.v * dt; n.z += fz * n.v * dt; n.y += sin(n.ph * .5) * .2 * dt;
         if (n.tv < 0) { n.tv = 1.2; if (!OC.eau(n.x + fx * 2.5, n.y, n.z + fz * 2.5)) n.a += 2.6; if (!OC.eau(n.x, n.y - 1, n.z)) n.y += .5; if (n.y > OC.MER - 1.3) n.y -= .4; }
         g.position.set(n.x, n.y, n.z); g.rotation.y = n.a; var w = sin(n.ph * (n.type === 'raie' ? 3 : 2.2)) * (n.type === 'raie' ? .38 : .5); u.aL.rotation.z = w; u.aR.rotation.z = -w;
+      } else if (n.type === 'requin') {
+        // il tourne en grands cercles, vire devant les obstacles et s'incline dans ses virages
+        var but = n.s * (.12 + .1 * sin(n.ph * .21)), rx = -sin(n.a), rz = -cos(n.a); if (n.vire > 0) { n.vire -= dt; but = n.s * .9; }
+        n.va = (n.va || 0) + (but - (n.va || 0)) * min(1, dt * 1.6); n.a += n.va * dt; n.x += rx * n.v * dt; n.z += rz * n.v * dt; n.y += (n.yc + sin(n.ph * .35) * (n.fend ? .12 : .7) - n.y) * min(1, dt);
+        if (n.tv < 0) { n.tv = .8; var lo = 4 + 2.5 * n.e; if (!OC.eau(n.x + rx * lo, n.y, n.z + rz * lo) || OC.fond(n.x + rx * lo, n.z + rz * lo) > 13.5) n.vire = 1.6; if (!OC.eau(n.x, n.y - 1.2, n.z)) n.yc = min(OC.MER - 1.28 * n.e, n.yc + 1); }
+        g.position.set(n.x, n.y, n.z); g.rotation.set(sin(n.ph * .35) * -.05, n.a, n.va * .45);
+        if (n.sorte === 2 && sous && d < 26) voir('baleine', "🐋 Un requin-baleine ! C'est le plus grand poisson du monde, et il est très gentil.", O); else if (n.sorte < 2 && sous && d < 14) voir('paisible', '🦈 Ce requin se promène tranquillement. Celui-là ne mord pas !', O);
       } else if (n.type === 'meduse') {
         n.y += sin(n.ph * .8) * .35 * dt; n.x += sin(n.ph * .2 + i) * .12 * dt; var sq = sin(n.ph * 2.4); g.scale.set(1 + sq * .12, 1 - sq * .16, 1 + sq * .12); g.position.set(n.x, n.y, n.z);
         if (!pl.vehicle && t > Mo.piqT && hyp(d, n.y - p.y - .9) < 1.05) { Mo.piqT = t + 2.5; O.blesser(REG.PIQURE, n.x, n.y, n.z); O.toast('🪼 Aïe ! Une méduse, ça pique un peu. Ne la touche pas !', '#ffb0e0'); }
@@ -645,7 +670,9 @@
   }
   function faireRecif(O) {
     var L = [], R = P.recif; P.coraux.forEach(function (q) { corail(L, q[0], q[1], q[2], q[3], COULEURS_CORAIL[q[4]], q[5]); });
-    ln(Mo.racine, L, R.x - .5, R.y, R.z - .5); Mo.recifM = Mo.racine.children[Mo.racine.children.length - 1];
+    var h = hd('massif', [P.coraux.map(function (q) { return [q[0], q[1], q[2], q[3], COULEURS_CORAIL[q[4]], q[5]]; })]);
+    if (h) { var m = window.MCModeles.maille(new K.Group(), h); m.position.set(R.x - .5, R.y, R.z - .5); Mo.racine.add(m); } else ln(Mo.racine, L, R.x - .5, R.y, R.z - .5);
+    Mo.recifM = Mo.racine.children[Mo.racine.children.length - 1];
   }
 
   // =====================================================================================
@@ -712,7 +739,7 @@
     if (m.cd == null) { m.cd = 0; m.fuit = 0; } m.cd -= dt; m.fuit -= dt;
     var chasse = !j.vehicle && O.dansEau && dn < n.r + 5 && d < 17 && m.fuit <= 0 && !abrite(px, pz);
     if (chasse) {
-      approche(e, px, py - .9, pz, 4.9, dt, O); voir('requin', '🦈 Un requin ! Cache-toi dans l\'épave (il est trop gros pour entrer) ou sème-le.', O);
+      approche(e, px, py - .9, pz, 4.9, dt, O); voir('requin', n.large ? '🦈 Un requin qui a faim ! Remonte dans ton bateau ou sème-le.' : '🦈 Un requin ! Cache-toi dans l\'épave (il est trop gros pour entrer) ou sème-le.', O);
       if (d < 1.9 && m.cd <= 0) { m.cd = 2.2; m.fuit = 2.6; O.blesser(10, e.pos.x, e.pos.y, e.pos.z); }
     } else { var a = e.t * (3.2 / (n.r * .62)) + n.ph; approche(e, n.x + cos(a) * n.r * .62, n.y + sin(e.t * .3) * 1.2, n.z + sin(a) * n.r * .62, m.fuit > 0 ? 6 : 3.4, dt, O); }
     e.model.userData.queue.rotation.y = sin(e.t * (chasse ? 9 : 5)) * .45;
@@ -968,6 +995,8 @@
       Mo.racine = new K.Group(); O.racine.add(Mo.racine); corbeille = new K.Group();
       matLueur = new K.Basic({ vertexColors: true }); matMeduse = new K.Lambert({ vertexColors: true, transparent: true, opacity: .82 }); matBulle = new K.Basic({ color: 0xdff6ff, transparent: true, opacity: .5, depthWrite: false });
       geoBulle = new K.Sphere(.17, 8, 6); geoPerle = new K.Sphere(.2, 10, 8);
+      // trois requins affamés rôdent au large, loin des plages et des lieux à visiter
+      if (P.nids.length && !P.nids.large) { P.nids.large = 1; for (var rq = 0, ra = 0; ra < 40 && rq < 3; ra++) { var rr = 430 + (ra * 53) % 150, rt = ra * 2.4, rx = cos(rt) * rr, rz = sin(rt) * rr; if (OC.fond(rx, rz) > 10 || OC.fond(rx + 14, rz) > 11 || OC.fond(rx, rz + 14) > 11 || !enMer(rx, rz) || OC.LIEUX.some(function (l) { return hyp(l.x - rx, l.z - rz) < 95; })) continue; rq++; ra += 4; P.nids.push({ t: 'requin', x: rx, y: OC.MER - 5, z: rz, r: 18, large: true }); } }
       Mo.nids = P.nids.map(function (q, i) { var n = {}; for (var k in q) n[k] = q[k]; n.e = null; n.m = null; n.retour = 0; n.ph = i * 1.9; return n; });
       faireVie(O); faireRecif(O); faireAir(O); faireTresors(O); faireObjets(O); faireGrottes(O); faireVillage(O); faireAmis(O);
     },

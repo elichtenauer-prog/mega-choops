@@ -300,7 +300,9 @@
       if (!KIT) creerKit();
       // où sont les phares et les feux : on connaît le buggy, la jeep et les bolides de la boutique ; sinon on les pose au jugé sur la boîte du modèle
       var kit = new K.Group(), ph = new K.Group(), lx = max(0.3, min(-b.x0, b.x1) * 0.62), ly = b.y0 + (b.y1 - b.y0) * 0.38, ax = lx, ay = ly, zav = b.z0 - 0.03, zar = b.z1 + 0.03, la = 1, r0 = S.roues[0], r2 = S.roues[2];
-      if (abs(b.z0 + 1.53) < 0.07 && abs(b.z1 - 1.77) < 0.07) { lx = ax = 0.56; ly = ay = 0.8; zav = -1.44; zar = 1.41; }
+      var pr = m.userData && m.userData.mcPhares;   // les modèles détaillés disent où sont leurs phares
+      if (pr) { lx = pr[0]; ly = pr[1]; zav = pr[2]; ax = pr[3]; ay = pr[4]; zar = pr[5]; }
+      else if (abs(b.z0 + 1.53) < 0.07 && abs(b.z1 - 1.77) < 0.07) { lx = ax = 0.56; ly = ay = 0.8; zav = -1.44; zar = 1.41; }
       else if (abs(b.z0 + 1.78) < 0.07 && abs(b.z1 - 1.83) < 0.07) { lx = ax = 0.62; ly = 1.12; ay = 1.05; zav = -1.62; zar = 1.6; }
       else if (r0 && r2 && abs(r0.z + 1.32) < 0.03 && abs(r2.z - 1.36) < 0.03) { lx = 0.62; ly = 0.66; ax = 0.58; ay = 0.72; zav = -2.19; zar = 2.19; la = 1.5; }
       var mk = function (g, mat, x, y, z, parent) { var o = new K.Mesh(g, mat); o.position.set(x, y, z); o.userData.mcReal = 1; o.frustumCulled = false; parent.add(o); return o; };
