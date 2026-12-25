@@ -130,6 +130,7 @@
 
   /* petits blocs : 0 = comme aujourd'hui. n : petits cubes par côté de bloc, f : 0 = dessin seulement, 1 = sol en petites marches, 2 = sol, arbres et rochers taillés, r : distance (m) */
   var MINI = [{ n: 1, f: 0, r: 0 }, { n: 2, f: 0, r: 0 }, { n: 3, f: 0, r: 0 }, { n: 2, f: 1, r: 40 }, { n: 4, f: 2, r: 28 }];
+  var TAILLE = 4; // choix d'Edouard du 25.12.2026 : marches de 25 cm
   var EN_PETIT = ['grassSide', 'dirt', 'stone', 'woodSide', 'woodTop', 'leaves', 'sand', 'iron', 'ice', 'snow', 'planks', 'brick', 'concrete', 'gravel', 'marble', 'mossStone', 'bark', 'jungleLeaves', 'roof', 'goldBrick', 'iceBrick', 'obsidian'];
   function pixelMini(n, tuiles) {
     var bas = 0, haut = 0, gs = tuiles.indexOf('grassSide'), te = tuiles.indexOf('dirt'), t = function (a) { return tuiles.indexOf(a); };
@@ -309,7 +310,7 @@
     var t1 = performance.now(); W.chunks.forEach(aretes); var tAretes = performance.now() - t1;
 
     /* ---------- petits blocs (essai) : les bords du décor naturel sont taillés dans les blocs, sans changer le monde ---------- */
-    var mini = Object.assign({}, MINI[window.MCBlocs | 0] || MINI[0]), fins = new Set(), DIR = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+    var mini = Object.assign({}, MINI[window.MCBlocs === undefined ? TAILLE : window.MCBlocs | 0] || MINI[0]), fins = new Set(), DIR = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
     var FACES = {}, SOL = {}, FEUILLES = {}, TRONC = {}, OMBRE = [0.42, 0.62, 0.8, 1];
     (function () {
       var t = function (n) { return K.tuiles.indexOf(n); }, un = function (b, a, c, d) { FACES[V[b]] = [t(a), t(c || a), t(d || c || a)]; };
@@ -320,17 +321,20 @@
     })();
     var ROUTE = {}; ROUTE[V.ROAD] = ROUTE[V.LINE] = ROUTE[V.LINEX] = 1;
     function bordDeRoute(x, y, z) { return !!(ROUTE[W.get(x + 1, y, z)] || ROUTE[W.get(x - 1, y, z)] || ROUTE[W.get(x, y, z + 1)] || ROUTE[W.get(x, y, z - 1)]); }
+    // lecture rapide : directement dans le morceau en cours, sinon dans le monde
+    var lD = null, lX = 0, lY = 0, lZ = 0;
+    function lit(x, y, z) { var a = x - lX, b = y - lY, c = z - lZ; return lD && a >= 0 && a < 32 && b >= 0 && b < 32 && c >= 0 && c < 32 ? lD[(b * 32 + c) * 32 + a] : W.get(x, y, z); }
     // quels petits cubes d'un bloc naturel sont enlevés ; null = bloc entier. Les blocs posés par le joueur restent entiers
     function tailler(x, y, z, v) {
       var route = ROUTE[v] || v === V.CONCRETE && bordDeRoute(x, y, z);
       if (!SOL[v] && !route && !(mini.f > 1 && (FEUILLES[v] || TRONC[v]))) return null;
-      var air = function (a, b, c) { return !solide(W.get(x + a, y + b, z + c)); };
+      var air = function (a, b, c) { return !solide(lit(x + a, y + b, z + c)); };
       var h = air(0, 1, 0), xm = air(-1, 0, 0), xp = air(1, 0, 0), zm = air(0, 0, -1), zp = air(0, 0, 1);
       if (!(h && (xm || xp || zm || zp)) && !(mini.f > 1 && (xm || xp) && (zm || zp))) return null;
       if (W.edits.has(x + ',' + y + ',' + z)) return null;
       var n = mini.n, D = null, i, j, k, sol = SOL[v] || route;
       // une marche d'un bloc devient une pente de petites marches ; une falaise garde son mur et perd seulement son arête
-      var haut = function (a, b, c) { return !c ? 0 : solide(W.get(x + a, y - 1, z + b)) ? n - 1 : route ? 0 : 1; };
+      var haut = function (a, b, c) { return !c ? 0 : solide(lit(x + a, y - 1, z + b)) ? n - 1 : route ? 0 : 1; };
       var hxm = haut(-1, 0, xm), hxp = haut(1, 0, xp), hzm = haut(0, -1, zm), hzp = haut(0, 1, zp);
       for (j = 0; j < n; j++) for (k = 0; k < n; k++) for (i = 0; i < n; i++) {
         var a = n - 1 - i, c = n - 1 - k, e = n - 1 - j, o = false;
@@ -350,19 +354,21 @@
       var k = bx + ',' + by + ',' + bz, t = cache.get(k), n = mini.n, j = n - 1; if (t === undefined) { t = tailler(bx, by, bz, V.GRASS); cache.set(k, t); }
       if (!t) return 0; var i = Math.min(n - 1, (x - bx) * n | 0), l = Math.min(n - 1, (z - bz) * n | 0); while (j >= 0 && t[(j * n + l) * n + i]) j--; return (n - 1 - j) / n;
     }
+    var VOISINS = [1, -1, 32, -32, 1024, -1024];
+    function enfoui(D, o) { for (var a = 0; a < 6; a++) { var q = o + VOISINS[a]; for (var b = 0; b < 6; b++) if (!solide(D[q + VOISINS[b]])) return false; } return true; }
     function affiner(c) {
       var me = null, i, j, k, f, u; for (i = 0; c.meshes && i < c.meshes.length; i++) if (c.meshes[i].material === M.opaque) me = c.meshes[i];
       if (!me) return; var P0 = g.player.pos, X = c.cx * 32, Y = c.cy * 32, Z = c.cz * 32;
       if (Math.max(Math.abs(X + 16 - P0.x), Math.abs(Z + 16 - P0.z)) > 16 + mini.r || Math.abs(Y + 16 - P0.y) > 50) { fins.delete(c); return; }
-      fins.add(c);
-      var N = mini.n, T = new Map(), G0 = me.geometry, p = G0.attributes.position.array, co = G0.attributes.color, uv = G0.attributes.uv.array, aN = G0.attributes.aN.array, id = G0.index.array;
-      if (!p || !co.array) return;
+      fins.add(c); lD = c.data; lX = X; lY = Y; lZ = Z;
+      var N = mini.n, T = new Array(39304), G0 = me.geometry, p = G0.attributes.position.array, co = G0.attributes.color, uv = G0.attributes.uv.array, aN = G0.attributes.aN.array, id = G0.index.array;
+      if (!p || !co.array) { lD = null; return; }
       var cle = function (x, y, z) { return ((y - Y + 1) * 34 + (z - Z + 1)) * 34 + (x - X + 1); };
-      var taille = function (x, y, z, v) { var q = cle(x, y, z), t = T.get(q); if (t === undefined) { t = tailler(x, y, z, v); T.set(q, t); } return t; };
+      var taille = function (x, y, z, v) { var q = cle(x, y, z), t = T[q]; if (t === undefined) t = T[q] = tailler(x, y, z, v); return t; };
       var Pn = [], Cn = [], Un = [], An = [], In = [], nv = 0;
       // plein à l'échelle des petits cubes
       var pl = function (x, y, z) {
-        var bx = Math.floor(x / N), by = Math.floor(y / N), bz = Math.floor(z / N), v = W.get(bx, by, bz); if (!solide(v)) return false;
+        var bx = Math.floor(x / N), by = Math.floor(y / N), bz = Math.floor(z / N), v = lit(bx, by, bz); if (!solide(v)) return false;
         if (bx < X - 1 || bx > X + 32 || by < Y - 1 || by > Y + 32 || bz < Z - 1 || bz > Z + 32) return true;
         var t = taille(bx, by, bz, v); return !t || !t[((y - by * N) * N + (z - bz * N)) * N + (x - bx * N)];
       };
@@ -399,26 +405,29 @@
         }
       }
       // les faces des blocs entiers restent celles du jeu ; seules celles touchées par la taille sont refaites
-      var D = c.data, aRefaire = new Set();
+      var D = c.data, aRefaire = new Uint8Array(39304);
       for (j = 0; j < 32; j++) for (k = 0; k < 32; k++) for (i = 0; i < 32; i++) {
         var v = D[(j * 32 + k) * 32 + i]; if (!solide(v)) continue;
+        if (i > 1 && i < 30 && j > 1 && j < 30 && k > 1 && k < 30) { // bloc enfoui, voisins compris : rien à refaire
+          var o0 = (j * 32 + k) * 32 + i; if (solide(D[o0 + 1]) && solide(D[o0 - 1]) && solide(D[o0 + 32]) && solide(D[o0 - 32]) && solide(D[o0 + 1024]) && solide(D[o0 - 1024]) && enfoui(D, o0)) continue;
+        }
         var x = X + i, y = Y + j, z = Z + k, t = taille(x, y, z, v);
         for (f = 0; f < 6; f++) {
-          var q = DIR[f], w2 = W.get(x + q[0], y + q[1], z + q[2]), plein2 = solide(w2);
+          var q = DIR[f], w2 = lit(x + q[0], y + q[1], z + q[2]), plein2 = solide(w2);
           if (t) { face(x, y, z, v, t, f, false); }
           else if (plein2 && taille(x + q[0], y + q[1], z + q[2], w2)) { if (FACES[v]) face(x, y, z, v, null, f, true); else cote(x, y, z, v, f); }
         }
-        if (t) aRefaire.add(cle(x, y, z));
+        if (t) aRefaire[cle(x, y, z)] = 1;
       }
       function cote(x, y, z, v, d) { // un bloc de construction derrière une arête taillée : même matière que ses autres faces
         FACES[v] = FACES_AUTRES[v] || [K.tuiles.indexOf('stone'), K.tuiles.indexOf('stone'), K.tuiles.indexOf('stone')]; face(x, y, z, v, null, d, true); delete FACES[v];
       }
-      if (!nv) return;
+      lD = null; if (!nv) return;
       var gard = 0, b = [0, 0, 0], np = p.length / 3, Pz = [], Cz = [], Uz = [], Az = [], Iz = [], pc = co.itemSize, ec = co.array instanceof Uint8Array ? 1 / 255 : 1;
       for (f = 0; f < np; f += 4) {
         var ax2 = aN[f * 4] ? 0 : aN[f * 4 + 1] ? 1 : 2; for (u = 0; u < 3; u++) b[u] = Math.min(p[f * 3 + u], p[f * 3 + 3 + u], p[f * 3 + 6 + u], p[f * 3 + 9 + u]);
         if (aN[f * 4 + ax2] > 0) b[ax2]--;
-        if (aRefaire.has(cle(b[0], b[1], b[2]))) continue;
+        if (aRefaire[cle(b[0], b[1], b[2])]) continue;
         for (u = 0; u < 12; u++) Pz.push(p[f * 3 + u]); for (u = 0; u < 8; u++) Uz.push(uv[f * 2 + u]); for (u = 0; u < 16; u++) Az.push(aN[f * 4 + u]);
         for (u = 0; u < 4; u++) Cz.push(co.array[(f + u) * pc] * ec, co.array[(f + u) * pc + 1] * ec, co.array[(f + u) * pc + 2] * ec);
         var ib = f / 4 * 6; for (u = 0; u < 6; u++) Iz.push(id[ib + u] - f + gard); gard += 4;
