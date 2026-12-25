@@ -15,4 +15,5 @@ def une(motif, par):
 # juste après le coeur de l'océan : ocean-bateaux et ocean-fonds s'en servent
 une(r'(<script src="ocean\.js\?v=\d+"></script>)', rf'\1<script src="modeles-hd.js?v={VERSION}"></script>')
 for nom, v in CHANGES.items(): une(rf'{re.escape(nom)}\?v=\d+', f'{nom}?v={v}')
+s = s.replace('blocs-hd.js?v=1"', 'blocs-hd.js?v=2"')  # petits blocs (réglage MINI, éteint par défaut)
 f.write_text(s, encoding='utf-8'); print('branché : modeles-hd.js')

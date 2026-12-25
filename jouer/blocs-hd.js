@@ -128,6 +128,19 @@
     'float sp=pow(max(dot(Rf,uSolD),0.),mix(6.,170.,li*li));outgoingLight+=uSolC*F*sp*om*mix(.05,3.2,li*li);}\n'
   ].join('\n');
 
+  /* petits blocs : 0 = comme aujourd'hui. n : petits cubes par côté de bloc, f : 0 = dessin seulement, 1 = sol en petites marches, 2 = sol, arbres et rochers taillés, r : distance (m) */
+  var MINI = [{ n: 1, f: 0, r: 0 }, { n: 2, f: 0, r: 0 }, { n: 3, f: 0, r: 0 }, { n: 2, f: 1, r: 40 }, { n: 4, f: 2, r: 28 }];
+  var EN_PETIT = ['grassSide', 'dirt', 'stone', 'woodSide', 'woodTop', 'leaves', 'sand', 'iron', 'ice', 'snow', 'planks', 'brick', 'concrete', 'gravel', 'marble', 'mossStone', 'bark', 'jungleLeaves', 'roof', 'goldBrick', 'iceBrick', 'obsidian'];
+  function pixelMini(n, tuiles) {
+    var bas = 0, haut = 0, gs = tuiles.indexOf('grassSide'), te = tuiles.indexOf('dirt'), t = function (a) { return tuiles.indexOf(a); };
+    EN_PETIT.forEach(function (a) { var i = t(a); if (i < 32) bas |= 1 << i; else haut |= 1 << (i - 32); });
+    var e = Math.min(n, 3).toFixed(1), N = n.toFixed(1);
+    return PIXEL_COULEUR.replace('vec4 hA=', 'int lo=vL;bool pt=(((vL<32?' + (bas | 0) + ':' + (haut | 0) + ')>>(vL&31))&1)==1;if(pt)hu*=' + e + ';if(vL==' + gs + '){hu.y=(vBo&16)!=0?fract(vHp.y*' + N + '):fract(vHp.y)*' + N + '-' + (n - 1).toFixed(1) + ';if(hu.y<0.)lo=' + te + ';}vec4 hA=')
+      .replace(/float\(vL\)/g, 'float(lo)')
+      .replace('if(vBo>0&&dq<48.)', 'if(pt&&dq<60.){vec3 b3=vHp*' + N + ',f=fract(b3),id=floor(b3-hN*.01);vec3 a1=abs(hN.x)>.5?vec3(0.,1.,0.):abs(hN.y)>.5?vec3(0.,0.,1.):vec3(1.,0.,0.),a2=abs(hN.x)>.5?vec3(0.,0.,1.):abs(hN.y)>.5?vec3(1.,0.,0.):vec3(0.,1.,0.);float x=dot(f,a1),y=dot(f,a2);float w=.13,fo=1.-smoothstep(26.,60.,dq);' +
+        'float k1=smoothstep(1.-w,1.,x)-1.+smoothstep(0.,w,x),k2=smoothstep(1.-w,1.,y)-1.+smoothstep(0.,w,y);gNw=normalize(gNw+(a1*k1+a2*k2)*fo*.55);float bd=min(min(x,1.-x),min(y,1.-y));diffuseColor.rgb*=mix(1.,mix(.72,1.,smoothstep(0.,.05,bd)),fo)*mix(1.,.87+.26*fract(sin(dot(id,vec3(12.9898,78.233,37.719)))*43758.5453),fo);}\nelse if((vBo&15)>0&&dq<48.)');
+  }
+
   window.MCBlocsHD = function (g, K) {
     if (g.low) return;
     var tactile = document.documentElement.classList.contains('touch');
@@ -220,13 +233,14 @@
       if (oui) {
         m.map = m.emissiveMap = null;
         m.onBeforeCompile = function (s) {
+          var couleur = PIXEL_COULEUR; if (mini.n > 1) couleur = pixelMini(mini.n, K.tuiles);
           Object.assign(s.uniforms, U);
           s.vertexShader = SOMMET + s.vertexShader.replace('#include <begin_vertex>', SOMMET2);
-          s.fragmentShader = PIXEL + s.fragmentShader.replace('#include <map_fragment>', PIXEL_COULEUR)
+          s.fragmentShader = PIXEL + s.fragmentShader.replace('#include <map_fragment>', couleur)
             .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=normalize((viewMatrix*vec4(gNw,0.)).xyz);')
             .replace('#include <opaque_fragment>', PIXEL_REFLET + '#include <opaque_fragment>');
         };
-        m.customProgramCacheKey = function () { return 'blocsHD'; };
+        m.customProgramCacheKey = function () { return 'blocsHD' + mini.n; };
         griser(m);
       } else {
         m.map = c.map; m.emissiveMap = c.emissiveMap; m.onBeforeCompile = c.avant; m.customProgramCacheKey = c.cle;
@@ -291,8 +305,148 @@
         G.setAttribute('aN', no); // même mémoire que les normales, le 4e nombre servait à rien
       }
     }
-    var mesh0 = W.mesh; W.mesh = function (c) { mesh0.call(W, c); aretes(c); };
+    var mesh0 = W.mesh; W.mesh = function (c) { mesh0.call(W, c); aretes(c); if (actif && pret && mini.f) affiner(c); };
     var t1 = performance.now(); W.chunks.forEach(aretes); var tAretes = performance.now() - t1;
+
+    /* ---------- petits blocs (essai) : les bords du décor naturel sont taillés dans les blocs, sans changer le monde ---------- */
+    var mini = Object.assign({}, MINI[window.MCBlocs | 0] || MINI[0]), fins = new Set(), DIR = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+    var FACES = {}, SOL = {}, FEUILLES = {}, TRONC = {}, OMBRE = [0.42, 0.62, 0.8, 1];
+    (function () {
+      var t = function (n) { return K.tuiles.indexOf(n); }, un = function (b, a, c, d) { FACES[V[b]] = [t(a), t(c || a), t(d || c || a)]; };
+      un('GRASS', 'grassSide', 'grassTop', 'dirt'); un('DIRT', 'dirt'); un('STONE', 'stone'); un('SAND', 'sand'); un('SNOW', 'snow'); un('GRAVEL', 'gravel'); un('MOSS', 'mossStone'); un('IRON', 'iron'); un('ROAD', 'concrete', 'road', 'concrete'); un('LINE', 'concrete', 'line', 'concrete'); un('LINEX', 'concrete', 'lineX', 'concrete'); un('CONCRETE', 'concrete');
+      un('LEAVES', 'leaves'); un('JLEAVES', 'jungleLeaves'); un('WOOD', 'woodSide', 'woodTop'); un('BARK', 'bark', 'woodTop');
+      ['GRASS', 'DIRT', 'STONE', 'SAND', 'SNOW', 'GRAVEL', 'MOSS', 'IRON', 'ROAD', 'LINE', 'LINEX'].forEach(function (n) { SOL[V[n]] = 1; });
+      FEUILLES[V.LEAVES] = FEUILLES[V.JLEAVES] = 1; TRONC[V.WOOD] = TRONC[V.BARK] = 1;
+    })();
+    var ROUTE = {}; ROUTE[V.ROAD] = ROUTE[V.LINE] = ROUTE[V.LINEX] = 1;
+    function bordDeRoute(x, y, z) { return !!(ROUTE[W.get(x + 1, y, z)] || ROUTE[W.get(x - 1, y, z)] || ROUTE[W.get(x, y, z + 1)] || ROUTE[W.get(x, y, z - 1)]); }
+    // quels petits cubes d'un bloc naturel sont enlevés ; null = bloc entier. Les blocs posés par le joueur restent entiers
+    function tailler(x, y, z, v) {
+      var route = ROUTE[v] || v === V.CONCRETE && bordDeRoute(x, y, z);
+      if (!SOL[v] && !route && !(mini.f > 1 && (FEUILLES[v] || TRONC[v]))) return null;
+      var air = function (a, b, c) { return !solide(W.get(x + a, y + b, z + c)); };
+      var h = air(0, 1, 0), xm = air(-1, 0, 0), xp = air(1, 0, 0), zm = air(0, 0, -1), zp = air(0, 0, 1);
+      if (!(h && (xm || xp || zm || zp)) && !(mini.f > 1 && (xm || xp) && (zm || zp))) return null;
+      if (W.edits.has(x + ',' + y + ',' + z)) return null;
+      var n = mini.n, D = null, i, j, k, sol = SOL[v] || route;
+      // une marche d'un bloc devient une pente de petites marches ; une falaise garde son mur et perd seulement son arête
+      var haut = function (a, b, c) { return !c ? 0 : solide(W.get(x + a, y - 1, z + b)) ? n - 1 : route ? 0 : 1; };
+      var hxm = haut(-1, 0, xm), hxp = haut(1, 0, xp), hzm = haut(0, -1, zm), hzp = haut(0, 1, zp);
+      for (j = 0; j < n; j++) for (k = 0; k < n; k++) for (i = 0; i < n; i++) {
+        var a = n - 1 - i, c = n - 1 - k, e = n - 1 - j, o = false;
+        if (sol) {
+          if (h) o = e < Math.max(hxm - i, hxp - a, hzm - k, hzp - c);
+          if (!o && mini.f > 1) o = xm && zm && i + k < 1 || xm && zp && i + c < 1 || xp && zm && a + k < 1 || xp && zp && a + c < 1;
+        } else {
+          var dx = Math.min(xm ? i : 9, xp ? a : 9), dz = Math.min(zm ? k : 9, zp ? c : 9), dy = h ? e : 9;
+          if (FEUILLES[v]) { o = dx + dz < 2 || dx + dy < 2 || dz + dy < 2; if (!o && Math.min(dx, dy, dz) === 0) { var q = Math.sin((x * n + i) * 12.9898 + (y * n + j) * 78.233 + (z * n + k) * 37.719) * 43758.5453; o = q - Math.floor(q) < 0.22; } }
+          else o = dx + dz < 1;
+        }
+        if (o) { if (!D) D = new Uint8Array(n * n * n); D[(j * n + k) * n + i] = 1; }
+      }
+      return D;
+    }
+    function creux(cache, x, y, z, bx, by, bz) { // hauteur retirée sous un brin d'herbe
+      var k = bx + ',' + by + ',' + bz, t = cache.get(k), n = mini.n, j = n - 1; if (t === undefined) { t = tailler(bx, by, bz, V.GRASS); cache.set(k, t); }
+      if (!t) return 0; var i = Math.min(n - 1, (x - bx) * n | 0), l = Math.min(n - 1, (z - bz) * n | 0); while (j >= 0 && t[(j * n + l) * n + i]) j--; return (n - 1 - j) / n;
+    }
+    function affiner(c) {
+      var me = null, i, j, k, f, u; for (i = 0; c.meshes && i < c.meshes.length; i++) if (c.meshes[i].material === M.opaque) me = c.meshes[i];
+      if (!me) return; var P0 = g.player.pos, X = c.cx * 32, Y = c.cy * 32, Z = c.cz * 32;
+      if (Math.max(Math.abs(X + 16 - P0.x), Math.abs(Z + 16 - P0.z)) > 16 + mini.r || Math.abs(Y + 16 - P0.y) > 50) { fins.delete(c); return; }
+      fins.add(c);
+      var N = mini.n, T = new Map(), G0 = me.geometry, p = G0.attributes.position.array, co = G0.attributes.color, uv = G0.attributes.uv.array, aN = G0.attributes.aN.array, id = G0.index.array;
+      if (!p || !co.array) return;
+      var cle = function (x, y, z) { return ((y - Y + 1) * 34 + (z - Z + 1)) * 34 + (x - X + 1); };
+      var taille = function (x, y, z, v) { var q = cle(x, y, z), t = T.get(q); if (t === undefined) { t = tailler(x, y, z, v); T.set(q, t); } return t; };
+      var Pn = [], Cn = [], Un = [], An = [], In = [], nv = 0;
+      // plein à l'échelle des petits cubes
+      var pl = function (x, y, z) {
+        var bx = Math.floor(x / N), by = Math.floor(y / N), bz = Math.floor(z / N), v = W.get(bx, by, bz); if (!solide(v)) return false;
+        if (bx < X - 1 || bx > X + 32 || by < Y - 1 || by > Y + 32 || bz < Z - 1 || bz > Z + 32) return true;
+        var t = taille(bx, by, bz, v); return !t || !t[((y - by * N) * N + (z - bz * N)) * N + (x - bx * N)];
+      };
+      var vus = new Uint8Array(N * N), dehors = [0, 0, 0], O = [0, 0, 0];
+      function face(x, y, z, v, t, d, seul) { // une face de bloc, découpée en rectangles de petits cubes
+        var ax = d >> 1, s = DIR[d][ax], a1 = (ax + 1) % 3, a2 = (ax + 2) % 3, B = [x * N, y * N, z * N], l, a, b, w, h, e, m;
+        var F = FACES[v], tu = ax === 1 ? s > 0 ? F[1] : F[2] : F[0];
+        for (l = 0; l < N; l++) {
+          if (seul && l !== (s > 0 ? N - 1 : 0)) continue;
+          vus.fill(0);
+          for (b = 0; b < N; b++) for (a = 0; a < N; a++) {
+            O[ax] = l; O[a1] = a; O[a2] = b; if (t && t[(O[1] * N + O[2]) * N + O[0]]) continue;
+            dehors[0] = B[0] + O[0]; dehors[1] = B[1] + O[1]; dehors[2] = B[2] + O[2];
+            dehors[ax] += s; if (pl(dehors[0], dehors[1], dehors[2])) continue;
+            dehors[ax] -= s; dehors[1]++; vus[b * N + a] = ax !== 1 && !pl(dehors[0], dehors[1], dehors[2]) ? 2 : 1;
+          }
+          for (b = 0; b < N; b++) for (a = 0; a < N; a++) {
+            var g0 = vus[b * N + a]; if (!g0) continue;
+            for (w = 1; a + w < N && vus[b * N + a + w] === g0; w++);
+            for (h = 1; b + h < N; h++) { for (e = 0; e < w && vus[(b + h) * N + a + e] === g0; e++); if (e < w) break; }
+            for (e = 0; e < h; e++) for (m = 0; m < w; m++) vus[(b + e) * N + a + m] = 0;
+            var tui = tu; if (ax !== 1 && g0 === 1 && F[0] !== F[2] && SOL[v]) tui = F[2]; // sous la petite marche : la terre
+            var uu = ((tui & 7) + 0.5) / 8, vv = (7 - (tui >> 3) + 0.5) / 8, som = [];
+            for (m = 0; m < 4; m++) {
+              var ca = m === 1 || m === 2, cb = m > 1; O[ax] = l + (s > 0 ? 1 : 0); O[a1] = a + (ca ? w : 0); O[a2] = b + (cb ? h : 0);
+              Pn.push(x + O[0] / N, y + O[1] / N, z + O[2] / N); Un.push(uu, vv); An.push(DIR[d][0] * 127, DIR[d][1] * 127, DIR[d][2] * 127, 16);
+              dehors[ax] = B[ax] + l + s; var q1 = B[a1] + O[a1], q2 = B[a2] + O[a2], i1 = ca ? q1 - 1 : q1, i2 = cb ? q2 - 1 : q2, o1 = ca ? q1 : q1 - 1, o2 = cb ? q2 : q2 - 1;
+              dehors[a1] = o1; dehors[a2] = i2; var A = pl(dehors[0], dehors[1], dehors[2]) ? 1 : 0; dehors[a1] = i1; dehors[a2] = o2; var C = pl(dehors[0], dehors[1], dehors[2]) ? 1 : 0; dehors[a1] = o1; var E = pl(dehors[0], dehors[1], dehors[2]) ? 1 : 0;
+              var oc = A && C ? 0 : 3 - A - C - E; som.push(oc); oc = OMBRE[oc]; Cn.push(oc, oc, oc);
+            }
+            var o4 = s > 0 ? [0, 1, 2, 3] : [0, 3, 2, 1], de = som[0] + som[2] < som[1] + som[3] ? 1 : 0;
+            In.push(nv + o4[de], nv + o4[de + 1], nv + o4[de + 2], nv + o4[de], nv + o4[de + 2], nv + o4[(de + 3) % 4]); nv += 4;
+          }
+        }
+      }
+      // les faces des blocs entiers restent celles du jeu ; seules celles touchées par la taille sont refaites
+      var D = c.data, aRefaire = new Set();
+      for (j = 0; j < 32; j++) for (k = 0; k < 32; k++) for (i = 0; i < 32; i++) {
+        var v = D[(j * 32 + k) * 32 + i]; if (!solide(v)) continue;
+        var x = X + i, y = Y + j, z = Z + k, t = taille(x, y, z, v);
+        for (f = 0; f < 6; f++) {
+          var q = DIR[f], w2 = W.get(x + q[0], y + q[1], z + q[2]), plein2 = solide(w2);
+          if (t) { face(x, y, z, v, t, f, false); }
+          else if (plein2 && taille(x + q[0], y + q[1], z + q[2], w2)) { if (FACES[v]) face(x, y, z, v, null, f, true); else cote(x, y, z, v, f); }
+        }
+        if (t) aRefaire.add(cle(x, y, z));
+      }
+      function cote(x, y, z, v, d) { // un bloc de construction derrière une arête taillée : même matière que ses autres faces
+        FACES[v] = FACES_AUTRES[v] || [K.tuiles.indexOf('stone'), K.tuiles.indexOf('stone'), K.tuiles.indexOf('stone')]; face(x, y, z, v, null, d, true); delete FACES[v];
+      }
+      if (!nv) return;
+      var gard = 0, b = [0, 0, 0], np = p.length / 3, Pz = [], Cz = [], Uz = [], Az = [], Iz = [], pc = co.itemSize, ec = co.array instanceof Uint8Array ? 1 / 255 : 1;
+      for (f = 0; f < np; f += 4) {
+        var ax2 = aN[f * 4] ? 0 : aN[f * 4 + 1] ? 1 : 2; for (u = 0; u < 3; u++) b[u] = Math.min(p[f * 3 + u], p[f * 3 + 3 + u], p[f * 3 + 6 + u], p[f * 3 + 9 + u]);
+        if (aN[f * 4 + ax2] > 0) b[ax2]--;
+        if (aRefaire.has(cle(b[0], b[1], b[2]))) continue;
+        for (u = 0; u < 12; u++) Pz.push(p[f * 3 + u]); for (u = 0; u < 8; u++) Uz.push(uv[f * 2 + u]); for (u = 0; u < 16; u++) Az.push(aN[f * 4 + u]);
+        for (u = 0; u < 4; u++) Cz.push(co.array[(f + u) * pc] * ec, co.array[(f + u) * pc + 1] * ec, co.array[(f + u) * pc + 2] * ec);
+        var ib = f / 4 * 6; for (u = 0; u < 6; u++) Iz.push(id[ib + u] - f + gard); gard += 4;
+      }
+      for (u = 0; u < In.length; u++) Iz.push(In[u] + gard);
+      var G = new K.Geo(); G.setAttribute('position', new K.F32(Pz.concat(Pn), 3)); G.setAttribute('uv', new K.F32(Uz.concat(Un), 2)); G.setAttribute('color', new K.F32(Cz.concat(Cn), 3));
+      var n4 = new K.Attribut(new Int8Array(Az.concat(An)), 4, true); G.setAttribute('normal', n4); G.setAttribute('aN', n4); G.setIndex(Iz); G.computeBoundingSphere();
+      G0.dispose(); me.geometry = G;
+    }
+    var FACES_AUTRES = {}; [['PLANKS', 'planks'], ['BRICK', 'brick'], ['CONCRETE', 'concrete'], ['MARBLE', 'marble'], ['ICE', 'ice'], ['ROAD', 'concrete', 'road', 'concrete'], ['WOOD', 'woodSide', 'woodTop'], ['BARK', 'bark', 'woodTop'], ['LEAVES', 'leaves'], ['JLEAVES', 'jungleLeaves'], ['LINE', 'concrete', 'line', 'concrete'], ['LINEX', 'concrete', 'lineX', 'concrete'], ['ROOF', 'roof'], ['GOLD', 'gold'], ['GOLDBRICK', 'goldBrick'], ['OBSIDIAN', 'obsidian'], ['ICEBRICK', 'iceBrick'], ['DIAMOND', 'diamond'], ['CRYSTAL', 'crystal'], ['VOID', 'void'], ['MAGMA', 'magma'], ['FARM', 'farmSide', 'farmTop', 'dirt'], ['LAMP', 'lamp'], ['WINDOW', 'window']].forEach(function (a) { var t = function (n) { return K.tuiles.indexOf(n); }; FACES_AUTRES[V[a[0]]] = [t(a[1]), t(a[2] || a[1]), t(a[3] || a[2] || a[1])]; });
+    // les pieds du héros suivent les petites marches (image seulement : les règles du jeu ne changent pas)
+    var enfonce = 0, dernierY = null, tPieds = 0;
+    function poserPieds() {
+      var pl = g.player, m = pl.model, t = performance.now(), dt = Math.min(0.1, (t - tPieds) / 1000), P = pl.pos, bx = Math.floor(P.x), by = Math.floor(P.y - 0.05), bz = Math.floor(P.z), v, but = 0; tPieds = t;
+      if (!m || !mini.f || pl.vehicle) { enfonce = 0; return; }
+      if (P.y - by - 1 < 0.05 && solide(v = W.get(bx, by, bz))) { var c = new Map(); c.set(bx + ',' + by + ',' + bz, tailler(bx, by, bz, v)); but = Math.min(0.75, creux(c, P.x, by + 1, P.z, bx, by, bz)); }
+      enfonce += (but - enfonce) * Math.min(1, dt * 14);
+      if (m.position.y !== dernierY) { m.position.y -= enfonce; dernierY = m.position.y; }
+    }
+    function choisirBlocs(n) {
+      var k; for (k in MINI[0]) mini[k] = (MINI[n] || MINI[0])[k];
+      fins.forEach(function (c) { W.dirty.add(c); }); fins.clear(); caseFine = ''; cases.forEach(function (c) { c.sale = true; }); if (pret) matiere(actif);
+    }
+    var caseFine = '';
+    function suivreFins() { // quand le joueur change de place : le voisinage passe en petits blocs, le reste redevient simple
+      if (!mini.f) return; var P = g.player.pos, k = Math.floor(P.x / 16) + ',' + Math.floor(P.y / 32) + ',' + Math.floor(P.z / 16);
+      if (k !== caseFine) { caseFine = k; W.chunks.forEach(function (c) { if (!c.meshes || !c.meshes.length) return; var pres = Math.max(Math.abs(c.cx * 32 + 16 - P.x), Math.abs(c.cz * 32 + 16 - P.z)) <= 16 + mini.r && Math.abs(c.cy * 32 + 16 - P.y) <= 50; if (pres !== fins.has(c)) W.dirty.add(c); }); }
+    }
 
     /* ---------- herbe et feuilles autour du joueur ---------- */
     var decor = new K.Group(); decor.name = 'blocs-hd'; S.add(decor);
@@ -368,9 +522,9 @@
         if (v === V.JLEAVES) col.setRGB((0.07 + 0.13 * q) * lu, (0.26 + 0.20 * q) * lu, 0.050 * lu); else col.setRGB((0.12 + 0.23 * q) * lu, (0.28 + 0.20 * q) * lu, (0.034 + 0.034 * q) * lu);
         c.f.setColorAt(nf++, col); yf0 = Math.min(yf0, y); yf1 = Math.max(yf1, y);
       }
-      var nb = Math.min(PLACE, herbes.length / 3 * Q.herbe | 0);
+      var tailles = new Map(), nb = Math.min(PLACE, herbes.length / 3 * Q.herbe | 0);
       for (n = 0; n < nb; n++) {
-        k = (a() * herbes.length / 3 | 0) * 3; var hx = herbes[k] + a(), hy = herbes[k + 1], hz = herbes[k + 2] + a();
+        k = (a() * herbes.length / 3 | 0) * 3; var hx = herbes[k] + a(), hy = herbes[k + 1], hz = herbes[k + 2] + a(); if (mini.f) hy -= creux(tailles, hx, hy, hz, herbes[k], herbes[k + 1] - 1, herbes[k + 2]);
         var pat = 0.5 + 0.5 * Math.sin(hx * 0.55 + 1.7 * Math.sin(hz * 0.31)) * Math.cos(hz * 0.47 + 1.3 * Math.sin(hx * 0.23));
         var ha = (0.13 + 0.25 * pat * pat + 0.05 * a()) * (0.65 + a() * 0.7), ang = a() * 6.283, co = Math.cos(ang), si = Math.sin(ang), la = Q.large * (0.75 + a() * 0.6), pe = (a() - 0.5) * 0.7, pf = (a() - 0.5) * 0.7;
         e16[0] = co * la; e16[1] = 0; e16[2] = -si * la; e16[4] = pe * ha; e16[5] = ha; e16[6] = pf * ha; e16[8] = si * ha; e16[9] = 0; e16[10] = co * ha; e16[12] = hx - X; e16[13] = hy - Y - 0.02; e16[14] = hz - Z;
@@ -462,7 +616,7 @@
         tCuire += performance.now() - t0;
         if (fait >= couches) finir();
       }
-      if (actif && pret) { if (g.mobile) niveau = Math.min(3, g.mobile.niveau); skM.uniforms.uDer.value = (K.I.time || 0) * 0.0009; maj(); }
+      if (actif && pret) { if (g.mobile) niveau = Math.min(3, g.mobile.niveau); skM.uniforms.uDer.value = (K.I.time || 0) * 0.0009; maj(); suivreFins(); poserPieds(); }
       rendre.call(C, dt);
     };
     // quand l'image ralentit : d'abord moins d'herbe, ensuite seulement une image moins fine
@@ -486,6 +640,6 @@
       carte.appendChild(bt);
     }
     decor.visible = false;
-    g.hd = { get pret() { return pret; }, get actif() { return actif; }, get niveau() { return niveau; }, set niveau(v) { niveau = v; }, cases: cases, get mesures() { return { aretes: tAretes | 0, cuisson: tCuire | 0 }; }, activer: function (v) { actif = v; appliquer(); }, decor: decor, U: U };
+    g.hd = { get pret() { return pret; }, get actif() { return actif; }, get niveau() { return niveau; }, set niveau(v) { niveau = v; }, cases: cases, mini: mini, fins: fins, blocs: choisirBlocs, get mesures() { return { aretes: tAretes | 0, cuisson: tCuire | 0 }; }, activer: function (v) { actif = v; appliquer(); }, decor: decor, U: U };
   };
 })();
