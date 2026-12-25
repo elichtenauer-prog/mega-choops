@@ -40,6 +40,7 @@
   };
   var OU = { harponAtl: 'Atlantis : cadeau du Capitaine Oursin (ou armurerie)', canonBulles: 'Atlantis : chasse les méduses (ou armurerie)', tridentAtl: 'Atlantis : cadeau de la Reine Coralia' };
   function modeleArme(K, id) {
+    if (window.MCForge && MCForge.REG.ACTIF && MCForge.MODELES[id]) return MCForge.modele(id);   // version détaillée (armes-reelles.js)
     var g = new K.Group(), b;
     if (id === 'harponAtl') b = [[.1, .12, .8, 0, 0, -.3, 0x2f6f8f], [.09, .22, .12, 0, -.17, -.02, 0x3a3f4c], [.14, .05, .5, 0, .08, -.3, 0xd9a521], [.04, .04, .5, 0, 0, -.9, 0xdfe6ee], [.12, .03, .12, 0, 0, -1.1, 0xdfe6ee], [.03, .12, .12, 0, 0, -1.1, 0xdfe6ee], [.05, .05, .1, 0, 0, -1.2, 0xffffff], [.06, .2, .06, 0, -.1, -.5, 0x3a3f4c], [.12, .12, .1, 0, 0, .12, 0xd9a521]];
     else if (id === 'canonBulles') b = [[.26, .26, .6, 0, 0, -.25, 0x2a8fc9], [.32, .32, .1, 0, 0, -.58, 0xd9a521], [.3, .3, .06, 0, 0, -.1, 0xd9a521], [.09, .22, .12, 0, -.22, 0, 0x3a3f4c], [.2, .2, .2, 0, .22, -.2, 0xcfeeff], [.14, .14, .14, 0, .36, -.14, 0xe8f8ff], [.22, .22, .12, 0, 0, .12, 0x1c5f8f], [.2, .2, .08, 0, 0, -.66, 0x9fe8ff]];
