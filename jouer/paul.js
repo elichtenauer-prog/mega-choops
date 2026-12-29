@@ -70,13 +70,17 @@
   var PAUL = !!lis('mc-paul-jeton'), JETON = PAUL ? 'mc-paul-jeton' : 'mc-debloque', REV = PAUL ? 'mc-paul-rev' : 'mc-nuage-rev', VU = PAUL ? 'mc-paul-vu' : 'mc-nuage-vu', REPRISE = 'megachoops-reprise-import';
   function objet(t) { try { return JSON.parse(t); } catch (e) { return null; } }
   function sig(t) { t = t.replace(/"date":\d+/, ''); var h = 2166136261; for (var i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h >>> 0) + '.' + t.length; }
-  function noter(rev, texte, s) { localStorage.setItem(REV, String(rev)); localStorage.setItem(VU, JSON.stringify([sig(texte), s.gs.time || 0, s.edits.length / 4])); }
+  // une seule des parties côte à côte (places.js) est gardée sur le site : la première envoyée. Les autres restent sur l'appareil, jamais mélangées.
+  var LIEN = 'mc-nuage-place';
+  function autre() { var l = lis(LIEN), i = lis('mc-place'); return !!l && !!i && l !== i; }
+  function noter(rev, texte, s) { if (lis('mc-place')) localStorage.setItem(LIEN, lis('mc-place')); localStorage.setItem(REV, String(rev)); localStorage.setItem(VU, JSON.stringify([sig(texte), s.gs.time || 0, s.edits.length / 4])); }
   // une partie importée ou recommencée à zéro ne doit pas remplacer la grande partie
   function recule(s) { var v = objet(lis(VU)); return !!v && ((s.gs.time || 0) < v[1] - 60 || s.edits.length / 4 < v[2] - 200); }
   function poser(texte) {
     var brut = lis(CLE);
     if (brut && brut !== texte) try { localStorage.setItem(AVANT, brut); } catch (e) { /* pas de place pour la copie de secours */ }
-    try { localStorage.setItem(CLE, texte); } catch (e) { localStorage.removeItem(AVANT); localStorage.setItem(CLE, texte); }
+    window.MCMemePartie = true; // la version du site est la même partie, pas une de plus
+    try { try { localStorage.setItem(CLE, texte); } catch (e) { localStorage.removeItem(AVANT); localStorage.setItem(CLE, texte); } } finally { window.MCMemePartie = false; }
   }
 
   // Met d'accord l'appareil et le site. Rend 'gardee' (rien changé ici), 'posee' (version du site) ou 'fusion' (les deux réunies).
@@ -123,6 +127,7 @@
 
     function envoyer(vite) {
       if (bloque) return Promise.resolve();
+      if (autre()) { dire('💾 Cette partie est gardée sur cet appareil'); return Promise.resolve(); }
       if (enCours) { encore = true; return Promise.resolve(); }
       var texte = lis(CLE), s = objet(texte), vu = objet(lis(VU)), base = lis(REV);
       if (!valide(s) || (vu && vu[0] === sig(texte))) return Promise.resolve();
@@ -146,6 +151,7 @@
 
     // En arrivant (ou en revenant sur la page) : si un autre appareil a joué, on prend sa version avant de continuer
     function arriver(voile) {
+      if (autre()) { dire('💾 Cette partie est gardée sur cet appareil'); return Promise.resolve(); }
       return appel('a=lire&rev=' + lis(REV)).then(function (d) {
         if (!d.ok) { if (d.st === 403) dire('☁️ Retape ton code sur megachoops.com pour garder ta partie sur le site'); return; }
         // code d'achat dont rien n'est encore gardé sur le site : la partie d'ici est la première
