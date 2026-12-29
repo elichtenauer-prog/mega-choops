@@ -10,10 +10,10 @@
   // mp : millions de pixels calculés, aa : lissage des bords, ombre : ombres refaites une image sur N,
   // loin : distance de vue du décor, petit : taille minimale d'un objet lointain pour être dessiné
   var NIVEAUX = [
-    { mp: 1.30, aa: 4, halo: true, ombre: 2, loin: 240, petit: 0.016 },
-    { mp: 1.00, aa: 4, halo: true, ombre: 2, loin: 210, petit: 0.022 },
-    { mp: 0.70, aa: 2, halo: true, ombre: 3, loin: 180, petit: 0.030 },
-    { mp: 0.45, aa: 2, halo: false, ombre: 4, loin: 150, petit: 0.038 }
+    { mp: 1.20, aa: 4, halo: true, ombre: 2, loin: 200, petit: 0.020 },
+    { mp: 0.90, aa: 4, halo: true, ombre: 3, loin: 165, petit: 0.026 },
+    { mp: 0.65, aa: 2, halo: true, ombre: 3, loin: 135, petit: 0.034 },
+    { mp: 0.45, aa: 2, halo: false, ombre: 4, loin: 110, petit: 0.042 }
   ];
   // ordinateur : on part de la plus belle image, les vieux portables descendent
   var ORDI = [
@@ -38,14 +38,138 @@
       'html.touch .tc-btn,html.touch .sx{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}' +
       'html.touch .tc-btn{background:#14102c80}' +
       // titre des écrans : ne plus être coupé en haut
-      'html.touch #chars .title{font-size:44px!important;margin:10px 0 12px}';
+      'html.touch #chars .title{font-size:44px!important;margin:10px 0 12px}' +
+      // l'image du jeu remplit toujours l'écran, même si le téléphone annonce sa taille en retard
+      'html.touch #app>canvas{position:fixed;left:0;top:0;width:100%!important;height:100%!important}' +
+      'html.touch #mc-regles-fin,html.touch #mc-regles-btn{display:none}' +
+      // téléphone à l'horizontale : le menu tient en entier, titre à gauche, boutons à droite
+      '@media(orientation:landscape) and (max-height:600px){' +
+      'html.touch #menu,html.touch #chars,html.touch #pause{overflow:hidden}' +
+      'html.touch #menu .card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 34px;align-items:center;width:calc((100vw - var(--sl) - var(--sr) - 28px) / .7);max-width:1180px;padding:0 6px}' +
+      'html.touch #menu .title{grid-column:1;grid-row:1;align-self:end;font-size:104px}' +
+      'html.touch #menu .credits.top{grid-column:1;grid-row:2;margin:22px 0 0}' +
+      'html.touch #menu .story{grid-column:1;grid-row:3;align-self:start;margin:14px auto 0;font-size:17px}' +
+      'html.touch #menu .menu-btns{grid-column:2;grid-row:1/4;display:grid;grid-template-columns:1fr 1fr;gap:16px 12px;align-items:stretch}' +
+      'html.touch #menu .menu-btns>*{grid-column:1/-1;margin:0!important;width:100%;min-width:0}' +
+      'html.touch #menu .menu-btns>[data-duo],html.touch #menu .menu-btns>#mc-regles-btn{grid-column:auto;font-size:20px;padding:12px 8px;min-height:60px;display:block}' +
+      'html.touch #menu .menu-btns>[data-load]:not(.hidden){order:-1}' +   // une partie existe : la continuer d'abord
+      'html.touch #menu .sx-row{flex-wrap:nowrap}html.touch #menu .sx-row .sx-btn{flex:1;min-width:0;padding:8px 6px!important}' +
+      'html.touch #menu .controls,html.touch #menu .tip-line{display:none!important}' +
+      // l'invitation « sur l'écran d'accueil » passe sous le titre, plus jamais sur les boutons
+      'html.touch #menu .tc-a2hs{right:auto;left:calc(var(--sl) + 12px);bottom:calc(var(--sb) + 8px);width:calc((100vw - var(--sl) - var(--sr)) / 2 - 34px);padding:7px 40px 8px 12px;font-size:12px}' +
+      'html.touch #menu:has(.tc-a2hs) .story{display:none}html.touch #menu:has(.tc-a2hs) .title{font-size:88px}html.touch #menu:has(.tc-a2hs) .credits.top{margin-bottom:112px}' +
+      // « Comment jouer » : les 8 explications sur une seule page
+      'html.touch #menu.mc-regles .card{display:block}html.touch #menu.mc-regles .title,html.touch #menu.mc-regles .credits,html.touch #menu.mc-regles .story,html.touch #menu.mc-regles .menu-btns,html.touch #menu.mc-regles .tc-a2hs{display:none}' +
+      'html.touch #menu.mc-regles .controls.touch-only{display:grid!important;grid-template-columns:repeat(4,1fr);max-width:none;margin:0 0 14px}html.touch #menu.mc-regles #mc-regles-fin{display:inline-block}' +
+      // la pause : tous les boutons d'un coup, sur trois colonnes
+      'html.touch #pause .card{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 12px;align-items:stretch;width:calc((100vw - var(--sl) - var(--sr) - 28px) / .7);max-width:1180px}' +
+      'html.touch #pause .card>*{margin:0;min-width:0}html.touch #pause .card>.title,html.touch #pause .card>[data-resume],html.touch #pause .card>.sx-row,html.touch #pause .card>p{grid-column:1/-1}' +
+      'html.touch #pause .card>.title{font-size:46px!important}html.touch #pause .card>.btn:not([data-resume]){font-size:19px;padding:10px 8px;min-height:58px}html.touch #pause .card>[data-resume]{justify-self:center;min-width:46%}html.touch #pause .sx-row{margin:0!important}html.touch #pause .tc-sens{max-width:none;font-size:17px;align-self:center}' +
+      'html.touch #help .controls{grid-template-columns:repeat(4,1fr);max-width:none}' +
+      '}';
     document.head.appendChild(s);
   }
+
+  /* ---------- écran du téléphone ----------
+     L'iPhone prévient parfois de la rotation avant d'avoir sa nouvelle taille, ou pas du tout (barre d'adresse,
+     lancement depuis l'écran d'accueil) : le jeu gardait l'ancienne taille jusqu'à la rotation suivante. On vérifie donc. */
+  function surveillerEcran(g) {
+    var c = g.renderer.domElement, vue = window.visualViewport, w = innerWidth, h = innerHeight, meta = document.querySelector('meta[name=viewport]'), texte = meta && meta.content;
+    function voir() {
+      if (document.hidden) return;
+      var el = document.activeElement, ecrit = el && /INPUT|TEXTAREA/.test(el.tagName);
+      if (!ecrit) {
+        if (scrollX || scrollY) scrollTo(0, 0);
+        // page restée agrandie après la rotation : on la remet à sa taille
+        if (vue && vue.scale > 1.01 && meta) { meta.content = texte + ', minimum-scale=1'; setTimeout(function () { meta.content = texte; }, 60); }
+      }
+      var faux = Math.abs(g.camera.aspect - innerWidth / innerHeight) > 0.002 || Math.abs(c.width - innerWidth * g.renderer.getPixelRatio()) > 2;
+      if (w === innerWidth && h === innerHeight && !faux) return;
+      w = innerWidth; h = innerHeight;
+      dispatchEvent(new Event('resize'));
+    }
+    function bientot() { [0, 80, 250, 600, 1200].forEach(function (t) { setTimeout(voir, t); }); }
+    ['orientationchange', 'pageshow', 'focus', 'fullscreenchange', 'webkitfullscreenchange'].forEach(function (e) { addEventListener(e, bientot); });
+    if (vue) vue.addEventListener('resize', bientot);
+    if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', bientot);
+    var mq = matchMedia('(orientation: portrait)'); if (mq.addEventListener) mq.addEventListener('change', bientot);
+    setInterval(voir, 500); bientot();
+  }
+
+  /* ---------- écrans d'un seul coup d'œil : si un écran dépasse encore, il rétrécit juste assez ---------- */
+  function ajusterEcrans() {
+    var menu = document.getElementById('menu'), mb = menu && menu.querySelector('.menu-btns');
+    if (mb) {
+      var b = document.createElement('button'), f = document.createElement('button');
+      b.id = 'mc-regles-btn'; b.className = 'btn alt'; b.textContent = '❓ Comment jouer'; mb.appendChild(b);
+      f.id = 'mc-regles-fin'; f.className = 'btn alt'; f.textContent = '◀ Retour'; menu.querySelector('.card').appendChild(f);
+      b.addEventListener('click', function () { menu.classList.add('mc-regles'); tout(); });
+      f.addEventListener('click', function () { menu.classList.remove('mc-regles'); tout(); });
+    }
+    var L = ['menu', 'chars', 'pause', 'help', 'victory'].map(function (id) { var e = document.getElementById(id); return e && { e: e, c: e.querySelector('.card'), mini: id === 'help' ? 0.6 : 0.4 }; }).filter(function (x) { return x && x.c; });
+    function un(x) {
+      if (!x.e.offsetHeight) return;
+      x.c.style.zoom = '';
+      if (innerHeight > innerWidth) return;
+      var st = getComputedStyle(x.e), dispo = x.e.clientHeight - parseFloat(st.paddingTop) - parseFloat(st.paddingBottom), z0 = parseFloat(getComputedStyle(x.c).zoom) || 1, z = z0;
+      for (var i = 0; i < 4; i++) {
+        var haut = x.c.getBoundingClientRect().height, dedans = x.c.scrollHeight > x.c.clientHeight + 2 ? x.c.scrollHeight / x.c.clientHeight : 1;
+        if (haut * dedans <= dispo + 0.5 || z <= x.mini) break;
+        z = Math.max(x.mini, z * Math.min(0.98, dispo / (haut * dedans))); x.c.style.zoom = z;
+      }
+    }
+    var prevu = 0;
+    function tout() { if (prevu) return; prevu = requestAnimationFrame(function () { prevu = 0; L.forEach(un); }); }
+    addEventListener('resize', tout);
+    var O = new MutationObserver(function (m) { for (var i = 0; i < m.length; i++) if (!(m[i].type === 'attributes' && m[i].attributeName === 'style' && L.some(function (x) { return x.c === m[i].target; }))) return tout(); });
+    L.forEach(function (x) { O.observe(x.e, { attributes: true, attributeFilter: ['class', 'style'], childList: true, subtree: true }); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(tout);
+    addEventListener('load', tout); tout();
+  }
+
+  /* ---------- téléphone : seulement le décor autour du joueur ----------
+     Fabriquer tout le monde d'un coup prenait environ 300 Mo et plusieurs secondes : l'iPhone ralentissait
+     puis fermait la page. Les blocs restent tous connus du jeu, on ne fabrique que ceux qu'on peut voir. */
+  var monde = null;
+  window.MCMobileMonde = function (W, meta) {
+    monde = null;
+    if (!document.documentElement.classList.contains('touch') || /[?&]low=1/.test(location.search)) return;
+    var sp = meta.spawn, file = [], M = monde = { loin: 150, file: file, a: { x: sp.x, y: sp.y, z: sp.z }, b: { x: sp.x, y: sp.y, z: sp.z }, x: 1e9, y: 0, z: 0, l: 0, t: 0 };
+    function ecart(c, p) { var x = c.cx * 32, y = c.cy * 32, z = c.cz * 32, dx = Math.max(x - p.x, 0, p.x - x - 32), dy = Math.max(y - p.y, 0, p.y - y - 32), dz = Math.max(z - p.z, 0, p.z - z - 32); return Math.sqrt(dx * dx + dy * dy + dz * dz); }
+    function dist(c) { return Math.min(ecart(c, M.a), ecart(c, M.b)); }
+    function ranger(c) { if (c.meshes) for (var i = 0; i < c.meshes.length; i++) { W.scene.remove(c.meshes[i]); c.meshes[i].geometry.dispose(); } c.meshes = []; c.range = true; }
+    var mesh0 = W.mesh;
+    W.mesh = function (c) { if (dist(c) > M.loin + 40) { ranger(c); return; } c.range = false; mesh0.call(W, c); };
+    M.suivre = function (joueur, oeil) {
+      M.a.x = joueur.x; M.a.y = joueur.y; M.a.z = joueur.z; M.b.x = oeil.x; M.b.y = oeil.y; M.b.z = oeil.z;
+      var saut = Math.abs(oeil.x - M.x) + Math.abs(oeil.y - M.y) + Math.abs(oeil.z - M.z);
+      if (saut < 8 && M.l === M.loin && M.t++ < 40) return;
+      M.x = oeil.x; M.y = oeil.y; M.z = oeil.z; M.l = M.loin; M.t = 0; file.length = 0;
+      W.chunks.forEach(function (c) {
+        var d = dist(c);
+        if (c.range || !c.meshes) { if (d < M.loin + 12) { c.dl = d; file.push(c); } } else if (d > M.loin + 40) ranger(c);
+      });
+      file.sort(function (p, q) { return q.dl - p.dl; });   // le plus proche à la fin
+    };
+    M.avancer = function (ms) {   // fabrique les morceaux qui approchent, jamais plus de quelques millisecondes par image
+      var t = performance.now(), c;
+      while (file.length) {
+        c = file[file.length - 1]; var urgent = c.dl < 40;
+        if (performance.now() - t > (urgent ? 60 : ms)) return;
+        file.pop(); if (W.chunks.get(c.k) !== c || !(c.range || !c.meshes)) continue;
+        W.dirty.delete(c); W.mesh(c);
+      }
+    };
+    W.buildMeshes = function () {
+      W.chunks.forEach(function (c) { if (dist(c) < 60) W.mesh(c); else { c.meshes = []; c.range = true; } });
+      W.dirty.clear();
+    };
+  };
 
   window.MCMobile = function (g) {
     if (g.low) return;
     tactile = document.documentElement.classList.contains('touch');
-    if (tactile) css();
+    if (tactile) { css(); surveillerEcran(g); ajusterEcrans(); LAMPES = 3; DETAIL = 0.008; OMBRES = 22; PRES = 32; }
     else { NIVEAUX = ORDI; CLE = 'mc-ordi-q'; LAMPES = 6; DETAIL = 0.0022; OMBRES = 60; }
     var DERNIER = NIVEAUX.length - 1;
     var R = g.renderer, C = g.composer, S = g.scene, W = g.world, cam = g.camera;
@@ -79,12 +203,13 @@
       if (choix !== 'auto' || document.hidden) return;
       if (a.fige) { a.repos += dt; if (a.repos > 90) { a.fige = false; a.avant = 0; a.essais = 0; moyenne0(); } return; }
       a.t += dt; a.n++;
-      if (a.t < 2.5) return;
+      if (a.t < (tactile ? 1.5 : 2.5)) return;
       var m = a.t / a.n; moyenne0();
       if (a.saute) { a.saute = false; return; }        // première mesure après un changement : ignorée
       if (a.avant && m > a.avant * 0.92) {
         // baisser n'a rien apporté (mode économie d'énergie bloqué à 30 images/s) : on rend la belle image
-        if (++a.essais >= 2) { a.fige = true; a.repos = 0; regler(a.depart); auto = n; ecrire(String(n)); return; }
+        if (++a.essais >= 2) { a.fige = true; a.repos = 0; if (tactile && m > 1 / 28) { regler(DERNIER); auto = n; ecrire(String(n)); return; }   // vraiment lent : on garde la plus légère
+          regler(a.depart); auto = n; ecrire(String(n)); return; }
       } else if (a.avant) a.essais = 0;
       if (m > 1 / 45) {
         a.bon = 0;
@@ -136,7 +261,7 @@
       if (k !== undefined) return flush0.call(W, k);
       if (!W.dirty.size) return;
       var t = performance.now();
-      do flush0.call(W, 1); while (W.dirty.size && performance.now() - t < 4);
+      do flush0.call(W, 1); while (W.dirty.size && performance.now() - t < (tactile ? 3 : 4));
     };
     // le lissage des bords laissait des lignes de couleur entre les blocs : on lit la texture au centre de la surface
     if (tactile) g.mats.opaque.onBeforeCompile = function (sh) {
@@ -164,13 +289,14 @@
     /* ---------- objets lointains ---------- */
     var infos = new WeakMap(), P = cam.position.clone(), Q = cam.position.clone();
     function mesurer(o) {
-      var r = 0, fixe = false, pieces = [];
+      var r = 0, fixe = false, pieces = [], clair = false, centre = null;
       o.updateWorldMatrix(true, true);
       P.setFromMatrixPosition(o.matrixWorld);
       o.traverse(function (x) {
         if (fixe || x === o && x.isGroup) return;
         if (x.isInstancedMesh || x.isPoints || x.isLight && !x.isPointLight || x.frustumCulled === false) { fixe = true; return; }
         if (!x.geometry) return;
+        if (x.material && x.material.fog === false) clair = true;   // rayon de mission, étoile : se voit à travers le brouillard
         if (!x.geometry.boundingSphere) x.geometry.computeBoundingSphere();
         var b = x.geometry.boundingSphere;
         Q.copy(b.center).applyMatrix4(x.matrixWorld);
@@ -178,7 +304,9 @@
         r = Math.max(r, Q.distanceTo(P) + br);
         if (x.isMesh && br > 0) pieces.push({ m: x, r: br });
       });
-      return { r: fixe || !(r > 0) ? Infinity : r, pieces: fixe ? [] : pieces, tri: 0, quand: image + 90 + (Math.random() * 90 | 0) };
+      // un quai, une maison de la ville : dessinés à l'origine du monde mais loin d'elle, on mesure à partir de leur vrai centre
+      if (tactile && !fixe && o.isMesh && !o.children.length && pieces.length === 1 && Q.distanceTo(P) > 20) { centre = Q.clone(); r = pieces[0].r; }
+      return { c: centre, clair: clair, r: fixe || !(r > 0) ? Infinity : r, pieces: fixe ? [] : pieces, tri: 0, quand: image + 90 + (Math.random() * 90 | 0) };
     }
     // les toutes petites pièces d'un objet éloigné (yeux, boutons...) : invisibles à cette distance, donc sautées
     function detailler(f, d) {
@@ -206,8 +334,10 @@
         if (!o.visible) continue;
         if (o.isLight || o === cam || o.isPoints || o.isInstancedMesh || o.frustumCulled === false) { garde.push(o); ombres.push(o); continue; }
         if (boite(o)) { garde.push(o); ombres.push(o); trier(o, loin, petit, oeil, zoom); continue; }
-        var dv = oeil.distanceTo(o.position), d = dv * zoom, f = infos.get(o);
+        var f = infos.get(o);
         if (!f || f.quand < image) infos.set(o, f = mesurer(o));
+        var dv = oeil.distanceTo(f.c || o.position), d = dv * zoom;
+        if (tactile && !f.clair && dv - f.r > loin) continue;   // entièrement dans le brouillard
         if (d - f.r >= PRES && f.r / d <= petit) continue;
         garde.push(o);
         if (dv - f.r < OMBRES) ombres.push(o);
@@ -226,6 +356,7 @@
     C.render = function (dt) {
       image++;
       var N = NIVEAUX[n], garde, i, o;
+      if (monde) { monde.loin = N.loin; monde.suivre(g.player.pos, cam.position); monde.avancer(W.dirty.size ? 0 : 3); }
       // au-delà du brouillard on ne voit que des silhouettes : gardées quand l'image est au plus beau
       var loin = S.fog && N.loin < 390 ? Math.min(S.fog.far, N.loin) : N.loin;
       if (S.fog && S.fog.far > N.loin) { S.fog.near = Math.min(S.fog.near, N.loin * 0.35); S.fog.far = N.loin; }
