@@ -69,11 +69,11 @@
     deux(function (s) { bande(F, lignes(.992, 1.385, N(6, 4)).map(function (yy) { return [s * v, yy]; }), .026, .013, o.bord, { m: o.m || TISSU }); });
   }
   function lignes(a, b, n) { var r = [], i; for (i = 0; i <= n; i++) r.push(a + (b - a) * i / n); return r; }
-  function sac(F, c, c2, metal, rouleau) {
+  function sac(F, c, c2, metal, rouleau, nue) {
     var p = 'corps', w = { part: p, m: TISSU, os: 'torse' }; function O(x) { return Object.assign({}, w, x); }
     bo(F, .29, .34, .13, 0, 1.17, .185, c, O()); bo(F, .30, .13, .15, 0, 1.31, .19, fonce(c, .86), O()); bo(F, .21, .13, .06, 0, 1.08, .265, fonce(c, 1.12), O()); bo(F, .215, .04, .068, 0, 1.135, .266, fonce(c, .8), O()); deux(function (s) { bo(F, .022, .16, .012, s * .075, 1.25, .268, c2, O({ m: CUIR })); bo(F, .03, .024, .016, s * .075, 1.21, .272, metal, O({ m: METAL })); bo(F, .06, .19, .1, s * .165, 1.09, .19, fonce(c, .92), O()); });
     if (rouleau) { F.tuyau([[-.21, 1.41, .19, .004], [-.205, 1.41, .19, .055], [.205, 1.41, .19, .055], [.21, 1.41, .19, .004]], N(12, 8), rouleau, { part: p, m: TISSU, os: 'torse', pli: 40, haut: [0, 1, 0] }); deux(function (s) { F.tuyau([[s * .1, 1.41, .19, .003], [s * .1, 1.41, .19, .059], [s * .125, 1.41, .19, .059], [s * .125, 1.41, .19, .003]], N(12, 8), c2, { part: p, m: CUIR, os: 'torse', pli: 40, haut: [0, 1, 0] }); }); }
-    deux(function (s) { bande(F, [[s * 1.75, 1.05], [s * 1.35, 1.09], [s * 1.0, 1.16], [s * .76, 1.24], [s * .66, 1.32], [s * .78, 1.392]], .038, .026, c2); });
+    if (!nue) deux(function (s) { bande(F, [[s * 1.75, 1.05], [s * 1.35, 1.09], [s * 1.0, 1.16], [s * .76, 1.24], [s * .66, 1.32], [s * .78, 1.392]], .038, .026, c2); });
   }
   function echarpe(F, c, bouts) {
     var n = N(16, 10), G = [], i; for (i = 0; i <= n; i++) { var a = i / n * PI * 2; G.push([sin(a) * .134 * F.L, 1.470 + .008 * sin(a * 2 + 1) - .012 * cos(a), .010 - cos(a) * .118, .043 + .006 * sin(a * 3), .95]); }
@@ -167,8 +167,57 @@
   };
 
   /* ---------- fabriquer la géométrie d'un héros ---------- */
-  var MES = { y0: .78, y1: 1.46, hw: .28, hd: .155, tw: .25, td: .24, th: .5, tz: 0, bl: .65, bw: .105, bd: .115, jl: .78, jw: .12, jd: .13 };
+  var MES = { y0: .78, y1: 1.46, hw: .28, hd: .155, tw: .25, td: .24, th: .5, tz: 0, bl: .65, bw: .105, bd: .115, jl: .78, jw: .12, jd: .13, pousse: .009 };
   function parent(x, cibles) { while (x && cibles.indexOf(x) < 0) x = x.parent; return x; }
+  // une boîte qui fait tout le tour d'un membre devient une vraie bande ronde
+  function bague(F, x, e, part, type) {
+    var g = x.geometry, bt = g.userData.mcB || g.attributes.color ? null : estBoite(g), bras = part.slice(0, 4) === 'bras', hx = bras ? MES.bw : MES.jw, hz = bras ? MES.bd : MES.jd; if (!bt || abs(e[0] - 1) + abs(e[5] - 1) + abs(e[10] - 1) > .03) return false;
+    var w = bt.d[0] / 2, d = bt.d[2] / 2, ox = e[12] + bt.c[0], oz = e[14] + bt.c[2], o = etoffe(F, x.material, { part: part, m: type }); if (o.texture || x.material.transparent || bt.d[1] > .4 || w < hx * .97 || d < hz * .97 || abs(ox) > .02 || abs(oz) > .03 || e[13] + bt.c[1] < (bras ? -.56 : -.62)) return false;
+    var H2 = (bras ? .58 / MES.bl : .86 / MES.jl), y = (e[13] + bt.c[1]) * H2, h = bt.d[1] * H2 / 2, k = max(.011, (w - hx) * .8 + .008), s = part.slice(-1) === 'G' ? -1 : 1, L = [[y - h, 0], [y - h + .003, k]]; if (h > .05) L.push([y - h / 3, k], [y + h / 3, k]); L.push([y + h - .003, k], [y + h, 0]);
+    F.tour(bras ? _.P_BRAS : _.P_JAMBE, L, N(16, 10), o.col, Object.assign({}, o, { base: bras ? 1.375 : .86, cx: s * (bras ? .226 : .097) * F.L, mx: F.L })); return true;
+  }
+  // une chevelure sculptée à la place des boîtes, dans la coupe choisie
+  function coiffer(F, style, c, sousChapeau, v) {
+    if (style === 'chauve') return; var i, P, haute = { part: 'tete', m: POIL }, fille = style === 'long' || style === 'couettes' || style === 'queue', cl = fonce(c, 1.2);
+    if (style === 'crete') {
+      SC.coque(F, fonce(c, .72), function (a) { return a < .7 ? .33 : a < 1.3 ? mix(.32, .2, (a - .7) / .6) : a < 1.9 ? .17 : .1; }, .014); if (sousChapeau) return;
+      N([[.16, .15], [.36, .09], [.40, .02], [.41, -.05], [.40, -.11], [.32, -.165]], [[.2, .15], [.39, .05], [.41, -.04], [.36, -.13]]).forEach(function (p, k) { SC.meche(F, k % 2 ? cl : c, [[0, H + p[0] - .01, p[1]], [0, H + p[0] + .06, p[1] * 1.12], [0, H + p[0] + .12, p[1] * 1.2 + .02], [0, H + p[0] + .165, p[1] * 1.25 + .07]], .062, { plat: .5, haut: [1, 0, 0] }); }); return;
+    }
+    SC.coque(F, c, function (a) { var n = fille ? .02 : .05; return a < .65 ? .315 : a < 1.3 ? mix(.31, .14, (a - .65) / .65) : a < 1.9 ? .13 : mix(.13, n, min(1, (a - 1.9) / .6)); }, sousChapeau ? .012 : style === 'boule' ? .05 : .026);
+    if (style === 'boule' && !sousChapeau) { for (i = 0; i < N(34, 16); i++) { var a = i * 2.4, t = 1 - i / N(34, 16) * 1.12, r = Math.sqrt(max(.02, 1 - t * t)), x = sin(a) * r * .185, z = -cos(a) * r * .185 + .03, y = H + .31 + t * .165; if (z < -.1 && y < H + .33) continue; F.boule(x, y, z, .068, .064, .068, N(9, 6), i % 3 ? c : cl, haute); } return; }
+    var gd = (v || 0) % 2;
+    if (sousChapeau) frange(F, c, [[[[-.02, .30, .014], [-.05, .285, .026], [-.09, .262, .024], [-.118, .232, .012]], .023], [[[.04, .30, .014], [.02, .28, .028], [-.012, .256, .026], [-.035, .238, .012]], .022], [[[.06, .30, .014], [.085, .28, .025], [.115, .256, .02], [.134, .226, .012]], .022]]);
+    else frange(F, c, gd ? [[[[-.02, .35, .016], [-.06, .325, .036], [-.112, .28, .028], [-.145, .21, .014]], .036], [[[.03, .35, .016], [.075, .32, .036], [.122, .272, .026], [.147, .205, .014]], .034], [[[0, .352, .02], [-.015, .32, .044], [-.05, .285, .032], [-.08, .262, .016]], .028]] : [[[[.09, .345, .02], [.03, .345, .046], [-.055, .315, .046], [-.128, .262, .022]], .044], [[[.10, .335, .02], [.05, .32, .044], [-.01, .288, .036], [-.055, .262, .018]], .034], [[[.07, .345, .02], [.112, .318, .034], [.138, .272, .024], [.146, .215, .012]], .030]]);
+    if (!sousChapeau && style !== 'pics') { // du volume sur le dessus, couché vers l'arrière
+      N([[-.09, .355, -.09, -1], [0, .372, -.10, 0], [.09, .355, -.09, 1], [-.06, .40, 0, -1], [.06, .40, 0, 1], [0, .40, .06, 0]], [[-.07, .36, -.08, -1], [.07, .36, -.08, 1], [0, .40, .02, 0]]).forEach(function (p, k) { SC.meche(F, k % 2 ? cl : c, [[p[0] * .7, H + p[1], p[2]], [p[0] * .95, H + p[1] + .048, p[2] + .05], [p[0] * 1.15, H + p[1] + .035, p[2] + .115], [p[0] * 1.2, H + p[1] - .02, p[2] + .165]], .056, { plat: .6, haut: [0, 1, 0] }); });
+      if (!fille) deux(function (s) { [[.10, .30], [.03, .24]].forEach(function (q) { SC.meche(F, q[0] > .05 ? c : cl, [[s * q[0], H + q[1], .17], [s * q[0] * 1.15, H + q[1] - .07, .20], [s * q[0] * 1.1, H + q[1] - .14, .19], [s * q[0] * 1.2, H + q[1] - .19, .20]], .046, { plat: .6 }); }); });
+    }
+    if (style === 'pics' && !sousChapeau) { P = N([[-.13, .33, -.02, -.8], [.13, .33, -.02, .8], [-.07, .38, -.07, -.4], [.07, .38, -.07, .4], [0, .40, -.05, 0], [-.10, .38, .06, -.6], [.10, .38, .06, .6], [0, .41, .05, 0], [-.08, .34, .14, -.6], [.08, .34, .14, .6], [0, .30, .17, 0]], [[-.11, .35, 0, -.8], [.11, .35, 0, .8], [-.05, .39, -.05, -.35], [.05, .39, -.05, .35], [0, .40, .06, 0], [0, .3, .16, 0]]); P.forEach(function (p, k) { SC.meche(F, k % 3 ? c : cl, [[p[0], H + p[1] - .01, p[2]], [p[0] + p[3] * .04, H + p[1] + .05, p[2] + .012], [p[0] + p[3] * .09, H + p[1] + .11, p[2] + .035], [p[0] + p[3] * .13, H + p[1] + .16 * (1 - abs(p[3]) * .3), p[2] + .07]], .062, { plat: .75 }); }); }
+    if (style === 'long') { [-.15, -.09, -.03, .03, .09, .15].forEach(function (x, k) { var b = abs(x) / .15; SC.meche(F, k % 2 ? c : cl, [[x * .9, H + .26, .16 - b * .05], [x * 1.12, H + .10, .19 - b * .07], [x * 1.18, H - .08, .185 - b * .05], [x * 1.05, H - .23 + b * .04, .20 - b * .04]], .062, { plat: .6, os: NAT }); }); deux(function (s) { SC.meche(F, c, [[s * .16, H + .27, -.02], [s * .198, H + .14, -.02], [s * .19, H, -.02], [s * .175, H - .12, -.045]], .045, { plat: .6, haut: [1, 0, 0] }); }); }
+    if (style === 'couettes') deux(function (s) { F.tuyau([[s * .165, H + .27, .06, .03], [s * .185, H + .275, .065, .04], [s * .20, H + .27, .068, .03]], N(10, 6), 0xff5fa8, { part: 'tete', m: TISSU, haut: [0, 1, 0] }); [[0, 0], [.02, .035], [-.004, -.03]].forEach(function (q, k) { SC.meche(F, k ? cl : c, [[s * .19, H + .27, .066], [s * (.245 + q[0]), H + .24, .07 + q[1]], [s * (.265 + q[0]), H + .11, .06 + q[1]], [s * (.235 + q[0]), H - .02 - k * .015, .05 + q[1]]], .058, { plat: .8 }); }); });
+    if (style === 'queue') { F.tuyau([[0, H + .315, .18, .034], [0, H + .32, .205, .044], [0, H + .315, .23, .034]], N(10, 6), 0xff5fa8, { part: 'tete', m: TISSU, haut: [0, 1, 0] }); [[0, 0], [-.035, .012], [.035, .008]].forEach(function (q, k) { SC.meche(F, k ? cl : c, [[q[0] * .3, H + .315, .215], [q[0], H + .27, .29], [q[0] * 1.5, H + .10, .30 + q[1]], [q[0] * 1.3, H - .05, .275], [q[0] * .5, H - .15 + k * .02, .285]], .062, { os: NAT, plat: .8 }); }); }
+  }
+  // une vraie armure : plaques bombées, épaulières en écailles, genouillères, heaume rond à fente lumineuse
+  function armure(F, c, l, heaume, bottes) {
+    var f = fonce(c, .72), cl = melange(fonce(c, 1.35), [1, 1, 1], .07), M_ = { m: METAL }, i; l = l || [.5, .8, 1]; function O(o) { return Object.assign({ part: 'corps', mx: F.L, m: METAL }, o || {}); }
+    F.tour(_.P_TORSE, N([[1.10, .004], [1.103, .024], [1.13, .030], [1.2, .034], [1.27, .034], [1.33, .026], [1.375, .016], [1.392, .002]], [[1.10, .004], [1.105, .026], [1.2, .034], [1.33, .026], [1.392, .002]]), N(24, 14), c, O({ vague: function (a, y) { return y < 1.14 ? -.030 * max(0, cos(a)) : 0; } }));
+    bande(F, [[0, 1.075], [0, 1.16], [0, 1.25], [0, 1.34]], .020, .036, cl, M_); [[1.045, 1.1], [.99, 1.05], [.935, .995]].forEach(function (y, k) { F.tour(_.P_TORSE, [[y[0], .004], [y[0] + .003, .024 - k * .003], [y[1], .012], [y[1] + .003, .002]], N(20, 12), k % 2 ? c : f, O()); });
+    F.tour(_.P_TORSE, [[.80, .034], [.803, .040], [.86, .034], [.925, .018], [.93, .004]], N(20, 12), f, O({ de: .32, a: PI * 2 - .32 })); F.tour(_.P_TORSE, [[1.385, .004], [1.40, .030], [1.45, .036], [1.468, .030], [1.47, .012]], N(18, 12), f, O({ os: 'torse' }));
+    var z = surTorse(0, 1.265, .036); bo(F, .066, .066, .018, 0, 1.265, z[2] - .006, cl, { m: METAL }, [0, 0, PI / 4]); bo(F, .044, .044, .022, 0, 1.265, z[2] - .010, l, { m: METAL, lueur: l }, [0, 0, PI / 4]); deux(function (s) { bande(F, [[s * .22, 1.275], [s * .45, 1.295], [s * .72, 1.33]], .012, .036, l, { m: METAL, lueur: fonce(l, .7) }); });
+    deux(function (s) {
+      var k = s < 0 ? 'G' : 'D', X = s * .226 * F.L, pb = { part: 'bras' + k, base: 1.375, cx: X, mx: F.L, m: METAL }, pj = { part: 'jambe' + k, base: .86, cx: s * .097 * F.L, mx: F.L, m: METAL }; function B(o) { return Object.assign({}, pb, o || {}); } function J(o) { return Object.assign({}, pj, o || {}); }
+      F.boule(s * .262 * F.L, 1.392, 0, .098, .070, .104, N(14, 9), c, { part: 'corps', os: 'clav' + k, m: METAL }); F.boule(s * .274 * F.L, 1.358, 0, .096, .052, .098, N(14, 9), f, { part: 'corps', os: 'clav' + k, m: METAL }); F.tuyau(lignes(0, PI, N(8, 5)).map(function (a) { return [s * (.262 + .020) * F.L, 1.392 + sin(a) * .072, -cos(a) * .106, .009]; }), 6, cl, { part: 'corps', os: 'clav' + k, m: METAL, haut: [1, 0, 0] });
+      F.tour(_.P_BRAS, [[-.225, .003], [-.222, .018], [-.14, .020], [-.137, .003]], N(14, 9), f, B()); F.tour(_.P_BRAS, N([[-.505, .012], [-.502, .024], [-.45, .021], [-.37, .022], [-.345, .026], [-.342, .004]], [[-.505, .012], [-.50, .024], [-.345, .025], [-.342, .004]]), N(14, 9), c, B()); F.tour(_.P_BRAS, [[-.385, .024], [-.383, .030], [-.37, .030], [-.368, .022]], N(14, 9), cl, B());
+      F.boule(X, 1.375 - .29, .024, .062, .050, .058, N(10, 7), c, { part: 'bras' + k, os: 'av' + k, m: METAL });
+      F.tour(_.P_JAMBE, N([[-.36, .004], [-.357, .018], [-.27, .020], [-.14, .020], [-.10, .016], [-.097, .003]], [[-.36, .004], [-.355, .018], [-.12, .019], [-.097, .003]]), N(16, 10), c, J()); F.tour(_.P_JAMBE, [[-.255, .016], [-.253, .026], [-.235, .026], [-.233, .016]], N(16, 10), cl, J());
+      F.boule(s * .097 * F.L, .86 - .39, -.052, .062, .064, .056, N(12, 8), cl, { part: 'jambe' + k, os: 'tibia' + k, m: METAL }); F.tour(_.P_JAMBE, N([[-.79, .010], [-.787, .017], [-.70, .015], [-.62, .016], [-.54, .017], [-.47, .018], [-.445, .023], [-.442, .004]], [[-.79, .010], [-.785, .017], [-.65, .015], [-.54, .017], [-.445, .022], [-.442, .004]]), N(16, 10), c, J()); F.tour(_.P_JAMBE, [[-.79, .016], [-.787, .024], [-.765, .023], [-.762, .014]], N(16, 10), f, J());
+    });
+    if (!heaume) return; var T = { part: 'tete', base: H, m: METAL }; function Q(o) { return Object.assign({}, T, o || {}); }
+    F.tour(_.P_TETE, N([[-.03, .010], [-.02, .020], [.02, .024], [.07, .026], [.13, .028], [.20, .028], [.27, .028], [.33, .030], [.38, .034], [.41, .038], [.428, .034]], [[-.03, .010], [-.02, .020], [.07, .026], [.17, .028], [.27, .028], [.36, .033], [.428, .034]]), N(26, 14), c, Q({ vague: function (a, y) { return y < .05 ? -.02 * max(0, cos(a)) : 0; } })); F.boule(0, H + .392, .012, .128, .092, .134, N(16, 9), c, { part: 'tete', m: METAL });
+    F.tour(_.P_TETE, [[.135, .026], [.14, .037], [.255, .037], [.26, .026]], N(16, 8), f, Q({ de: -1.42, a: 1.42 })); F.tour(_.P_TETE, [[.168, .034], [.172, .041], [.218, .041], [.222, .034]], N(14, 8), l, Q({ de: -1.12, a: 1.12, lueur: l })); F.tour(_.P_TETE, [[.285, .026], [.288, .038], [.312, .038], [.315, .026]], N(24, 14), cl, Q());
+    F.tour(_.P_TETE, [[-.032, .014], [-.028, .034], [-.005, .036], [0, .022]], N(22, 12), f, Q({ vague: function (a) { return -.02 * max(0, cos(a)); } })); deux(function (s) { F.boule(s * .196, H + .19, .02, .020, .034, .034, N(10, 6), cl, { part: 'tete', m: METAL }); [.055, .085].forEach(function (y) { [.05, .085].forEach(function (x) { SC.pastille(F, s * x, y, .010, .0045, .034, [.03, .03, .04], { part: 'tete', m: METAL, ombre: false, n: 6 }); }); }); });
+    F.tuyau(N([[0, H + .30, -.198], [0, H + .39, -.165], [0, H + .462, -.08], [0, H + .492, .02], [0, H + .46, .12], [0, H + .37, .185]], [[0, H + .30, -.198], [0, H + .44, -.11], [0, H + .492, .02], [0, H + .37, .185]]).map(function (p) { return p.concat([.013]); }), 6, cl, { part: 'tete', m: METAL, haut: [1, 0, 0] });
+  }
   M.heros = function (m, cache) {
     var u = m.userData, mm = u.mats, F = new _.Forme(1), nu = u.deco.visible && u.body.material === mm.jacket, v = u.variant || 0, C = _.carte(MES, 1), pris = new Set(), limbes = [m, u.head, u.armL, u.armR, u.legL, u.legR], bout = u.bqM || {};
     function dit(l) { (l || []).forEach(function (x) { if (x) pris.add(x); }); }
@@ -186,11 +235,12 @@
       deux(function (s) {
         TX_(F, tm, function () { SC.bras(F, s, tm.col, { m: ar, lueur: tm.lueur }); }); TX_(F, tj, function () { SC.jambe(F, s, tj.col, { m: ar, lueur: tj.lueur }); });
         var g = gan[0] ? etoffe(F, gan[0].material, {}) : { col: peau }, estPeau = gan[0] && gan[0].material === mm.skin; SC.main(F, s, g.texture ? moyenne(g.texture) : g.col, estPeau ? PEAU : CUIR);
-        var bm = bottes[0] ? etoffe(F, bottes[0].material, {}) : { col: [.2, .1, .05] }, sm = semelles[0] ? etoffe(F, semelles[0].material, {}) : { col: [.8, .8, .8] }; SC.chaussure(F, s, bm.texture ? moyenne(bm.texture) : bm.col, sm.texture ? moyenne(sm.texture) : sm.col, { haut: .24, lueur: bm.lueur, lueurS: sm.lueur });
+        var bm = bottes[0] ? etoffe(F, bottes[0].material, {}) : { col: [.2, .1, .05] }, sm = semelles[0] ? etoffe(F, semelles[0].material, {}) : { col: [.8, .8, .8] }; SC.chaussure(F, s, bm.texture ? moyenne(bm.texture) : bm.col, sm.texture ? moyenne(sm.texture) : sm.col, { haut: u.pads[0].visible ? .13 : .24, lueur: bm.lueur, lueurS: sm.lueur });
       });
-      if (u.pack.visible) sac(F, etoffe(F, u.pack.material).col, mm.strap.color, mm.metal.color, null);
+      if (u.pack.visible) sac(F, etoffe(F, u.pack.material).col, mm.strap.color, mm.metal.color, null, u.pads[0].visible);
       if (u.scarf.visible && !casque) echarpe(F, mm.scarf.color, u.scarfTail.visible);
     }
+    if (!nu && u.pads[0].visible) { var vl = u.hVisor.material, lv = lumiere(vl) || [vl.color.r, vl.color.g, vl.color.b], ec = etoffe(F, u.body.material); armure(F, ec.texture ? moyenne(ec.texture) : ec.col, lv, casque); dit(u.pads); C = _.carte(Object.assign({}, MES, { pousse: .034 }), 1); dit([u.helmet, u.hVisor, u.hTrim, u.chestGlow, u.chestGlow2]); }
     SC.cou(F, peau);
     if (!ferme) {
       SC.crane(F, peau); SC.nez(F, peau, v === 2 && u.cap.visible ? .5 : v === 0 || v === 2 ? 1 : .88); SC.yeux(F, { peau: peau, iris: iris, poil: mm.hair.color, cils: v === 1 || v === 3, taille: v === 1 || v === 3 ? 1.05 : 1, sourcil: v === 1 || v === 3 ? .85 : 1.1 });
@@ -198,7 +248,10 @@
       if (v === 0) deux(function (s) { [[.055, .118], [.075, .108], [.068, .126]].forEach(function (p) { SC.pastille(F, s * p[0], p[1], .0042, .0036, .0016, melange(peau, 0x9a4a24, .45), { part: 'tete', m: PEAU, ombre: false, n: 6 }); }); });
     }
     // tout le reste (tenues, armures, chapeaux) est repris et posé sur le corps
-    var restes = [];
+    var restes = [], coif = null; u.head.traverse(function (x) { var q = x.userData.mcCoif; if (q && x.visible && x.parent === u.head) { coif = q; q.pieces.forEach(function (y) { pris.add(y); }); } });
+    if (coif && !ferme) { coiffer(F, coif.style, coul(coif.c), coif.couvert(), v); }
+    // les yeux sont plus bas que sur l'ancien visage : masques, lunettes et visières descendent avec eux
+    function visageBas(p) { var r = C.tete(p), k = doux(.05, .17, p[1]) * doux(.44, .36, p[1]) * doux(.06, -.16, p[2]); r[1] -= .045 * k + .082 * doux(.40, .50, p[1]); return r; }
     (function voir(x, vis) {
       if (x === u.hand || x === u.wings || x.isSprite || x.isLight || x.userData.mcAv || x.userData.mcNoeud) return; vis = vis && x.visible; if (!vis) return;
       if (x.userData.flotte || x.userData.queue || x.userData.aile || x.userData.jet || x.userData.gem || x === u.bqAura) return;
@@ -209,8 +262,8 @@
     restes.forEach(function (x) {
       var o = parent(x, limbes), e, y = x; t.identity(); while (y !== o) { y.updateMatrix(); t.premultiply(y.matrix); y = y.parent; } e = t.elements;
       var part = o === m ? 'corps' : o === u.head ? 'tete' : o === u.armL ? 'brasG' : o === u.armR ? 'brasD' : o === u.legL ? 'jambeG' : 'jambeD', f, os = null;
-      if (o === m) { f = C.corps; if (e[14] > .2) os = 'torse'; if (u.pads.indexOf(x) >= 0) { var s = e[12] < 0 ? -1 : 1; f = function (p) { return [s * .262 + (p[0] - s * .42) * .58, 1.405 + (p[1] - 1.48) * .75, p[2] * .56]; }; os = s < 0 ? 'clavG' : 'clavD'; } }
-      else if (o === u.head) { f = C.tete; os = 'tete'; } else f = C.membre(part.slice(0, 4) === 'bras' ? 'bras' : 'jambe', part.slice(-1) === 'G' ? -1 : 1);
+      if (o === m) { f = C.corps; if (e[14] > .2) os = 'torse'; if (u.pads[0].visible && abs(e[12]) > .3 && e[13] > 1.5) { var sg = e[12] < 0 ? -1 : 1; f = function (p) { return [sg * .262 + (p[0] - sg * .42) * .40, 1.405 + (p[1] - 1.55) * .7, p[2] * .52]; }; os = sg < 0 ? 'clavG' : 'clavD'; } else if (u.pads.indexOf(x) >= 0) { var s = e[12] < 0 ? -1 : 1; f = function (p) { return [s * .262 + (p[0] - s * .42) * .58, 1.405 + (p[1] - 1.48) * .75, p[2] * .56]; }; os = s < 0 ? 'clavG' : 'clavD'; } }
+      else if (o === u.head) { f = visageBas; os = 'tete'; } else if (bague(F, x, e, part, mt)) return; else f = C.membre(part.slice(0, 4) === 'bras' ? 'bras' : 'jambe', part.slice(-1) === 'G' ? -1 : 1);
       poser(F, x, e, part, f, mt, os);
     });
     return F;

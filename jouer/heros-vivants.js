@@ -183,7 +183,7 @@
   // S = mesures de l'ancien modèle : hanche, épaules, demi-largeurs...
   function carte(S, L) {
     function radial(x, z, hx, hz, p, mince, kx) { // p : anneau du nouveau corps ; hors de la peau, on garde l'épaisseur
-      var u = x / hx, v = z / hz, q = max(abs(u), abs(v)); if (q < 1e-4) return [p[3] * 0, p[3]]; var e = p[4], l = Math.pow(Math.pow(abs(u), e) + Math.pow(abs(v), e), 1 / e), bx = u / l, bz = v / l, ex = q > 1 ? (q - 1) : 0, qq = min(1, q);
+      var u = x / hx, v = z / hz, q = max(abs(u), abs(v)); if (q < 1e-4) return [p[3] * 0, p[3]]; var e = p[4], l = Math.pow(Math.pow(abs(u), e) + Math.pow(abs(v), e), 1 / e), bx = u / l, bz = v / l, ex = (q > 1 ? (q - 1) : 0) + (S.pousse && q > .965 ? S.pousse / hx : 0), qq = min(1, q);
       return [bx * (p[1] * kx) * qq + ex * (u / q) * hx * mince, bz * p[2] * qq + ex * (v / q) * hz * mince + p[3]];
     }
     return {

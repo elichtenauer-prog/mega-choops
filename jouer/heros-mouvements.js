@@ -303,7 +303,10 @@
       var ret = r0.apply(this, arguments); if (M.creaturesFin) M.creaturesFin(); return ret;
     };
     // la boutique garde ses pièces séparées pour qu'on puisse les poser une à une, et son mannequin prend une vraie pose
-    var B = g.boutique; if (B && B.F && B.F.coudre) { B.F.coudre = function () { }; var ma = B.mannequin; B.mannequin = function (look, jeu) { var m = ma.apply(this, arguments); try { M.pose(m, { fixe: true }); } catch (e) { console.error('mannequin', e); } return m; }; }
+    var B = g.boutique; if (B && B.F && B.F.coudre) { B.F.coudre = function () { }; if (B.F.cheveux && !B.F.cheveux.mc) { var fc = B.F.cheveux; B.F.cheveux = function (t, style, c) {
+        var n = new Set(t.children), q = { style: style, c: c, pieces: null }, r = fc.apply(this, arguments); q.pieces = t.children.filter(function (x) { return !n.has(x); });
+        // un vrai chapeau : une pièce large posée en haut du crâne
+        q.couvert = function () { return t.children.some(function (x) { if (q.pieces.indexOf(x) >= 0 || !x.isMesh || !x.visible) return false; var g = x.geometry; if (!g.boundingBox) g.computeBoundingBox(); var b = g.boundingBox; return b.max.x - b.min.x > .4 && b.max.z - b.min.z > .4 && x.position.y + b.max.y > .5; }); }; t.userData.mcCoif = q; return r; }; B.F.cheveux.mc = fc; } var ma = B.mannequin; B.mannequin = function (look, jeu) { var m = ma.apply(this, arguments); try { M.pose(m, { fixe: true }); } catch (e) { console.error('mannequin', e); } return m; }; }
   };
   // en cas de pépin, l'ancien modèle revient tout seul : on peut toujours jouer
   function reparer() { [PL.model].concat(gens.map(function (g) { return g.m; })).forEach(function (m) { m.traverse(function (x) { calque(x, 1); if (x.userData.mcAv) x.visible = false; x.matrixAutoUpdate = !x.userData.mcNoeud; }); var u = m.userData; if (u.hand && u.armR) { u.armR.add(u.hand); u.hand.position.set(0, -.62, 0); u.hand.rotation.set(0, 0, 0); } if (u.wings && u.wings.parent !== m) m.add(u.wings); }); }
