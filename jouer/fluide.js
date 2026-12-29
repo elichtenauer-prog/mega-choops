@@ -6,7 +6,7 @@
    Branché par outils/brancher-fluide.py. Ne touche pas à la sauvegarde. */
 (function () {
   'use strict';
-  var PAS = 1 / 60;
+  var PAS = 1 / 60, TOURS = document.documentElement.classList.contains('touch') ? 3 : 5;   // calculs rattrapés par image, au plus
   var SAUT = 3;       // au-delà (m par calcul), c'est une téléportation : pas de glissement
   var PRES = 110;     // plus loin (m), le tremblement ne se voit pas
   var VECTEURS = ['pos', 'vel', 'dir', 'pivot', 'forward'], ANGLES = ['yaw', 'pitch', 'roll', 'aimYaw', 'aimPitch', 'turretYaw'];
@@ -120,11 +120,11 @@
       var duree = I.mode === 'paused' ? brut : regulier(brut);   // peut remettre this.acc à zéro
       this.acc += duree;
       var cale = rythme > PAS - 1e-6;   // un calcul par image (ou deux) : tout tombe juste
-      while (this.acc >= PAS - 1e-6 && n < 5) {
+      while (this.acc >= PAS - 1e-6 && n < TOURS) {
         if (cale) { vus++; acteurs.length = groupes.length = 0; } else photographier();
         this.step(PAS); this.acc = Math.max(0, this.acc - PAS); n++;
       }
-      if (n === 5) this.acc = 0;
+      if (n === TOURS) this.acc = 0;
       if (!this.testMode && I.mode !== 'paused') this.adaptRes(brut);
       var k = Math.min(1, this.acc / PAS + (rythme && !cale ? 0.5 : 0));   // à 120 Hz : un demi-pas, puis le pas entier
       // les véhicules se placent eux-mêmes entre deux calculs, d'après this.acc : on leur donne le même instant

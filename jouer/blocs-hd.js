@@ -129,7 +129,7 @@
   ].join('\n');
 
   /* petits blocs : 0 = comme aujourd'hui. n : petits cubes par côté de bloc, f : 0 = dessin seulement, 1 = sol en petites marches, 2 = sol, arbres et rochers taillés, r : distance (m) */
-  var MINI = [{ n: 1, f: 0, r: 0 }, { n: 2, f: 0, r: 0 }, { n: 3, f: 0, r: 0 }, { n: 2, f: 1, r: 40 }, { n: 4, f: 2, r: 28 }];
+  var MINI = [{ n: 1, f: 0, r: 0 }, { n: 2, f: 0, r: 0 }, { n: 3, f: 0, r: 0 }, { n: 2, f: 1, r: 40 }, { n: 4, f: 2, r: 28 }, { n: 4, f: 0, r: 0 }];
   var TAILLE = 4; // choix d'Edouard du 25.12.2026 : marches de 25 cm
   var EN_PETIT = ['grassSide', 'dirt', 'stone', 'woodSide', 'woodTop', 'leaves', 'sand', 'iron', 'ice', 'snow', 'planks', 'brick', 'concrete', 'gravel', 'marble', 'mossStone', 'bark', 'jungleLeaves', 'roof', 'goldBrick', 'iceBrick', 'obsidian'];
   function pixelMini(n, tuiles) {
@@ -310,7 +310,7 @@
     var t1 = performance.now(); W.chunks.forEach(aretes); var tAretes = performance.now() - t1;
 
     /* ---------- petits blocs (essai) : les bords du décor naturel sont taillés dans les blocs, sans changer le monde ---------- */
-    var mini = Object.assign({}, MINI[window.MCBlocs === undefined ? TAILLE : window.MCBlocs | 0] || MINI[0]), fins = new Set(), DIR = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+    var mini = Object.assign({}, MINI[window.MCBlocs === undefined ? tactile ? 5 : TAILLE : window.MCBlocs | 0] || MINI[0]), fins = new Set(), DIR = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
     var FACES = {}, SOL = {}, FEUILLES = {}, TRONC = {}, OMBRE = [0.42, 0.62, 0.8, 1];
     (function () {
       var t = function (n) { return K.tuiles.indexOf(n); }, un = function (b, a, c, d) { FACES[V[b]] = [t(a), t(c || a), t(d || c || a)]; };
@@ -581,7 +581,7 @@
     skM.uniforms.uDer = uniforme(0); ciel1 = 'uniform float uDer;\n' + ciel1;
     var nu0 = g.clouds.geometry, nu1 = null, nbNua = g.clouds.count;
     function geoNuage() { // une boule irrégulière et lisse à la place de la boîte
-      var G = new K.Boule(0.62, tactile ? 1 : 2), p = G.attributes.position, i, m = new Map();
+      var G = new K.Boule(tactile ? 0.68 : 0.62, tactile ? 0 : 2), p = G.attributes.position, i, m = new Map();
       for (i = 0; i < p.count; i++) { var x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + 0.13 * Math.sin(x * 7.3 + y * 5.1) * Math.cos(z * 6.7 - x * 3) + 0.06 * Math.sin(y * 13 + z * 11); y *= y < 0 ? 0.62 : 1; p.setXYZ(i, x * k, y * k, z * k); }
       G.computeVertexNormals(); var no = G.attributes.normal; // normales partagées entre faces voisines : surface douce
       for (i = 0; i < p.count; i++) { k = Math.round(p.getX(i) * 500) + ',' + Math.round(p.getY(i) * 500) + ',' + Math.round(p.getZ(i) * 500); var s = m.get(k) || m.set(k, [0, 0, 0]).get(k); s[0] += no.getX(i); s[1] += no.getY(i); s[2] += no.getZ(i); }
