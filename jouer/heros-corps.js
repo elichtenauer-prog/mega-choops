@@ -197,6 +197,7 @@
     if (style === 'couettes') deux(function (s) { F.tuyau([[s * .165, H + .27, .06, .03], [s * .185, H + .275, .065, .04], [s * .20, H + .27, .068, .03]], N(10, 6), 0xff5fa8, { part: 'tete', m: TISSU, haut: [0, 1, 0] }); [[0, 0], [.02, .035], [-.004, -.03]].forEach(function (q, k) { SC.meche(F, k ? cl : c, [[s * .19, H + .27, .066], [s * (.245 + q[0]), H + .24, .07 + q[1]], [s * (.265 + q[0]), H + .11, .06 + q[1]], [s * (.235 + q[0]), H - .02 - k * .015, .05 + q[1]]], .058, { plat: .8 }); }); });
     if (style === 'queue') { F.tuyau([[0, H + .315, .18, .034], [0, H + .32, .205, .044], [0, H + .315, .23, .034]], N(10, 6), 0xff5fa8, { part: 'tete', m: TISSU, haut: [0, 1, 0] }); [[0, 0], [-.035, .012], [.035, .008]].forEach(function (q, k) { SC.meche(F, k ? cl : c, [[q[0] * .3, H + .315, .215], [q[0], H + .27, .29], [q[0] * 1.5, H + .10, .30 + q[1]], [q[0] * 1.3, H - .05, .275], [q[0] * .5, H - .15 + k * .02, .285]], .062, { os: NAT, plat: .8 }); }); }
   }
+  function look_(u) { return !!(u.secretKind || u.bqAura); }
   // une vraie armure : plaques bombées, épaulières en écailles, genouillères, heaume rond à fente lumineuse
   function armure(F, c, l, heaume, bottes) {
     var f = fonce(c, .72), cl = melange(fonce(c, 1.35), [1, 1, 1], .07), M_ = { m: METAL }, i; l = l || [.5, .8, 1]; function O(o) { return Object.assign({ part: 'corps', mx: F.L, m: METAL }, o || {}); }
@@ -230,7 +231,7 @@
     var iris = [mm.iris.color, 0x9a6228, 0x4f8294, 0x8a5426][v], PAL = nu && [null, { jacket: 0xc9402f, sleeve: 0xc9402f, cuff: 0xc9402f }, null, { vest: 0x64499f, jacket: 0xe4b143, sleeve: 0xe4b143, cuff: 0xe4b143, scarf: 0x45aeb5, emblem: 0x45aeb5 }][v]; if (PAL) { mm = Object.assign({}, mm); Object.keys(PAL).forEach(function (k) { mm[k] = { color: new (_.kit().Couleur)(PAL[k]) }; }); }
     if (nu) HAB[v](F, mm);
     else {
-      var tb = etoffe(F, u.body.material, {}), tm = etoffe(F, u.armMeshes[0].material, {}), tj = etoffe(F, u.legMeshes[0].material, {}), tg = etoffe(F, u.vest.material, {}), ar = casque || u.pads[0].visible ? METAL : TISSU;
+      var tb = etoffe(F, u.body.material, {}), tm = etoffe(F, u.armMeshes[0].material, {}), tj = etoffe(F, u.legMeshes[0].material, {}), tg = etoffe(F, u.vest.material, {}), ar = casque || u.pads[0].visible ? METAL : TISSU; if (u.pads[0].visible) [tb, tm, tj, tg].forEach(function (t) { if (t.texture) { t.col = fonce(moyenne(t.texture), .8); t.texture = null; } });
       if (tb.texture) { tb.m = ar; } TX_(F, tb, function () { SC.torse(F, tb.col, { bas: tb.texture ? null : tj.col, m: ar, lueur: tb.lueur }); }); if (u.vest.material !== u.body.material) TX_(F, tg, function () { F.tour(_.P_TORSE, N([[1.02, .002], [1.023, .012], [1.1, .012], [1.2, .012], [1.3, .012], [1.36, .012], [1.395, 0]], [[1.02, .002], [1.023, .012], [1.2, .012], [1.35, .012], [1.395, 0]]), N(20, 12), tg.col, { part: 'corps', m: ar, lueur: tg.lueur }); });
       deux(function (s) {
         TX_(F, tm, function () { SC.bras(F, s, tm.col, { m: ar, lueur: tm.lueur }); }); TX_(F, tj, function () { SC.jambe(F, s, tj.col, { m: ar, lueur: tj.lueur }); });
@@ -240,7 +241,7 @@
       if (u.pack.visible) sac(F, etoffe(F, u.pack.material).col, mm.strap.color, mm.metal.color, null, u.pads[0].visible);
       if (u.scarf.visible && !casque) echarpe(F, mm.scarf.color, u.scarfTail.visible);
     }
-    if (!nu && u.pads[0].visible) { var vl = u.hVisor.material, lv = lumiere(vl) || [vl.color.r, vl.color.g, vl.color.b], ec = etoffe(F, u.body.material); armure(F, ec.texture ? moyenne(ec.texture) : ec.col, lv, casque); dit(u.pads); C = _.carte(Object.assign({}, MES, { pousse: .034 }), 1); dit([u.helmet, u.hVisor, u.hTrim, u.chestGlow, u.chestGlow2]); }
+    if (!nu && u.pads[0].visible) { var vl = u.hVisor.material, lv = lumiere(vl) || [vl.color.r, vl.color.g, vl.color.b], ec = etoffe(F, u.body.material); var cu = ec.texture ? moyenne(ec.texture) : ec.col; if (u.body.material === u.goldArmorMat || cu[0] > cu[2] * 2.6 && cu[1] > cu[2] * 1.7 && cu[1] > cu[0] * .5 && look_(u)) { cu = coul(0xffc42e); } armure(F, cu, lv, casque); dit(u.pads); C = _.carte(Object.assign({}, MES, { pousse: .034 }), 1); dit([u.helmet, u.hVisor, u.hTrim, u.chestGlow, u.chestGlow2]); }
     SC.cou(F, peau);
     if (!ferme) {
       SC.crane(F, peau); SC.nez(F, peau, v === 2 && u.cap.visible ? .5 : v === 0 || v === 2 ? 1 : .88); SC.yeux(F, { peau: peau, iris: iris, poil: mm.hair.color, cils: v === 1 || v === 3, taille: v === 1 || v === 3 ? 1.05 : 1, sourcil: v === 1 || v === 3 ? .85 : 1.1 });

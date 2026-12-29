@@ -74,7 +74,7 @@
   function chaine(o, s) { while (o) { if (!o.visible) return false; if (o === s) return true; o = o.parent; } return false; }
   var T = 0, defaire = [];
   M.creatures = function (game, dt) {
-    if (!REG.MONSTRES) return; K = _.kit(); T -= dt; if (T <= 0) { T = 1.1; chercher(game.scene); } var c = game.camera.matrixWorld.elements, i, neufs = 0, L = tel ? 30 : 60;
+    if (!REG.MONSTRES) return; K = _.kit(); T -= dt; if (T <= 0) { T = 1.1; if (M.chercher && M.gens) M.chercher(); chercher(game.scene); } var c = game.camera.matrixWorld.elements, i, neufs = 0, L = tel ? 30 : 60;
     for (i = liste.length - 1; i >= 0; i--) {
       var e = liste[i], m = e.m; if (e.non) continue; if (!m.parent) { e.vieux = (e.vieux || 0) + dt; if (e.vieux > 15) { vus.delete(m); liste.splice(i, 1); } continue; } if (!chaine(m, game.scene)) continue; var w = m.matrixWorld.elements, d = Math.hypot(w[12] - c[12], w[13] - c[13], w[14] - c[14]); if (d > L) continue;
       if (!e.pret) { if (neufs >= 2) continue; neufs++; try { preparer(e); } catch (x) { e.non = true; console.error('créature', x); continue; } }

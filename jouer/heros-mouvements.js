@@ -234,6 +234,7 @@
     S.vx = p.vel.x; S.vy = p.vel.y; S.vz = p.vel.z; S.yaw = p.yaw; S.pitch = p.pitch; S.sol = p.onGround; S.gun = gun; S.objet = p.item; S.tir = p.recoil || 0; tirT += dt; var souris = game.input && game.input.mouse.left; if (S.tir > .3 || gun && souris && !ve || p.zoom) tirT = 0; if (p.aimTarget && !p.aimTarget.dead && gun) tirT = min(tirT, 1.2); S.recharge = ch && ch.recharge > 0 ? borne(1 - ch.recharge / ch.temps, .001, 1) : 0;
     S.vise = gun && tirT < 1.9; S.plane = !!p.gliding && !p.onGround; S.assis = !!ve; S.debout = !!(sg && sg.stand); S.selle = ve && /dino/.test(ve.kind); S.vVeh = ve ? abs(ve.speed || (ve.vel && Math.hypot(ve.vel.x, ve.vel.z)) || 0) : 0; S.outil = !gun; S.vif = true; S.mal = p.lastHurt != null && I.time - p.lastHurt < .25;
     S.nage = !ve && !!(oc && oc.nage || p.nage || p.swimming || p.inWater) && !p.onGround; var br = p.breaking && p.breaking.p > 0; S.creuse = br; S.frappe = br || (p.swing || 0) > (S.swAv || 0) + .1 && !gun; S.swAv = p.swing || 0; S.braque = 0; if (ve) { var y = ve.yaw || 0, d = tourAng(y - (S.yv == null ? y : S.yv)) / max(dt, .001); S.yv = y; S.br = mix(S.br || 0, borne(d * .5, -1, 1), vers(dt, 8)); S.braque = S.br; } else S.yv = null;
+    p.model.userData.hand.visible = !ve || S.debout; // au volant, les deux mains conduisent
     if (gun && p.held3) S.prise = prise(p.item, p.held3); return S;
   }
 
@@ -296,7 +297,7 @@
   var horlogeI = 0;
   M.jeu = function (g, kit) {
     if (game) return; K = _.kit(kit); KA = kit; game = g; PL = g.player; I = kit.I; if (!REG.ACTIF) return;
-    var r0 = g.render; M.quitter = function () { reparer(); [PL.model].concat(gens.map(function (x) { return x.m; })).forEach(function (m) { m.children.slice().forEach(function (c) { if (c.userData.mcAv || c.userData.mcNoeud) m.remove(c); }); delete m.userData.mcVivant; }); if (bras1) g.camera.remove(bras1.g); g.render = r0; }; g.render = function (dt) {
+    var r0 = g.render; M.quitter = function () { reparer(); PL.model.userData.hand.visible = true; [PL.model].concat(gens.map(function (x) { return x.m; })).forEach(function (m) { m.children.slice().forEach(function (c) { if (c.userData.mcAv || c.userData.mcNoeud) m.remove(c); }); delete m.userData.mcVivant; }); if (bras1) g.camera.remove(bras1.g); g.render = r0; }; g.render = function (dt) {
       if (!M.panne) try {
         horlogeI++; var d = I.mode === 'paused' ? 0 : borne(dt || .016, 0, .1); if (d > 0 || !PL.model.userData.mcVivant) { if (PL.model.visible || !PL.model.userData.mcVivant) animer(PL.model, etatJoueur(PL, d || .016), d || .016); premiere(PL, d); tousLesGens(d || .016); if (M.creatures) M.creatures(g, d); }
       } catch (e) { M.panne = e; console.error('mouvements', e); reparer(); }
