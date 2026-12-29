@@ -196,7 +196,8 @@
   };
 
   /* =============================== le héros (joueur, ami, mannequin) =============================== */
-  function calque(x, mask) { x.layers.mask = mask; }
+  // mobile.js remet lui-même layers.mask à 1 quand on approche : une pièce remplacée garde donc un calque qui répond toujours « non »
+  function calque(x, vu) { if (vu) { if (x.mcL) { x.layers = x.mcL; x.mcL = null; } } else if (!x.mcL) { var L = x.mcL = x.layers, f = Object.create(Object.getPrototypeOf(L)); Object.defineProperty(f, 'mask', { get: function () { return 0; }, set: function (v) { L.mask = v; } }); x.layers = f; } }
   function signature(m) {
     var u = m.userData, h = 7; function mel(n) { h = (h * 31 + n) | 0; }
     (function voir(x) { if (x === u.hand || x === u.wings || x.userData.mcAv || x.userData.mcNoeud || x === u.bqAura || x.isSprite || x.isLight) return; if (!x.visible) { mel(3); return; } if (x.isMesh) { mel(x.id); mel(x.material.id || 1); } var c = x.children; for (var i = 0; i < c.length; i++) voir(c[i]); })(m); return h;
@@ -204,9 +205,9 @@
   var tmpM, tmpG, tmpV;
   function monter(m) { var a = m.userData.mcVivant; if (!a) { a = new Vivant(m, 'heros', 1); Object.defineProperty(m.userData, 'mcVivant', { value: a, enumerable: false, configurable: true }); m.userData.mcQuand = 0; } return a; }
   function refaire(m, a) {
-    var u = m.userData; try { var F = M.heros(m); a.habille(F); } catch (e) { if (!M.panne) { M.panne = e; console.error('héros', e); } a.rate = true; return; }
+    var u = m.userData, dt0 = REG.DETAIL; try { if (PL && m !== PL.model && !a.beau) REG.DETAIL = 0; var F = M.heros(m); a.habille(F); REG.DETAIL = dt0; } catch (e) { REG.DETAIL = dt0; if (!M.panne) { M.panne = e; console.error('héros', e); } a.rate = true; return; }
     // l'ancien modèle n'est plus dessiné, sauf ce qui flotte tout seul (capes, ailes, bijoux qui tournent)
-    var libres = []; m.traverse(function (x) { if (!x.isMesh) return; var y = x, dyn = x.userData.mcAv, bouge = false; while (y && y !== m) { var d = y.userData; if (d.flotte || d.queue || d.aile || d.jet || d.gem || y === u.bqAura) bouge = true; if (y === u.hand || y === u.wings || d.mcNoeud) dyn = true; y = y.parent; } var mt = x.material, lamb = mt && (mt.isMeshLambertMaterial || mt.isMeshBasicMaterial && !mt.transparent); if (dyn || bouge || !lamb || x.isInstancedMesh) { if (x.layers.mask === 0) calque(x, 1); } else calque(x, 0); });
+    var libres = []; m.traverse(function (x) { if (!x.isMesh) return; var y = x, dyn = x.userData.mcAv, bouge = false; while (y && y !== m) { var d = y.userData; if (d.flotte || d.queue || d.aile || d.jet || d.gem || y === u.bqAura) bouge = true; if (y === u.hand || y === u.wings || d.mcNoeud) dyn = true; y = y.parent; } var mt = x.material, lamb = mt && (mt.isMeshLambertMaterial || mt.isMeshBasicMaterial && !mt.transparent); if (dyn || bouge || !lamb || x.isInstancedMesh) calque(x, 1); else calque(x, 0); });
     a.groupes = m.children.filter(function (g) { if (!g.isGroup || g.userData.mcNoeud || g === u.head || g === u.armL || g === u.armR || g === u.legL || g === u.legR || g === u.wings || g === u.bqAura || g === u.deco) return false; var o = false; g.traverse(function (x) { if (x.userData.flotte || x.userData.queue || x.userData.aile || x.userData.jet || x.userData.gem) o = true; }); return o; });
     a.sig = signature(m); a.rate = false;
   }
@@ -224,7 +225,7 @@
     a.bouge(S, dt); if (!S.gun || S.assis || S.nage) a.enMain(S.incl); var w = a.noeud('porte'); w.visible = !S.mainVide; accrocher(m, a); return a;
   }
   var REPOS = { vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, sol: true, tir: 0, fixe: true };
-  M.pose = function (m, opt) { K = _.kit(); if (!K || !REG.ACTIF) return m; var a = monter(m), S = Object.assign({}, REPOS, { mainVide: !m.userData.hand.children.length, outil: false }, opt); a.neuf = true; a.t = 3.1; a.clin = 9; for (var i = 0; i < 3; i++) animer(m, S, .016); return a; };
+  M.pose = function (m, opt) { K = _.kit(); if (!K || !REG.ACTIF) return m; var a = monter(m), S = Object.assign({}, REPOS, { mainVide: !m.userData.hand.children.length, outil: false }, opt); a.neuf = true; a.beau = true; a.t = 3.1; a.clin = 9; for (var i = 0; i < 3; i++) animer(m, S, .016); return a; };
 
   /* ---------- ce que fait le joueur ---------- */
   var tirT = 9, cpt = {};
@@ -270,9 +271,9 @@
   var tM1, tM2;
   function habitant(g, dt, d) {
     var m = g.m, a = g.a, me = g.me, u = m.userData; if (!a) {
-      a = g.a = new Vivant(m, 'habitant', me.ech); try { a.habille(M.habitant(m, me)); } catch (e) { console.error('habitant', e); g.mort = true; return; }
-      g.caches = []; [u.body, u.head, u.armL, u.armR, u.legL, u.legR].forEach(function (q) { q.children.forEach(function (x) { if (x.isMesh && x.geometry.userData.mcB) g.caches.push(x); }); if (q.isMesh) g.caches.push(q); });
-      g.extras = [['head', 'tete', u.head], ['armL', 'mainG', u.armL], ['armR', 'mainD', u.armR], ['body', 'torse', u.body]].filter(function (q) { return q[2].children.some(function (x) { return g.caches.indexOf(x) < 0; }); });
+      a = g.a = new Vivant(m, 'habitant', me.ech); try { var dt0 = REG.DETAIL; REG.DETAIL = 0; a.habille(M.habitant(m, me)); REG.DETAIL = dt0; } catch (e) { REG.DETAIL = null; console.error('habitant', e); g.mort = true; return; }
+      g.caches = me.lus;
+      g.extras = [['head', 'tete', u.head], ['armL', 'mainG', u.armL], ['armR', 'mainD', u.armR], ['body', 'torse', u.body]].filter(function (q) { return q[2].children.some(function (x) { return g.caches.indexOf(x) < 0 && (x.isMesh || x.children.length); }); });
     }
     if (!g.vivant) { g.caches.forEach(function (x) { calque(x, 0); }); a.mailles.forEach(function (x) { x.visible = true; }); g.vivant = true; a.neuf = true; }
     a.bouge(etatPnj(g, a, dt), dt);
@@ -297,15 +298,15 @@
     if (game) return; K = _.kit(kit); KA = kit; game = g; PL = g.player; I = kit.I; if (!REG.ACTIF) return;
     var r0 = g.render; M.quitter = function () { reparer(); [PL.model].concat(gens.map(function (x) { return x.m; })).forEach(function (m) { m.children.slice().forEach(function (c) { if (c.userData.mcAv || c.userData.mcNoeud) m.remove(c); }); delete m.userData.mcVivant; }); if (bras1) g.camera.remove(bras1.g); g.render = r0; }; g.render = function (dt) {
       if (!M.panne) try {
-        horlogeI++; var d = I.mode === 'paused' ? 0 : borne(dt || .016, 0, .1); if (d > 0 || !PL.model.userData.mcVivant) { if (PL.model.visible || !PL.model.userData.mcVivant) animer(PL.model, etatJoueur(PL, d || .016), d || .016); premiere(PL, d); tousLesGens(d || .016); }
+        horlogeI++; var d = I.mode === 'paused' ? 0 : borne(dt || .016, 0, .1); if (d > 0 || !PL.model.userData.mcVivant) { if (PL.model.visible || !PL.model.userData.mcVivant) animer(PL.model, etatJoueur(PL, d || .016), d || .016); premiere(PL, d); tousLesGens(d || .016); if (M.creatures) M.creatures(g, d); }
       } catch (e) { M.panne = e; console.error('mouvements', e); reparer(); }
-      return r0.apply(this, arguments);
+      var ret = r0.apply(this, arguments); if (M.creaturesFin) M.creaturesFin(); return ret;
     };
     // la boutique garde ses pièces séparées pour qu'on puisse les poser une à une, et son mannequin prend une vraie pose
     var B = g.boutique; if (B && B.F && B.F.coudre) { B.F.coudre = function () { }; var ma = B.mannequin; B.mannequin = function (look, jeu) { var m = ma.apply(this, arguments); try { M.pose(m, { fixe: true }); } catch (e) { console.error('mannequin', e); } return m; }; }
   };
   // en cas de pépin, l'ancien modèle revient tout seul : on peut toujours jouer
-  function reparer() { [PL.model].concat(gens.map(function (g) { return g.m; })).forEach(function (m) { m.traverse(function (x) { if (x.layers && x.layers.mask === 0) x.layers.mask = 1; if (x.userData.mcAv) x.visible = false; x.matrixAutoUpdate = !x.userData.mcNoeud; }); var u = m.userData; if (u.hand && u.armR) { u.armR.add(u.hand); u.hand.position.set(0, -.62, 0); u.hand.rotation.set(0, 0, 0); } if (u.wings && u.wings.parent !== m) m.add(u.wings); }); }
+  function reparer() { [PL.model].concat(gens.map(function (g) { return g.m; })).forEach(function (m) { m.traverse(function (x) { calque(x, 1); if (x.userData.mcAv) x.visible = false; x.matrixAutoUpdate = !x.userData.mcNoeud; }); var u = m.userData; if (u.hand && u.armR) { u.armR.add(u.hand); u.hand.position.set(0, -.62, 0); u.hand.rotation.set(0, 0, 0); } if (u.wings && u.wings.parent !== m) m.add(u.wings); }); }
   M.etat = function () { return { gens: gens.length, vivants: gens.filter(function (g) { return g.vivant; }).length, panne: M.panne ? String(M.panne.stack || M.panne) : null }; };
-  M.monter = monter; M.animer = animer; M.etatJoueur = etatJoueur; M.gens = gens; M.prisesConnues = prises;
+  M.monter = monter; M.reveille = function (g) { habitant(g, .016, 1); }; M.animer = animer; M.etatJoueur = etatJoueur; M.gens = gens; M.prisesConnues = prises;
 })();

@@ -23,6 +23,6 @@ une('function Ds(a){', 'function Ds(a){const g=Ds0(a);g.userData.mcB=a;return g}
 une('f.userData.armL.rotation.z=.12,f.userData.armR.rotation.z=-.12,o.add(f),', f'f.userData.armL.rotation.z=.12,f.userData.armR.rotation.z=-.12,window.MCHeros&&(window.MCHeros._.kit({kit}),window.MCHeros.pose(f)),o.add(f),')
 # 3. le jeu, quand tout est prêt
 une('window.MCBoss&&window.MCBoss.jeu(this),', f'window.MCBoss&&window.MCBoss.jeu(this),window.MCHeros&&window.MCHeros.jeu(this,{kit}),')
-s, n = re.subn(r'(<script src="blocs-hd\.js\?v=\d+"></script>)', rf'\1<script src="heros-vivants.js?v={VERSION}"></script><script src="heros-corps.js?v={VERSION}"></script><script src="heros-mouvements.js?v={VERSION}"></script>', s)
+s, n = re.subn(r'(<script src="blocs-hd\.js\?v=\d+"></script>)', rf'\1<script src="heros-vivants.js?v={VERSION}"></script><script src="heros-corps.js?v={VERSION}"></script><script src="heros-mouvements.js?v={VERSION}"></script><script src="heros-monstres.js?v={VERSION}"></script>', s)
 if n != 1: sys.exit('balise blocs-hd introuvable')
 f.write_text(s, encoding='utf-8'); print('branché, DataTexture =', nom)

@@ -225,7 +225,7 @@
     },
     jambe: function (F, s, c, o) {
       var part = s < 0 ? 'jambeG' : 'jambeD', X = s * .097 * F.L, bas = o.court ? -.36 : -.70;
-      F.tour(P_JAMBE, N([.05, .02, -.02, -.07, -.13, -.2, -.27, -.32, -.355, -.385, -.415, -.45, -.5, -.55, -.6, -.65, -.70], [.05, 0, -.09, -.2, -.31, -.385, -.45, -.55, -.70]).filter(function (y) { return y >= bas - .01; }), N(16, 9), c, { part: part, base: .86, cx: X, mx: F.L, g: .003, m: o.m || TISSU, lueur: o.lueur, vague: fin() ? function (a, y) { return y < -.55 ? .009 * sin(a * 2 + s) : y < -.3 && y > -.45 ? .006 * sin(a * 3) : 0; } : null });
+      F.tour(P_JAMBE, N([.05, .02, -.02, -.07, -.13, -.2, -.27, -.32, -.355, -.385, -.415, -.45, -.5, -.55, -.6, -.65, -.70], [.05, 0, -.09, -.2, -.31, -.385, -.45, -.55, -.70]).filter(function (y) { return y >= bas - .01; }), N(16, 9), c, { part: part, base: .86, cx: X, mx: F.L, g: o.large || .005, m: o.m || TISSU, lueur: o.lueur, vague: fin() ? function (a, y) { return y < -.55 ? .009 * sin(a * 2 + s) : y < -.3 && y > -.45 ? .006 * sin(a * 3) : 0; } : null });
       if (o.court) { F.tour(P_JAMBE, lignes(-.33, -.75, N(8, 5)), N(12, 8), o.peau, { part: part, base: .86, cx: X, mx: F.L, g: -.004, m: PEAU }); F.tour(P_JAMBE, [[-.33, .008], [-.365, .012], [-.368, 0]], N(16, 9), fonce(c, .85), { part: part, base: .86, cx: X, mx: F.L, m: o.m || TISSU }); }
     },
     chaussure: function (F, s, c, sem, o) { // tige, bout rond, semelle
