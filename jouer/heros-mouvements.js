@@ -92,7 +92,7 @@
       R('cuisse' + k, h, x, z); R('tibia' + k, -g, 0, -z * .35); R('pied' + k, ch, -c * .08 * repos, -z * .5); R('orteils' + k, max(0, -ch) * 1.05 * (1 - air) * bouge, 0, 0); B[n] = h;
     });
     /* --- bassin et dos : inclinaison, torsion opposée, balancement --- */
-    var w2 = sin(ph * 2 * PI), w4 = cos(ph * 4 * PI), penche = -(mix(.05, .17, course) + sprint * .17) * bouge * this.sens * (1 - air * .7), resp = sin(T * 1.7) * (1 - bouge * .6);
+    var w2 = sin(ph * 2 * PI), w4 = cos(ph * 4 * PI), penche = -(mix(.05, .21, course) + sprint * .23) * bouge * this.sens * (1 - air * .7), resp = sin(T * 1.7) * (1 - bouge * .6);
     var ax = (av - (this.avA == null ? av : this.avA)) / dt; this.avA = av; this.pen[0] += (borne(-ax * .006, -.22, .2) - this.pen[0]) * vers(dt, 6); this.pen[1] += (borne(this.vir * v * .012, -.2, .2) - this.pen[1]) * vers(dt, 7);
     var tw = cos(ph * 2 * PI) * mix(.10, .17, course) * bouge, roul = w2 * mix(.05, .035, course) * bouge;
     R('bassin', penche * .45 + this.pen[0] * .5, H + tw, roul + this.pen[1] * .5 + sin(T * .55) * .02 * (1 - bouge));
@@ -104,8 +104,8 @@
     var pit = borne(S.pitch || 0, -1.1, 1.1); R('cou', pit * .22 - penche * .35, this.regard[0] * .35 + (S.teteY || 0) * .4, 0); R('tete', pit * .36 - penche * .45 - this.pen[0] * .5 + (S.teteX || 0) + this.regard[1], this.regard[0] * .5 + borne(this.vir * .05, -.25, .25) + (S.teteY || 0) * .6, -this.pen[1] * .5 + (S.teteZ || 0));
     P('ventre', pit * .10 * (gun ? 1.6 : 1)); P('torse', pit * .12 * (gun ? 1.6 : 1));
     /* --- bras au naturel : à l'opposé des jambes --- */
-    var el = mix(mix(.22, .55, ampl), 1.62, course), am = mix(.80, 1.18, course) * bouge;
-    [['G', -1, B[1]], ['D', 1, B[0]]].forEach(function (q) { var k = q[0], c = q[1], b = (q[2] - mix(.24, .46, course)) * am * .95, e = el + b * mix(.35, .55, course) + resp * .02; R('bras' + k, b + .04 - course * .12, c * -.12 * course, c * (.13 + .07 * course)); R('av' + k, max(.12, e), c * .3 * course, -c * .04); R('main' + k, 0, 0, c * -.06); });
+    var el = mix(mix(.20, .34, ampl), 1.62, course), am = mix(1.0, 1.18, course) * bouge;
+    [['G', -1, B[1]], ['D', 1, B[0]]].forEach(function (q) { var k = q[0], c = q[1], b = (q[2] - mix(.19, .46, course)) * am * .95, e = el + b * mix(.35, .55, course) + resp * .02; R('bras' + k, b + .04 - course * .12, c * -.12 * course, c * (.13 + .07 * course)); R('av' + k, max(.12, e), c * .3 * course, -c * .04); R('main' + k, 0, 0, c * -.06); });
     if (air > .01) { var ou = mix(.75, 1.15, doux(2, -8, S.vy)) + sin(T * 7) * .06; [['G', -1], ['D', 1]].forEach(function (q) { var k = q[0], c = q[1], pl = moi.plane, j = IX['bras' + k] * 3, e = IX['av' + k] * 3; a[j] = mix(a[j], mix(.25 + (c < 0 ? .5 : 0) * doux(0, 5, S.vy), -.2, pl), air); a[j + 2] = mix(a[j + 2], c * mix(ou, 1.32 + sin(T * 2.4) * .06, pl), air); a[e] = mix(a[e], mix(.75, .22, pl), air); }); }
     if (this.nage > .01) { [['G', -1], ['D', 1]].forEach(function (q) { var k = q[0], c = q[1], c0 = sin(T * 2.7), j = IX['bras' + k] * 3, e = IX['av' + k] * 3; a[j] = mix(a[j], 1.5 + c0 * .75, moi.nage); a[j + 2] = mix(a[j + 2], c * (.55 - c0 * .45), moi.nage); a[e] = mix(a[e], .55 + max(0, -c0) * .7, moi.nage); }); }
     if (S.assis) { [['G', -1], ['D', 1]].forEach(function (q) { var k = q[0], c = q[1]; R('bras' + k, .78 + sin(T * 3) * .015 + (S.braque || 0) * c * .16, 0, c * -.02); R('av' + k, .72 - (S.braque || 0) * c * .2, c * .2, 0); }); R('bassin', .06, 0, 0); R('ventre', .02 + (S.braque || 0) * 0, 0, (S.braque || 0) * -.08); R('torse', -.06, 0, (S.braque || 0) * -.06); }
@@ -138,7 +138,7 @@
     ['G', 'D'].forEach(function (k, n) { moi.poing[n] += (doigt[n] - moi.poing[n]) * vers(dt, 16); var c = n ? -1 : 1, d = moi.poing[n]; qe(0, 0, c * d * 1.05, s.q[IX['doigts' + k]]); qe(0, 0, c * d * 1.25, s.q[IX['bouts' + k]]); qe(d * .35, c * -d * .35, c * d * .45, s.q[IX['pouce' + k]]); });
     this.clin -= dt; if (this.clin <= 0) { this.clin = Math.random() < .18 ? .22 : 2 + Math.random() * 3.4; this.clinK = .15; } this.clinK = max(0, this.clinK - dt); var ferme = this.clinK > 0 ? 1 - abs(this.clinK / .15 * 2 - 1) : 0; if (S.mal) ferme = max(ferme, .75);
     this.sourc += (((S.vise ? -1 : S.parle ? .8 : 0)) - this.sourc) * vers(dt, 10); this.bouche = mix(this.bouche, S.parle ? .5 + .5 * abs(sin(T * 11) * sin(T * 6.3)) : air > .5 && S.vy < -9 ? .8 : 0, vers(dt, 20));
-    ['G', 'D'].forEach(function (k, n) { s.sy[IX['paup' + k]] = .17 + .83 * ferme + (S.vise ? .10 : 0); s.p[IX['sourcil' + k]][1] = OS[IX['sourcil' + k]].r[1] - OS[IX.tete].r[1] + moi.sourc * .009; qe(0, 0, (n ? 1 : -1) * -moi.sourc * -.10 * (S.vise ? 1.6 : 1), s.q[IX['sourcil' + k]]); s.p[IX['iris' + k]][0] = OS[IX['iris' + k]].r[0] - moi.regard[0] * .012; s.p[IX['iris' + k]][1] = OS[IX['iris' + k]].r[1] - OS[IX.tete].r[1] + moi.regard[1] * .02; }); s.sy[IX.bouche] = 1 + this.bouche * 2.4;
+    ['G', 'D'].forEach(function (k, n) { s.sy[IX['paup' + k]] = .25 + .75 * ferme + (S.vise ? .10 : 0); s.p[IX['sourcil' + k]][1] = OS[IX['sourcil' + k]].r[1] - OS[IX.tete].r[1] + moi.sourc * .009; qe(0, 0, (n ? 1 : -1) * -moi.sourc * -.10 * (S.vise ? 1.6 : 1), s.q[IX['sourcil' + k]]); s.p[IX['iris' + k]][0] = OS[IX['iris' + k]].r[0] - moi.regard[0] * .012; s.p[IX['iris' + k]][1] = OS[IX['iris' + k]].r[1] - OS[IX.tete].r[1] + moi.regard[1] * .02; }); s.sy[IX.bouche] = 1 + this.bouche * 2.4;
     this.souple(S, dt, v); s.fk(); s.envoie(); this.neuf = false;
   };
   // écharpe, queue de cheval, rubans : ressorts tirés par la vitesse et les rebonds
@@ -162,13 +162,13 @@
   Vivant.prototype.tenir = function (S, dt, ph, bouge, course, sprint) {
     var s = this.s, w = this.vise, T = this.t, pr = S.prise || { g: [0, -.06, -.3], d: [0, -.13, .01] }, rc = this.recul * this.recul, moi = this, tq = s.wq[IX.torse], tp = s.wp[IX.torse];
     // le buste se met de profil derrière une arme longue
-    var pro = (pr.court ? -.16 : -.56) * mix(.5, 1, w) * this.gun; s.q[IX.ventre] = qm(s.q[IX.ventre], qe(0, pro * .4, 0)); s.q[IX.torse] = qm(s.q[IX.torse], qe(0, pro * .6, 0)); s.q[IX.cou] = qm(qe(0, -pro * .45, 0), s.q[IX.cou]); s.q[IX.tete] = qm(qe(0, -pro * .55, 0), s.q[IX.tete]); if (!pr.court) s.q[IX.tete] = qm(s.q[IX.tete], qe(0, 0, -.09 * w)); s.q[IX.clavG] = qe(0, pr.court ? -.1 : -.3, .06); s.q[IX.clavD] = qe(0, pr.court ? .1 : -.05, .05); s.fk(1);
+    var pro = (pr.court ? -.16 : -.56) * mix(.5, 1, w) * this.gun; s.q[IX.ventre] = qm(s.q[IX.ventre], qe(0, pro * .4, 0)); s.q[IX.torse] = qm(s.q[IX.torse], qe(0, pro * .6, 0)); s.q[IX.cou] = qm(qe(0, -pro * .45, 0), s.q[IX.cou]); s.q[IX.tete] = qm(qe(0, -pro * .55, 0), s.q[IX.tete]); if (!pr.court) s.q[IX.tete] = qm(s.q[IX.tete], qe(-.12 * w, 0, pr.epaule ? .05 * w : pr.hanche ? 0 : -.15 * w)); s.q[IX.clavG] = qe(0, pr.court ? -.1 : -.3, .06); s.q[IX.clavD] = qe(0, pr.court ? .1 : -.05, .05); s.fk(1);
     tq = s.wq[IX.torse]; tp = s.wp[IX.torse];
     /* visée : dans l'axe du regard, contre l'épaule */
-    var pit = borne(S.pitch || 0, -1.2, 1.2), qA = qe(pit, 0, 0), ancre = [0, tp[1] + .155, tp[2] * .8], oA = pr.court ? [.045, .045, -.40] : pr.epaule ? [.235, .115, -.20] : pr.hanche ? [.17, -.15, -.23] : [.135, .035, -.26]; ancre[0] = tp[0]; var pA = va(ancre, qv(qA, oA));
+    var pit = borne(S.pitch || 0, -1.2, 1.2), qA = qe(pit, 0, 0), ancre = [0, tp[1] + .155, tp[2] * .8], oA = pr.court ? [.045, .135, -.42] : pr.epaule ? [.295, .125, -.19] : pr.hanche ? [.17, -.15, -.23] : [.115, .085, -.25]; ancre[0] = tp[0]; var pA = va(ancre, qv(qA, oA));
     /* port : arme basse en travers, elle vit avec la foulée */
-    var b1 = sin(ph * 2 * PI) * bouge, b2 = cos(ph * 4 * PI) * bouge, dir = qv(tq, [0, 0, -1]), lac = Math.atan2(-dir[0], -dir[2]), qT = qe(0, lac * .7, 0), oB = pr.court ? [.10, -.10 + course * .03, -.27] : [.135, -.185 + course * .06, -.215]; oB = va(oB, [b1 * .018, b2 * .014 + sin(T * 1.7) * .004, b1 * .012]);
-    var pB = va(tp, qv(qT, oB)), qB = qm(qT, qe(mix(pr.court ? -.75 : -.48, pr.court ? -.35 : .34, course) + b2 * .045, mix(pr.court ? .25 : .62, pr.court ? .3 : .86, course) + b1 * .07, mix(.08, .22, course) + b1 * .04));
+    var b1 = sin(ph * 2 * PI) * bouge, b2 = cos(ph * 4 * PI) * bouge, dir = qv(tq, [0, 0, -1]), lac = Math.atan2(-dir[0], -dir[2]), qT = qe(0, lac * .7, 0), oB = pr.epaule ? [.285, .075, -.17] : pr.court ? [.10, -.10 + course * .03, -.27] : [.135, -.185 + course * .06, -.215]; oB = va(oB, [b1 * .018, b2 * .014 + sin(T * 1.7) * .004, b1 * .012]);
+    var pB = va(tp, qv(qT, oB)), qB = pr.epaule ? qm(qT, qe(.32 + b2 * .04, .22 + b1 * .04, .05)) : pr.hanche ? qm(qT, qe(mix(-.16, .04, course) + b2 * .04, .36 + b1 * .06, .06)) : qm(qT, qe(mix(pr.court ? -.75 : -.48, pr.court ? -.35 : .34, course) + b2 * .045, mix(pr.court ? .25 : .62, pr.court ? .3 : .86, course) + b1 * .07, mix(.08, .22, course) + b1 * .04));
     var p = vm(pB, pA, w), q = qs(qB, qA, w);
     /* recul : l'arme part en arrière, le canon monte, l'épaule encaisse */
     var lo = pr.court ? 1.3 : pr.lourd ? .8 : 1; p = va(p, qv(q, [0, .012 * rc * lo, .075 * rc * lo])); q = qm(q, qe(.13 * rc * lo, .02 * rc * sin(T * 40), 0));
@@ -215,7 +215,7 @@
   function accrocher(m, a) {
     var u = m.userData, s = a.s; tmpM = tmpM || new K.Mat4(); tmpG = tmpG || new K.Group();
     function lie(g, os, x, y, z, k) { g.matrixAutoUpdate = false; s.mat(IX[os], g.matrix); tmpG.position.set(x, y, z); tmpG.rotation.set(0, 0, 0); tmpG.scale.setScalar(k); tmpG.updateMatrix(); g.matrix.multiply(tmpG.matrix); g.matrixWorldNeedsUpdate = true; }
-    lie(u.head, 'tete', 0, 1.51, .004, .86); lie(u.armL, 'brasG', -.236, 1.375, 0, .8); lie(u.armR, 'brasD', .236, 1.375, 0, .8); lie(u.legL, 'cuisseG', -.097, .86, 0, 1); lie(u.legR, 'cuisseD', .097, .86, 0, 1);
+    lie(u.head, 'tete', 0, 1.51, .004, .86); lie(u.armL, 'brasG', -.226, 1.375, 0, .8); lie(u.armR, 'brasD', .226, 1.375, 0, .8); lie(u.legL, 'cuisseG', -.097, .86, 0, 1); lie(u.legR, 'cuisseD', .097, .86, 0, 1);
     (a.groupes || []).forEach(function (g) { lie(g, 'torse', 0, .15, -.038, .86); });
     if (u.wings) { var d = a.noeud('dos'); if (u.wings.parent !== d) d.add(u.wings); lie(d, 'torse', 0, .10, -.10, .92); }
     var w = a.noeud('porte'); if (u.hand.parent !== w) { w.add(u.hand); u.hand.position.set(0, 0, 0); } u.hand.rotation.set(PI / 2, 0, 0);
@@ -281,7 +281,7 @@
   }
   function endormir(g) { if (!g.vivant) return; g.vivant = false; g.caches.forEach(function (x) { calque(x, 1); }); g.a.mailles.forEach(function (x) { x.visible = false; }); (g.extras || []).forEach(function (q) { q[2].matrixAutoUpdate = true; }); }
   function tousLesGens(dt) {
-    scanT -= dt; if (scanT <= 0) { scanT = 1.6; chercher(); } var loin = (tel ? REG.LOIN_TEL : REG.LOIN), c = game.camera.matrixWorld.elements, i, nes = 0; if (game.mobile && game.mobile.niveau && game.mobile.niveau() >= 3) loin = 22;
+    scanT -= dt; if (scanT <= 0) { scanT = 1.6; chercher(); } var loin = (tel ? REG.LOIN_TEL : REG.LOIN), c = game.camera.matrixWorld.elements, i, nes = 0; if (game.mobile && game.mobile.niveau >= 3) loin = 22;
     for (i = gens.length - 1; i >= 0; i--) {
       var g = gens[i]; if (g.mort) continue; if (!chaine(g.m)) { if (g.vivant && !g.heros) endormir(g); g.dt = 0; if (!g.m.parent && (g.vieux = (g.vieux || 0) + dt) > 20) { if (g.a) g.a.libere(); vus.delete(g.m); gens.splice(i, 1); } continue; } g.vieux = 0;
       var e = g.m.matrixWorld.elements, x = e[12] - c[12], y = e[13] - c[13], z = e[14] - c[14], d = sqrt(x * x + y * y + z * z); g.dt = (g.dt || 0) + dt; if (d > loin + (g.vivant ? 4 : 0)) { if (!g.heros) endormir(g); if (!g.heros || g.vivant) { g.dt = 0; continue; } }

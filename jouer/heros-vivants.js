@@ -42,8 +42,8 @@
   os('bassin', null, 0, .90, 0); os('ventre', 'bassin', 0, 1.02, 0); os('torse', 'ventre', 0, 1.18, .005); os('cou', 'torse', 0, 1.43, .012); os('tete', 'cou', 0, 1.51, .004);
   [['G', -1], ['D', 1]].forEach(function (c) {
     var s = c[1], k = c[0];
-    os('clav' + k, 'torse', s * .05, 1.385, 0); os('bras' + k, 'clav' + k, s * .234, 1.375, 0); os('av' + k, 'bras' + k, s * .239, 1.105, .004); os('main' + k, 'av' + k, s * .242, .865, 0);
-    os('doigts' + k, 'main' + k, s * .242, .782, 0); os('bouts' + k, 'doigts' + k, s * .240, .744, 0); os('pouce' + k, 'main' + k, s * .234, .835, -.03);
+    os('clav' + k, 'torse', s * .05, 1.385, 0); os('bras' + k, 'clav' + k, s * .226, 1.375, 0); os('av' + k, 'bras' + k, s * .230, 1.105, .004); os('main' + k, 'av' + k, s * .234, .865, 0);
+    os('doigts' + k, 'main' + k, s * .234, .782, 0); os('bouts' + k, 'doigts' + k, s * .240, .744, 0); os('pouce' + k, 'main' + k, s * .234, .835, -.03);
     os('cuisse' + k, 'bassin', s * .096, .86, 0); os('tibia' + k, 'cuisse' + k, s * .098, .475, -.004); os('pied' + k, 'tibia' + k, s * .100, .095, .012); os('orteils' + k, 'pied' + k, s * .102, .03, -.105);
     os('paup' + k, 'tete', s * .079, 1.735, 0); os('sourcil' + k, 'tete', s * .08, 1.775, 0); os('iris' + k, 'tete', s * .079, 1.70, 0);
   });
@@ -53,8 +53,8 @@
 
   /* =============================== les formes du corps =============================== */
   // profils : [y, demi-largeur, demi-profondeur, décalage z, carré (2 = rond, 4 = carré)]
-  var P_TORSE = [[.80, .06, .06, .01, 2.2], [.835, .128, .102, .01, 2.4], [.90, .168, .118, .008, 2.5], [.97, .158, .111, .002, 2.4], [1.04, .150, .106, 0, 2.4], [1.12, .160, .112, 0, 2.5], [1.22, .184, .126, -.004, 2.6], [1.31, .206, .124, .002, 2.6], [1.365, .222, .106, .008, 2.4], [1.40, .198, .092, .012, 2.2], [1.432, .122, .080, .012, 2.1], [1.455, .076, .068, .012, 2], [1.54, .062, .062, .006, 2]];
-  var P_BRAS = [[.054, .002, .002, 0, 2], [.050, .026, .028, 0, 2], [.036, .048, .052, 0, 2], [.01, .066, .070, 0, 2.05], [-.03, .075, .077, 0, 2.1], [-.08, .071, .074, 0, 2.1], [-.16, .061, .065, -.002, 2.1], [-.25, .055, .058, .002, 2.1], [-.29, .056, .06, .002, 2.1], [-.35, .057, .059, 0, 2.1], [-.43, .049, .05, 0, 2.1], [-.505, .041, .043, 0, 2.1]];
+  var P_TORSE = [[.80, .06, .06, .01, 2.2], [.835, .128, .102, .01, 2.4], [.90, .168, .118, .008, 2.5], [.97, .158, .111, .002, 2.4], [1.04, .150, .106, 0, 2.4], [1.12, .160, .112, 0, 2.5], [1.22, .184, .126, -.004, 2.6], [1.31, .206, .124, .002, 2.6], [1.365, .222, .106, .008, 2.4], [1.40, .214, .094, .012, 2.2], [1.432, .134, .080, .012, 2.1], [1.455, .076, .068, .012, 2], [1.54, .062, .062, .006, 2]];
+  var P_BRAS = [[.036, .002, .002, 0, 2], [.032, .026, .028, 0, 2], [.020, .046, .050, 0, 2], [-.002, .061, .066, 0, 2.05], [-.035, .068, .072, 0, 2.1], [-.08, .071, .074, 0, 2.1], [-.16, .061, .065, -.002, 2.1], [-.25, .055, .058, .002, 2.1], [-.29, .056, .06, .002, 2.1], [-.35, .057, .059, 0, 2.1], [-.43, .049, .05, 0, 2.1], [-.505, .041, .043, 0, 2.1]];
   var P_JAMBE = [[.06, .06, .08, .01, 2.2], [0, .094, .112, .004, 2.2], [-.09, .093, .106, 0, 2.2], [-.2, .083, .094, -.002, 2.2], [-.32, .074, .083, -.004, 2.2], [-.385, .071, .083, -.007, 2.2], [-.45, .068, .078, .004, 2.2], [-.54, .069, .08, .012, 2.2], [-.65, .059, .067, .01, 2.2], [-.75, .053, .059, .01, 2.2], [-.86, .05, .06, .01, 2.2]];
   // la tête, y compté depuis 1,51
   var P_TETE = [[-.012, .03, .03, -.05, 2], [.0, .072, .072, -.062, 2.1], [.025, .108, .118, -.045, 2.2], [.07, .140, .150, -.022, 2.4], [.13, .163, .170, -.004, 2.5], [.20, .174, .180, .004, 2.5], [.27, .174, .184, .008, 2.4], [.33, .162, .172, .010, 2.3], [.38, .130, .140, .012, 2.2], [.415, .078, .084, .012, 2], [.428, .02, .022, .012, 2]];
@@ -68,8 +68,10 @@
   function bord(p, a, g) { // point du contour à l'angle a (0 = devant, tourne vers la droite), g = épaisseur ajoutée
     var s = sin(a), c = -cos(a), q = 2 / p[4], x = Math.sign(s) * Math.pow(abs(s), q), z = Math.sign(c) * Math.pow(abs(c), q); return [x * (p[1] + (g || 0)), z * (p[2] + (g || 0)) + p[3]];
   }
+  function creux(x, y, a, b, l) { x = abs(x) - a; y -= b; return Math.exp(-(x * x + y * y) / (l * l)); }
+  function relief(x, y) { return .008 * creux(x, y, .098, .118, .040) + .011 * creux(x, y, 0, .034, .034) + .006 * creux(x, y, .070, .262, .036) - .005 * creux(x, y, .150, .085, .035); }
   function visage(x, y, g) { // point de la peau du visage, y depuis 1,51
-    var p = profil(P_TETE, y), u = min(.98, abs(x) / p[1]), z = Math.pow(1 - Math.pow(u, p[4]), 1 / p[4]); return [x, 1.51 + y, -z * p[2] + p[3] - (g || 0)];
+    var p = profil(P_TETE, y), u = min(.98, abs(x) / p[1]), z = Math.pow(1 - Math.pow(u, p[4]), 1 / p[4]); return [x, 1.51 + y, -z * p[2] + p[3] - relief(x, y) - (g || 0)];
   }
 
   /* =============================== l'atelier : on empile des triangles, il rend une géométrie =============================== */
@@ -107,10 +109,10 @@
     tuyau: function (pts, n, col, o) {
       var G = [], i, j, U = o.haut || [0, 0, 1];
       for (i = 0; i < pts.length; i++) {
-        var a = pts[max(0, i - 1)], b = pts[min(pts.length - 1, i + 1)], d = vn([b[0] - a[0], b[1] - a[1], b[2] - a[2]]), s = vn(vx(d, U)), t = vx(s, d), r = pts[i][3], e = pts[i][4] == null ? 1 : pts[i][4], L = [];
+        var fi = pts.length - 1, boucle = fi > 5 && abs(pts[0][0] - pts[fi][0]) + abs(pts[0][1] - pts[fi][1]) + abs(pts[0][2] - pts[fi][2]) < 1e-4, a = pts[i ? i - 1 : boucle ? fi - 1 : 0], b = pts[i < fi ? i + 1 : boucle ? 1 : fi], d = vn([b[0] - a[0], b[1] - a[1], b[2] - a[2]]), s = vn(vx(d, U)), t = vx(s, d), r = pts[i][3], e = pts[i][4] == null ? 1 : pts[i][4], L = [];
         for (j = 0; j <= n; j++) { var an = j / n * PI * 2, x = cos(an) * r, y = sin(an) * r * e; L.push([pts[i][0] + s[0] * x + t[0] * y, pts[i][1] + s[1] * x + t[1] * y, pts[i][2] + s[2] * x + t[2] * y]); } G.push(L);
       }
-      this.grille(G, col, o);
+      this.grille(G, col, Object.assign({}, o, { inv: !o.inv }));
     },
     boule: function (x, y, z, rx, ry, rz, n, col, o) {
       var G = [], i, j, m = max(4, Math.round(n * .7)); for (i = 0; i <= m; i++) { var v = i / m * PI, L = []; for (j = 0; j <= n; j++) { var u = j / n * PI * 2; L.push([x + sin(v) * sin(u) * rx, y + cos(v) * ry, z - sin(v) * cos(u) * rz]); } G.push(L); } o.inv = false; this.grille(G, col, o);
@@ -193,7 +195,7 @@
         var k = .43 / S.th, y = p[1] * k, r = radial(p[0], p[2] - (S.tz || 0), S.tw, S.td, profil(P_TETE, borne(y, .07, .34)), .84, 1); return [r[0], 1.51 + y, r[1]];
       },
       membre: function (nom, s) {
-        var bras = nom === 'bras', h = bras ? S.bl : S.jl, tab = bras ? P_BRAS : P_JAMBE, by = bras ? 1.375 : .86, X = bras ? .236 : .097, H = bras ? .58 : .86, hx = bras ? S.bw : S.jw, hz = bras ? S.bd : S.jd;
+        var bras = nom === 'bras', h = bras ? S.bl : S.jl, tab = bras ? P_BRAS : P_JAMBE, by = bras ? 1.375 : .86, X = bras ? .226 : .097, H = bras ? .58 : .86, hx = bras ? S.bw : S.jw, hz = bras ? S.bd : S.jd;
         return function (p) { var y = p[1] * H / h, r = radial(p[0], p[2], hx, hz, profil(tab, borne(y, -H + .03, -.0)), .9, L); return [s * X * L + r[0], by + y, r[1]]; };
       }
     };
@@ -204,28 +206,28 @@
   function lignes(a, b, n) { var r = [], i; for (i = 0; i <= n; i++) r.push(a + (b - a) * i / n); return r; }
   var SC = {
     torse: function (F, c, o) { // o : gilet, bas (couleur du pantalon au bassin), m
-      var plis = function (an, y) { return 0; };
-      F.tour(P_TORSE, N([.80, .835, .87, .90, .94, .98, 1.02, 1.06, 1.11, 1.16, 1.22, 1.27, 1.31, 1.345, 1.375, 1.40, 1.425, [1.452, .008], [1.456, -.004]], [.80, .84, .90, .97, 1.05, 1.14, 1.23, 1.32, 1.375, 1.42, [1.452, .008], [1.456, -.004]]), N(20, 12), function (i, j) { return o.bas && i < N(3, 2) ? o.bas : c; }, { part: 'corps', mx: F.L, m: o.m || TISSU, lueur: o.lueur, vague: plis });
+      var plis = fin() ? function (an, y) { return (.006 * sin(y * 58 + an * 2) + .003 * sin(an * 5 - y * 30)) * (1 - doux(1.0, 1.18, y)); } : null;
+      F.tour(P_TORSE, N([.80, .835, .87, .90, .94, .98, 1.02, 1.06, 1.11, 1.16, 1.22, 1.27, 1.31, 1.345, 1.375, 1.40, 1.425, [1.452, .008], [1.456, -.004]], [.80, .84, .90, .97, 1.05, 1.14, 1.23, 1.32, 1.375, 1.42, [1.452, .008], [1.456, -.004]]), N(20, 12), function (i, j) { return o.bas && i < N(4, 3) ? o.bas : c; }, { part: 'corps', mx: F.L, m: o.m || TISSU, lueur: o.lueur, vague: plis });
     },
     cou: function (F, peau) { F.tour(P_TORSE, [1.42, 1.45, 1.50, 1.54], N(12, 8), peau, { g: -.004, part: 'corps', m: PEAU }); },
     bras: function (F, s, c, o) {
-      var part = s < 0 ? 'brasG' : 'brasD', X = s * .236 * F.L, bas = o.court ? -.2 : -.485;
-      var ys = N([.054, .050, .036, .02, .0, -.025, -.06, -.11, -.16, -.2, -.235, -.262, -.29, -.32, -.36, -.41, -.45, -.485], [.054, .042, .01, -.05, -.16, -.235, -.285, -.36, -.485]).filter(function (y) { return y >= bas - .01; });
-      F.tour(P_BRAS, ys, N(14, 8), c, { part: part, base: 1.375, cx: X, g: .004, m: o.m || TISSU, lueur: o.lueur, vague: fin() ? function (a, y) { return y < -.18 && y > -.33 ? .006 * sin(a * 2 + y * 60) : 0; } : null });
+      var part = s < 0 ? 'brasG' : 'brasD', X = s * .226 * F.L, bas = o.court ? -.2 : -.485;
+      var ys = N([[.036, -.006], .036, .032, .020, .005, -.012, -.025, -.06, -.11, -.16, -.2, -.235, -.262, -.29, -.32, -.36, -.41, -.45, -.485], [[.036, -.006], .030, .005, -.05, -.16, -.235, -.285, -.36, -.485]).filter(function (y) { return (y[0] || y) >= bas - .01; });
+      F.tour(P_BRAS, ys, N(14, 8), c, { part: part, base: 1.375, cx: X, g: .004, m: o.m || TISSU, lueur: o.lueur, vague: fin() ? function (a, y) { return y < -.18 && y > -.33 ? .009 * sin(a * 2 + y * 60) : 0; } : null });
       if (o.court) F.tour(P_BRAS, lignes(-.18, -.5, N(9, 5)), N(12, 8), o.peau, { part: part, base: 1.375, cx: X, g: -.006, m: PEAU });
       // la manche se termine par un revers
       if (o.revers) F.tour(P_BRAS, [[bas + .035, -.002], [bas + .03, .009], [bas - .006, .009], [bas - .012, -.004], [bas - .010, -.045]], N(14, 8), o.revers, { part: part, base: 1.375, cx: X, m: o.m || TISSU, pli: 40 });
     },
     main: function (F, s, c, m) {
-      var k = s < 0 ? 'G' : 'D', X = s * .242 * F.L, dx = X - s * .242, gros = m === PEAU ? 1 : 1.12, i, j;
+      var k = s < 0 ? 'G' : 'D', X = s * .234 * F.L, dx = X - s * .234, gros = m === PEAU ? 1 : 1.12, i, j;
       F.boule(X, .872, 0, .031 * gros, .034, .031 * gros, N(9, 6), c, { part: 'bras' + k, m: m, os: 'main' + k }); F.tuyau([[X, .90, 0, .036 * gros, 1], [X, .872, 0, .035 * gros, 1.05], [X - s * .001, .845, 0, .030 * gros, 1.45], [X - s * .003, .81, 0, .028 * gros, 1.62], [X - s * .002, .782, 0, .022 * gros, 1.9], [X - s * .001, .774, 0, .006, 1.9]], N(10, 7), c, { part: 'bras' + k, m: m });
       var D = N([[-.034, .068], [-.0115, .078], [.0115, .074], [.034, .06]], [[-.022, .07], [.022, .07]]), r = N(.0125, .02) * gros;
       for (i = 0; i < D.length; i++) { var z = D[i][0], l = D[i][1]; F.tuyau([[X - s * .002, .80, z, r * .9], [X - s * .003, .782, z, r * 1.05], [X - s * .003, .782 - l * .5, z, r], [X - s * .005, .782 - l * .9, z, r * .82], [X - s * .006, .782 - l, z, r * .2]], N(6, 5), c, { part: 'bras' + k, m: m, pli: 70, os: function (p) { var a = doux(.79, .774, p[1]), b = doux(.752, .736, p[1]); return [[IX['main' + k], 1 - a], [IX['doigts' + k], a * (1 - b)], [IX['bouts' + k], b]]; } }); }
       F.tuyau([[X - s * .004, .85, -.022, .015 * gros], [X - s * .01, .826, -.045, .016 * gros], [X - s * .014, .797, -.056, .0135 * gros], [X - s * .015, .776, -.058, .004]], N(6, 5), c, { part: 'bras' + k, m: m, pli: 70, os: function (p) { var a = doux(-.02, -.04, p[2]); return [[IX['main' + k], 1 - a], [IX['pouce' + k], a]]; } });
     },
     jambe: function (F, s, c, o) {
-      var part = s < 0 ? 'jambeG' : 'jambeD', X = s * .097 * F.L, bas = o.court ? -.36 : -.70;
-      F.tour(P_JAMBE, N([.05, .02, -.02, -.07, -.13, -.2, -.27, -.32, -.355, -.385, -.415, -.45, -.5, -.55, -.6, -.65, -.70], [.05, 0, -.09, -.2, -.31, -.385, -.45, -.55, -.70]).filter(function (y) { return y >= bas - .01; }), N(16, 9), c, { part: part, base: .86, cx: X, mx: F.L, g: o.large || .005, m: o.m || TISSU, lueur: o.lueur, vague: fin() ? function (a, y) { return y < -.55 ? .009 * sin(a * 2 + s) : y < -.3 && y > -.45 ? .006 * sin(a * 3) : 0; } : null });
+      var part = s < 0 ? 'jambeG' : 'jambeD', X = s * .097 * F.L, bas = o.court ? -.36 : o.bas || -.70;
+      F.tour(P_JAMBE, N([.05, .02, -.02, -.07, -.13, -.2, -.27, -.32, -.355, -.385, -.415, -.45, -.5, -.55, -.6, -.65, -.70], [.05, 0, -.09, -.2, -.31, -.385, -.45, -.55, -.70]).filter(function (y) { return y >= bas - .01; }), N(16, 9), c, { part: part, base: .86, cx: X, mx: F.L, g: o.large || .005, m: o.m || TISSU, lueur: o.lueur, vague: fin() ? function (a, y) { return y < -.52 ? .011 * sin(a * 2 + y * 45 + s) : y < -.3 && y > -.47 ? .009 * sin(a * 3 + y * 50) : 0; } : null });
       if (o.court) { F.tour(P_JAMBE, lignes(-.33, -.75, N(8, 5)), N(12, 8), o.peau, { part: part, base: .86, cx: X, mx: F.L, g: -.004, m: PEAU }); F.tour(P_JAMBE, [[-.33, .008], [-.365, .012], [-.368, 0]], N(16, 9), fonce(c, .85), { part: part, base: .86, cx: X, mx: F.L, m: o.m || TISSU }); }
     },
     chaussure: function (F, s, c, sem, o) { // tige, bout rond, semelle
@@ -240,7 +242,8 @@
     },
     crane: function (F, peau) {
       var c = coul(peau), rose = melange(c, [.75, .16, .12], .16);
-      F.tour(P_TETE, N([-.012, 0, .012, .03, .055, .085, .12, .16, .2, .24, .28, .32, .355, .385, .41, .428], [-.012, 0, .03, .08, .14, .2, .26, .32, .38, .428]), N(24, 14), function (i, j) { var a = j / N(24, 14) * PI * 2, y = N([-.012, 0, .012, .03, .055, .085, .12, .16, .2, .24, .28, .32, .355, .385, .41, .428], [-.012, 0, .03, .08, .14, .2, .26, .32, .38, .428])[i], k = Math.exp(-Math.pow((abs(tourAng(a)) - .72) / .3, 2) - Math.pow((y - .115) / .045, 2)); return melange(c, rose, k); }, { part: 'tete', base: 1.51, m: PEAU });
+      F.tour(P_TETE, N([-.012, 0, .012, .03, .055, .085, .12, .16, .2, .24, .28, .32, .355, .385, .41, .428], [-.012, 0, .03, .08, .14, .2, .26, .32, .38, .428]), N(32, 16), function (i, j) { var a = j / N(32, 16) * PI * 2, y = N([-.012, 0, .012, .03, .055, .085, .12, .16, .2, .24, .28, .32, .355, .385, .41, .428], [-.012, 0, .03, .08, .14, .2, .26, .32, .38, .428])[i], k = Math.exp(-Math.pow((abs(tourAng(a)) - .72) / .3, 2) - Math.pow((y - .115) / .045, 2)); return melange(c, rose, k); }, { part: 'tete', base: 1.51, m: PEAU });
+      F.t[F.t.length - 1].T.forEach(function (t) { for (var k = 0; k < 3; k++) { var p = t[k]; if (p[2] < -.04 && !p.vu) { p.vu = 1; p[2] -= relief(p[0], p[1] - 1.51); } } });
       [-1, 1].forEach(function (s) { // oreilles
         F.boule(s * .176, 1.51 + .17, .018, .02, .04, .028, N(8, 6), c, { part: 'tete', m: PEAU }); if (fin()) F.boule(s * .189, 1.51 + .172, .012, .010, .024, .015, 6, fonce(c, .74), { part: 'tete', m: PEAU });
       });
@@ -255,10 +258,10 @@
     yeux: function (F, o) {
       var y = .19, e = o.taille || 1;
       [-1, 1].forEach(function (s) {
-        var k = s < 0 ? 'G' : 'D', x = s * .079, A = .047 * e, B = .041 * e, am = function (u, v) { return v > 0 ? 1 : .93; };
+        var k = s < 0 ? 'G' : 'D', x = s * .079, A = .047 * e, B = .038 * e, am = function (u, v) { return v > 0 ? 1 : .93; };
         SC.pastille(F, x, y, A * 1.1, B * 1.16, .0012, fonce(o.peau, .62), { part: 'tete', m: PEAU, ombre: false }, am);
         SC.pastille(F, x, y, A, B, .0026, [.92, .93, .95], { part: 'tete', m: PEAU, ombre: false, lueur: [.05, .05, .055] }, am);
-        var ir = 'iris' + k, ix = x - s * .006; SC.pastille(F, ix, y - .001, .0275 * e, .0315 * e, .0040, fonce(o.iris, .5), { part: 'tete', os: ir, ombre: false, m: METAL }); SC.pastille(F, ix, y - .005, .0225 * e, .0245 * e, .0050, melange(o.iris, [1, 1, 1], .12), { part: 'tete', os: ir, ombre: false, lueur: fonce(o.iris, .22), m: METAL }); SC.pastille(F, ix, y - .001, .0125 * e, .0155 * e, .0060, [.01, .01, .014], { part: 'tete', os: ir, ombre: false, m: METAL });
+        var ir = 'iris' + k, ix = x - s * .006; SC.pastille(F, ix, y - .001, .032 * e, .035 * e, .0040, fonce(o.iris, .5), { part: 'tete', os: ir, ombre: false, m: PEAU }); SC.pastille(F, ix, y - .005, .027 * e, .029 * e, .0050, fonce(o.iris, 1.15), { part: 'tete', os: ir, ombre: false, lueur: fonce(o.iris, .16), m: PEAU }); SC.pastille(F, ix, y - .001, .0145 * e, .0175 * e, .0060, [.01, .01, .014], { part: 'tete', os: ir, ombre: false, m: METAL });
         SC.pastille(F, ix - .008, y + .012, .0075 * e, .0085 * e, .0072, [1, 1, 1], { part: 'tete', os: ir, ombre: false, lueur: [.6, .6, .6], n: 8 }); if (fin()) SC.pastille(F, ix + .009, y - .012, .0038, .0044, .0072, [1, 1, 1], { part: 'tete', os: ir, ombre: false, lueur: [.4, .4, .4], n: 6 });
         // paupière : fermée elle couvre l'œil, ouverte elle se range en haut
         SC.pastille(F, x, y + .001, A * 1.1, B * 1.13, .0088, fonce(o.peau, .93), { part: 'tete', m: PEAU, os: 'paup' + k, ombre: false }, am);
@@ -277,7 +280,7 @@
     // les cheveux : une coque au-dessus d'une ligne (haut du front, tempes, nuque), et des mèches
     coque: function (F, c, ligne, ep) {
       var n = N(26, 16), m = N(7, 5), G = [], i, j, hauts; for (i = 0; i <= m + 1; i++) { var L = []; for (j = 0; j <= n; j++) { var a = j / n * PI * 2, y0 = ligne(abs(tourAng(a)), tourAng(a)), y = i > m ? y0 + .004 : mix(.43, y0, Math.pow(i / m, .85)), p = profil(P_TETE, y), q = bord(p, a, i > m ? -.004 : ep * (i === m ? .75 : 1) + (fin() ? .0035 * sin(a * 9) * (i > 1 ? 1 : 0) : 0)); L.push([q[0], 1.51 + y + (i <= m ? ep * .9 * doux(.2, .43, y) : 0), q[1]]); } G.push(L); }
-      F.grille(G, function (i, j) { return fin() ? fonce(c, .9 + .16 * ((j * 7) % 3) / 2) : c; }, { part: 'tete', m: POIL, inv: false });
+      F.grille(G, function (i, j) { return fin() ? fonce(c, .86 + .30 * ((j * 7) % 3) / 2) : c; }, { part: 'tete', m: POIL, inv: false });
     },
     meche: function (F, c, pts, r, o) { // pts : chemin ; r : épaisseur au milieu
       o = o || {}; var P = pts.map(function (p, i) { var t = i / (pts.length - 1); return [p[0], p[1], p[2], r * (t < .35 ? mix(.55, 1, t / .35) : mix(1, .04, Math.pow((t - .35) / .65, 1.3))), o.plat || .55]; }); F.tuyau(P, N(6, 4), c, { part: 'tete', m: o.m == null ? POIL : o.m, pli: 75, os: o.os, haut: o.haut || [0, 0, 1] });

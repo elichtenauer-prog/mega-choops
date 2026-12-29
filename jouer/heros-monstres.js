@@ -21,15 +21,20 @@
     }
     return (g.userData.mcBx = r);
   }
+  function coupes(d, e, r) { return !e ? [-d, d] : r > .07 ? [-d, .42 * e - d, e - d, d - e, d - .42 * e, d] : [-d, e - d, d - e, d]; }
+  // un œil ou une pupille : une pastille bombée
+  function pastille(b, P, N, C, X, nv) { var v = b.d.indexOf(min(b.d[0], b.d[1], b.d[2])), u = (v + 1) % 3, w = (v + 2) % 3, droite = vd(vx(b.a[0], b.a[1]), b.a[2]) > 0, n = 14, s, i, k; for (s = -1; s < 2; s += 2) { var n0 = nv; [[0, 1], [.7, .72], [1, 0]].forEach(function (q) { for (i = 0; i < n; i++) { var t = i / n * Math.PI * 2, p = [0, 0, 0], m = [0, 0, 0]; p[u] = Math.cos(t) * q[0] * b.d[u] * 1.04; p[w] = Math.sin(t) * q[0] * b.d[w] * 1.04; p[v] = s * b.d[v] * (.6 + .7 * q[1]) * (q[1] ? 1 : 0); m[u] = Math.cos(t) * q[0] * .6; m[w] = Math.sin(t) * q[0] * .6; m[v] = s; for (k = 0; k < 3; k++) { P.push(b.o[k] + b.a[0][k] * p[0] + b.a[1][k] * p[1] + b.a[2][k] * p[2]); N.push(b.a[0][k] * m[0] + b.a[1][k] * m[1] + b.a[2][k] * m[2]); } if (C) C.push(b.c[0], b.c[1], b.c[2]); nv++; } }); for (k = 0; k < 2; k++) for (i = 0; i < n; i++) { var A = n0 + k * n + i, B = n0 + k * n + (i + 1) % n, D = A + n, E = B + n; if (s > 0 === droite) X.push(A, D, E, A, E, B); else X.push(A, E, D, A, B, E); } } return nv; }
+  function estOeil(b, c) { var d = b.d.slice().sort(function (x, y) { return x - y; }), l = c[0] + c[1] + c[2]; return d[0] < .032 && d[1] > .018 && d[2] < .17 && d[2] / d[1] < 1.75 && d[0] < d[1] * .6 && (l > 2.2 || l < .3 || d[2] < .11) || d[0] < .032 && l < .3 && d[2] < .13 && d[1] > .03 && d[2] / d[1] < 2.3; }
   // des boîtes aux bords doux
-  function batir(B, coul, doux_) {
+  function batir(B, coul, doux_, oeil) {
     var P = [], N = [], C = [], X = [], nv = 0; B.forEach(function (b) {
-      var d = b.d, r = min(d[0], d[1], d[2]), e = doux_ && r > .016 ? min(r * .55, .11) : 0, ax, s, i, j, droite = vd(vx(b.a[0], b.a[1]), b.a[2]) > 0;
+      if (doux_ && estOeil(b, b.c || oeil || [.5, .5, .5])) { nv = pastille(b, P, N, coul ? C : null, X, nv); return; }
+      var d = b.d, r = min(d[0], d[1], d[2]), e = doux_ && r > .016 ? min(r * .72, .17) : 0, ax, s, i, j, droite = vd(vx(b.a[0], b.a[1]), b.a[2]) > 0;
       for (ax = 0; ax < 3; ax++) for (s = -1; s < 2; s += 2) {
-        var u = (ax + 1) % 3, v = (ax + 2) % 3, U = e ? [-d[u], e - d[u], d[u] - e, d[u]] : [-d[u], d[u]], V = e ? [-d[v], e - d[v], d[v] - e, d[v]] : [-d[v], d[v]], n0 = nv;
+        var u = (ax + 1) % 3, v = (ax + 2) % 3, U = coupes(d[u], e, r), V = coupes(d[v], e, r), n0 = nv;
         for (i = 0; i < U.length; i++) for (j = 0; j < V.length; j++) {
           var p = [0, 0, 0], n = [0, 0, 0]; p[ax] = s * d[ax]; p[u] = U[i]; p[v] = V[j]; if (e) { var q = p.map(function (z, k) { return borne(z, e - d[k], d[k] - e); }); n = _.vn([p[0] - q[0], p[1] - q[1], p[2] - q[2]]); p = [q[0] + n[0] * e, q[1] + n[1] * e, q[2] + n[2] * e]; } else n[ax] = s;
-          for (var k = 0; k < 3; k++) { P.push(b.o[k] + b.a[0][k] * p[0] + b.a[1][k] * p[1] + b.a[2][k] * p[2]); N.push(b.a[0][k] * n[0] + b.a[1][k] * n[1] + b.a[2][k] * n[2]); } if (coul) C.push(b.c[0], b.c[1], b.c[2]); nv++;
+          for (var k = 0; k < 3; k++) { P.push(b.o[k] + b.a[0][k] * p[0] + b.a[1][k] * p[1] + b.a[2][k] * p[2]); N.push(b.a[0][k] * n[0] + b.a[1][k] * n[1] + b.a[2][k] * n[2]); } if (coul) { var om = mix(.80, 1.04, borne((p[1] / d[1] + 1) / 2, 0, 1)); C.push(b.c[0] * om, b.c[1] * om, b.c[2] * om); } nv++;
         }
         for (i = 0; i < U.length - 1; i++) for (j = 0; j < V.length - 1; j++) { var L = V.length, A = n0 + i * L + j, Bb = A + L, D = A + 1, E = Bb + 1; if (s > 0 === droite) X.push(A, Bb, E, A, E, D); else X.push(A, E, Bb, A, D, E); }
       }
@@ -37,7 +42,7 @@
     var g = new K.Geo(); g.setAttribute('position', new K.Attr(new Float32Array(P), 3)); g.setAttribute('normal', new K.Attr(new Float32Array(N), 3)); if (coul) g.setAttribute('color', new K.Attr(new Float32Array(C), 3)); g.setIndex(new K.Attr(nv > 65535 ? new Uint32Array(X) : new Uint16Array(X), 1)); return g;
   }
   function bon(x) { var m = x.material; return x.isMesh && !x.isInstancedMesh && !x.isSkinnedMesh && m && !Array.isArray(m) && !m.map && !m.alphaMap && !m.transparent && !x.userData.mcAv; }
-  function rond(x) { var g = x.geometry; if (faits.has(g)) { var r = faits.get(g); if (r) x.geometry = r; return; } var B = lire(g), n = null; if (B && B.length < 60) { n = batir(B, !!g.attributes.color, true); n.userData = Object.assign({}, g.userData); n.userData.mcBx = B; faits.set(n, n); } faits.set(g, n); if (n) x.geometry = n; }
+  function rond(x) { var g = x.geometry; if (faits.has(g)) { var r = faits.get(g); if (r) x.geometry = r; return; } var B = lire(g), n = null; if (B && B.length < 60) { n = batir(B, !!g.attributes.color, true, [x.material.color.r, x.material.color.g, x.material.color.b]); n.userData = Object.assign({}, g.userData); n.userData.mcBx = B; faits.set(n, n); } faits.set(g, n); if (n) x.geometry = n; }
   // coupe un membre en deux à la hauteur y et rend le groupe du bas
   function plier(m, part) {
     var L = m.children.filter(function (x) { return x.isMesh && bon(x) && abs(x.rotation.x) + abs(x.rotation.y) + abs(x.rotation.z) < .001 && lire(x.geometry); }), bas = 9, haut = -9; if (!L.length) return null;
