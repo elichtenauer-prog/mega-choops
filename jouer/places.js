@@ -51,9 +51,16 @@
   function toutes() { return boite('readonly', function (b) { return b.getAll(); }); }
   function garder(id, texte) {
     var s = objet(texte); if (!valide(s)) return Promise.resolve();
+    var meme = !!window.MCMemePartie;
     // le nom donné à la partie reste
     return boite('readwrite', function (b) {
-      var q = b.get(id); q.onsuccess = function () { var f = fiche(id, texte, s); if (q.result && q.result.nom) f.nom = q.result.nom; b.put(f); };
+      var q = b.get(id); q.onsuccess = function () {
+        var f = fiche(id, texte, s), v = q.result, vs = v && objet(v.texte);
+        // jamais une autre partie par-dessus : si ce n'est pas la suite, l'ancienne garde une place à elle
+        if (vs && !meme && !suite(vs, s) && !petite(vs)) { var g = fiche(numero(), v.texte, vs); if (v.nom) g.nom = v.nom; b.put(g); }
+        else if (v && v.nom) f.nom = v.nom;
+        b.put(f);
+      };
     });
   }
   // Mettre de côté juste avant un remplacement : d'abord à côté de la sauvegarde (immédiat), puis dans la base
@@ -66,11 +73,23 @@
     return cote(t.slice(0, i), t.slice(i + 1));
   }
 
+  // Un onglet resté ouvert avec l'ancien jeu (sans ce fichier) peut écrire sa partie dans la sauvegarde : elle a sa place aussi
+  function ranger(texte) {
+    var s = objet(texte), t = sans(texte), id = numero(); pose(ATTENTE, id + '|' + texte);
+    return toutes().then(function (l) {
+      var f = (l || []).filter(function (x) { if (sans(x.texte) === t) return true; var o = objet(x.texte); return valide(o) && suite(o, s) && ancetre(o, s); })[0];
+      return cote(f ? f.id : id, texte).then(function () { return f ? f.id : id; });
+    });
+  }
+
   // ---------- la partie ouverte ----------
   // Chaque onglet retient la sienne : deux onglets sur deux parties ne se marchent plus dessus
   var place = lis(ICI);
   if (!place) { place = numero(); if (lis(CLE)) pose(ICI, place); }
-  var miroir = 0;
+  var miroir = 0, mien = null; // mien : dernier état de la partie connu de cet onglet
+  function resume(s) { return { v: 4, date: s.date, gs: { time: s.gs.time }, edits: { length: s.edits.length } }; }
+  function relever() { var s = objet(lis(CLE)); mien = valide(s) ? resume(s) : null; }
+  relever();
   Storage.prototype.setItem = function (k, v) {
     if (k === CLE && this === window.localStorage) {
       try {
@@ -78,9 +97,10 @@
         if (valide(b)) {
           if (valide(a)) {
             if (la && la !== place) cote(la, brut); // un autre onglet a ouvert une autre partie
+            else if (!window.MCMemePartie && mien && !suite(mien, a)) ranger(brut).catch(function () {}); // écrite par un vieil onglet
             else if (!window.MCMemePartie && !suite(a, b)) { if (!petite(a)) { cote(place, brut); place = numero(); } }
           }
-          pose(ICI, place);
+          pose(ICI, place); mien = resume(b);
         }
       } catch (e) { /* jamais gêner la sauvegarde */ }
     }
@@ -134,6 +154,16 @@
   }
   // Enlever une partie de la liste : une copie protégée reste dans les copies de secours
   function enlever(f) { return Promise.resolve(C.ranger(f.texte, true)).then(function () { return boite('readwrite', function (b) { b.delete(f.id); }); }); }
+
+  // En arrivant : si la sauvegarde n'est pas la suite de la partie de cette place, un vieil onglet l'a remplacée. Les deux gardent leur place.
+  function verifier() {
+    var brut = lis(CLE), s = objet(brut), id = lis(ICI); if (!valide(s) || !id) return Promise.resolve();
+    return toutes().then(function (l) {
+      var f = (l || []).filter(function (x) { return x.id === id; })[0], o = f && objet(f.texte);
+      if (!f || !valide(o) || suite(o, s)) return garder(id, brut);
+      return ranger(brut).then(function (n) { if (lis(ICI) === id && place === id) { place = n; pose(ICI, n); } });
+    });
+  }
 
   // ---------- première fois : les parties perdues de vue sont remises dans la liste ----------
   function ancetre(a, b) { // a est-elle un moment passé de b ?
@@ -227,9 +257,9 @@
     if (charge) {
       charge.insertAdjacentElement('afterend', bt);
       // « Continuer » ouvre ce qui est dans la sauvegarde : si un autre onglet a changé de partie, on suit
-      charge.addEventListener('click', function () { place = lis(ICI) || place; }, true);
+      charge.addEventListener('click', function () { place = lis(ICI) || place; relever(); }, true);
     } else m.appendChild(bt);
-    voir(); setTimeout(function () { reprendreAttente().then(trier).then(voir).catch(function () {}); }, 1200);
+    voir(); setTimeout(function () { reprendreAttente().then(verifier).then(trier).then(voir).catch(function () {}); }, 1200);
     addEventListener('storage', function (e) { if (e.key === ICI) voir(); });
   }
   if (document.readyState === 'complete') bouton(); else addEventListener('load', bouton);
