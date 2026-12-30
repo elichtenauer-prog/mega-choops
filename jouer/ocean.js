@@ -18,6 +18,7 @@
     RAYON: 900,              // rayon du monde où l'on peut aller (mer comprise)
     DESERT: { x: 300, z: -470, r: 215 },   // le Grand Désert (rayon 215 = la carte d'origine)
     COL: [[150, -236], [300, -470]],       // la langue de sable qui relie le désert au monde
+    NORD: { x: 60, z: -1000, r: 1080 },    // le deuxième rond de mer, autour des Terres Vivantes (terres-vivantes.js)
     FOSSE: { x: -1600, z: 0, r: 120, haut: 200, sol: 9 },   // la Grande Fosse (très loin : on y arrive en plongeant)
     AIR: 45,                 // secondes d'air sans équipement
     VUE_MER: 84, VUE_FOND: 116,   // distance où le fond est posé (au-dessus de l'eau, sous l'eau)
@@ -93,6 +94,9 @@
   // =====================================================================================
   var T = { h: 0, t: 0, m: 0, d: 0 };
   var bordMonde = function (x, z) { return 215; };
+  // le bout du monde : le grand rond d'origine (rayon 900) + celui des Terres Vivantes, au nord. < 0 = dedans
+  function horsMonde(x, z) { var N = REG.NORD, a = hyp(x, z) - REG.RAYON, b = N ? hyp(x - N.x, z - N.z) - N.r : 1e9; return a < b ? a : b; }
+  OC.horsMonde = horsMonde;
   function dDesert(x, z) {
     var D = REG.DESERT, d = hyp(x - D.x, z - D.z) - D.r * (1 + .09 * bruit(x * .011 + 9, z * .011)), c = dSeg(x, z, REG.COL[0][0], REG.COL[0][1], REG.COL[1][0], REG.COL[1][1]) - 30 - 7 * bruit(x * .03, z * .03 + 4);
     return d < c ? d : c;
@@ -105,10 +109,11 @@
       T.h = max(2, min(31, rond(hf))); T.t = 3; T.m = bruit(x * .13, z * .13) > .25 ? 2 : 4; T.d = 99; return T;
     }
     var R = hyp(x, z); T.h = 0; T.t = 0; T.m = 0; T.d = 0;
-    if (R > REG.RAYON + 70) return T;
+    if (horsMonde(x, z) > 70) return T;
     var dm = R - bordMonde(x, z); if (dm <= 0) return T;                       // le monde d'en bas : pas à nous
     var di = dInterdit(x, z); if (di <= 0) return T;                           // un monde secret : pas à nous
-    var dd = dDesert(x, z), L = OC.LIEUX, i, l, d, h;
+    var dd = dDesert(x, z), L = OC.LIEUX, i, l, d, h, nt = 1e9;
+    if (dd >= 0 && OC.terres) { nt = OC.terres(x, z, T, dd); if (nt < 0) return T; }   // les Terres Vivantes (terres-vivantes.js)
     if (dd < 0) {                                                               // ---- le Grand Désert ----
       var e = -dd, k = lisse(e / 26), big = fbm(x * .009 + 2, z * .009) * 4.5, rides = sin(x * .075 + sin(z * .033) * 2.4) * 1.7;
       h = 22 + max(0, (1.4 + rides + big + fbm(x * .035, z * .035) * 2)) * k; T.m = 3; T.t = 2;
@@ -135,7 +140,7 @@
       T.h = max(22, min(31, rond(h))); return T;
     }
     // ---- la mer ----
-    T.t = 1; d = min(dm - li, dd, dv); T.d = d;
+    T.t = 1; T.m = 0; d = min(dm - li, dd, dv, nt); T.d = d;
     if (d < 3) h = 21; else if (d < 29) h = 21 - (d - 3) * .34; else h = max(5, 12.2 - (d - 29) * .034);
     h += fbm(x * .021 + 5, z * .021) * 2.3 * lisse((d - 8) / 40);
     var crete = 1 - abs(bruit(x * .0075 + 50, z * .0075 + 13)), roche = 0;
@@ -186,7 +191,7 @@
   var editsIdx = null, editsN = -1;
   function indexEdits(W) {
     if (editsIdx && editsN === W.edits.size) return editsIdx;
-    editsIdx = new Map(); W.edits.forEach(function (val, cle) { var p = cle.split(','), y = +p[1]; if (y > 31) return; var k = (+p[0] >> 5) + ',' + (+p[2] >> 5), a = editsIdx.get(k); if (!a) editsIdx.set(k, a = []); a.push(cle); });
+    editsIdx = new Map(); W.edits.forEach(function (val, cle) { var p = cle.split(','), y = +p[1]; if (y > 95) return; var k = (+p[0] >> 5) + ',' + (+p[2] >> 5), a = editsIdx.get(k); if (!a) editsIdx.set(k, a = []); a.push(cle); });
     editsN = W.edits.size; return editsIdx;
   }
   function dansCreux(x, y, z) { var L = OC.creuxL; for (var i = 0; i < L.length; i++) { var b = L[i]; if (x >= b[0] && x <= b[3] && y >= b[1] && y <= b[4] && z >= b[2] && z <= b[5]) return true; } return false; }
@@ -197,11 +202,12 @@
     if (!avant) { miens.add(k); c.oc = true; }   // oc = à nous : pas dessiné depuis les autres mondes
     for (var i = 0; i < L.length; i++) { var b = L[i]; if (b[0] < x0 + 32 && b[3] >= x0 && b[2] < z0 + 32 && b[5] >= z0) { creux = true; break; } }
     for (var z = 0; z < 32; z++) for (var x = 0; x < 32; x++) {
-      var q = z * 32 + x, t = C.t[q]; if (!t) continue; var h = C.h[q], m = C.m[q], X = x0 + x, Z = z0 + z, a = h2(X, Z);
+      var q = z * 32 + x, t = C.t[q]; if (!t) continue; var h = C.h[q], m = C.m[q], X = x0 + x, Z = z0 + z, a = h2(X, Z), hv = h; if (h > 32) h = 32;
       for (var y = 0; y < h; y++) {
         var o = (y * 32 + z) * 32 + x; if (d[o]) continue; if (creux && dansCreux(X, y, Z)) continue;
-        var dessus = h - 1 - y, bl;
+        var dessus = hv - 1 - y, bl;
         if (y === 0) bl = v.MARBLE;
+        else if (m > 7) bl = OC.matiere(m, dessus, a, X, Z, v);
         else if (m === 1) bl = dessus === 0 && a < .3 ? v.MOSS : v.STONE;
         else if (m === 4) bl = dessus < 2 && a < .35 ? v.OBSIDIAN : v.STONE;
         else if (m === 2) bl = dessus < 2 ? v.GRAVEL : v.STONE;
@@ -213,7 +219,7 @@
         d[o] = bl;
       }
       // le petit décor d'une seule colonne : algues et coraux sous l'eau, cactus et buissons au désert, roseaux au bord du fleuve
-      if (h < 31) {
+      if (hv < 31 && m < 8) {
         var oh = (h * 32 + z) * 32 + x; if (d[oh] || d[((h - 1) * 32 + z) * 32 + x] === 0 || (creux && dansCreux(X, h, Z))) continue;
         if (t === 1 || t === 3) { if (h <= 20) { if (m === 1 ? a > .72 : a > .93) d[oh] = a > .975 ? v.FLOWER_R : a > .955 ? v.FLOWER_Y : a > .94 ? v.FLOWER_B : v.TUFT; } else if (a > .8) d[oh] = v.TUFT; }
         else if (m === 7) { if (a > .45) d[oh] = a > .93 ? v.FLOWER_R : a > .88 ? v.FLOWER_Y : v.TUFT; }
@@ -221,6 +227,7 @@
         else if (m === 3 && h >= 22) { if (a > .9965 && h < 27) { var n = 2 + bas(a * 9973 % 3); for (var j = 0; j < n; j++) d[((h + j) * 32 + z) * 32 + x] = v.JLEAVES; } else if (a > .988) d[oh] = v.TUFT; else if (a < .0012) d[oh] = v.STONE; }
       }
     }
+    if (OC.dessusTerre) OC.dessusTerre(W, v, cx, cz, C, c);   // montagnes, arbres, villages et ruines des Terres Vivantes
     // les blocs du joueur (posés ou cassés) passent par-dessus
     var E = indexEdits(W).get(k); if (E) for (i = 0; i < E.length; i++) { var val = W.edits.get(E[i]); if (val == null) continue; var p = E[i].split(','); W.setRaw(+p[0], +p[1], +p[2], val); }
     return c;
@@ -229,7 +236,7 @@
     var k = cx + ',' + cz; if (!miens.has(k)) return false; var E = editsIdx && editsIdx.get(k); if (E && E.length) return false;
     var c = W.chunk(cx, 0, cz); if (!c) { miens.delete(k); rempli.delete(k); return false; }
     if (c.meshes) for (var i = 0; i < c.meshes.length; i++) { W.scene.remove(c.meshes[i]); c.meshes[i].geometry.dispose(); }
-    W.chunks.delete(c.k); W.dirty.delete(c); miens.delete(k); rempli.delete(k); cols.delete(k); return true;
+    if (OC.retirerHaut) OC.retirerHaut(W, k); W.chunks.delete(c.k); W.dirty.delete(c); miens.delete(k); rempli.delete(k); cols.delete(k); return true;
   }
   OC.interne = { cols: cols, rempli: rempli, miens: miens, remplir: remplir, retirer: retirer, colonnes: colonnes };
 
@@ -242,7 +249,7 @@
   OC.terrain = function (W, meta, K) {
     var t0 = Date.now(), v = K.blocs, GMo = window.MCGrandMonde && window.MCGrandMonde.outils;
     if (GMo && GMo.rayonBord) bordMonde = GMo.rayonBord;
-    cols.clear(); rempli.clear(); miens.clear(); classe.clear(); editsIdx = null; OC.interdits.length = 0; OC.creuxL.length = 0; OC.secs.length = 0;
+    if (OC.terresDebut) OC.terresDebut(); cols.clear(); rempli.clear(); miens.clear(); classe.clear(); editsIdx = null; OC.interdits.length = 0; OC.creuxL.length = 0; OC.secs.length = 0;
     // le dessous du monde (y = 0) ne se voit jamais : on ne fabrique pas ses faces (jusqu'à la moitié des triangles de la mer et du désert)
     if (!W.sansDessous) {
       W.sansDessous = true; var mesh0 = W.mesh, get0 = null, getF = function (x, y, z) { return y < 0 ? v.STONE : get0.call(W, x, y, z); };
@@ -305,7 +312,7 @@
       var id = W.get(bx, by, bz); return !(id > 0 && id < 100);
     };
     // les blocs posés ou cassés par le joueur : on garde la liste par morceau
-    var set0 = W.set.bind(W); W.set = function (x, y, z, id) { set0(x, y, z, id); if (W.track && y <= 31 && editsIdx) { var k = (x >> 5) + ',' + (z >> 5), a = editsIdx.get(k); if (!a) editsIdx.set(k, a = []); a.push(x + ',' + y + ',' + z); editsN = W.edits.size; } };
+    var set0 = W.set.bind(W); W.set = function (x, y, z, id) { set0(x, y, z, id); if (W.track && y <= 95 && editsIdx) { var k = (x >> 5) + ',' + (z >> 5), a = editsIdx.get(k); if (!a) editsIdx.set(k, a = []); a.push(x + ',' + y + ',' + z); editsN = W.edits.size; } };
     // la lumière sous l'eau
     var tp0 = game.targetPalette.bind(game); game.targetPalette = function () { var p = tp0(); self.palActive = false; if (I.world !== 'iles') return p; try { return self.palette(p); } catch (e) { return p; } };
     // sous l'eau, la nuit du jeu ne doit pas rallonger la vue : on assombrit nous-mêmes (voir palette)
@@ -379,10 +386,10 @@
 
   // ---------- la surface de l'eau (un seul grand maillage, percé là où il y a la terre) ----------
   P.eauMesh = function () {
-    var K = this.K, pos = [], uv = [], C = 16, N = 74, R, q, x, z, i, j;
-    var eauIci = function (x, z) { var R = hyp(x, z); if (R > REG.RAYON + 60) return R < 1190; q = terrain(x, z); return q.t === 1; };
-    for (j = -N; j < N; j++) for (i = -N; i < N; i++) {
-      x = i * C; z = j * C; if (hyp(x + 8, z + 8) > 1190) continue;
+    var K = this.K, pos = [], uv = [], C = 16, N = 74, NZ = 135, R, q, x, z, i, j;
+    var eauIci = function (x, z) { var R = horsMonde(x, z); if (R > 60) return R < 290; q = terrain(x, z); return q.t === 1; };
+    for (j = -NZ; j < N; j++) for (i = -N; i < N + 10; i++) {
+      x = i * C; z = j * C; if (horsMonde(x + 8, z + 8) > 290) continue;
       if (!(eauIci(x, z) || eauIci(x + C, z) || eauIci(x, z + C) || eauIci(x + C, z + C) || eauIci(x + 8, z + 8))) continue;
       pos.push(x, 0, z, x, 0, z + C, x + C, 0, z + C, x, 0, z, x + C, 0, z + C, x + C, 0, z);
       uv.push(x / 24, z / 24, x / 24, (z + C) / 24, (x + C) / 24, (z + C) / 24, x / 24, z / 24, (x + C) / 24, (z + C) / 24, (x + C) / 24, z / 24);
@@ -523,8 +530,8 @@
     if (this.dansFosse) {
       var dx = q.x - F.x, dz = q.z - F.z; R = hyp(dx, dz); if (R > F.r - 6) { q.x = F.x + dx / R * (F.r - 6); q.z = F.z + dz / R * (F.r - 6); if (e.vel) { e.vel.x *= -.2; e.vel.z *= -.2; } dire('🪨 Les parois de la Grande Fosse : impossible d\'aller plus loin'); }
     } else {
-      R = hyp(q.x, q.z);
-      if (R > REG.RAYON) { q.x *= (REG.RAYON - .2) / R; q.z *= (REG.RAYON - .2) / R; if (e.vel) { var vr = (e.vel.x * q.x + e.vel.z * q.z) / R; if (vr > 0) { e.vel.x -= q.x / R * vr * 1.4; e.vel.z -= q.z / R * vr * 1.4; } } if (vh && vh.yaw != null && !vh.vel) vh.yaw += Math.PI * dt; dire('🌫️ La Brume du Bout du Monde : ici, la mer s\'arrête. Fais demi-tour !'); }
+      var hm = horsMonde(q.x, q.z);
+      if (hm > 0) { var N = REG.NORD, nord = N && hyp(q.x, q.z) - REG.RAYON > hm + .001, ox = nord ? N.x : 0, oz = nord ? N.z : 0, bx = q.x - ox, bz = q.z - oz; R = hyp(bx, bz); q.x -= bx / R * (hm + .2); q.z -= bz / R * (hm + .2); if (e.vel) { var vr = (e.vel.x * bx + e.vel.z * bz) / R; if (vr > 0) { e.vel.x -= bx / R * vr * 1.4; e.vel.z -= bz / R * vr * 1.4; } } if (vh && vh.yaw != null && !vh.vel) vh.yaw += Math.PI * dt; dire('🌫️ La Brume du Bout du Monde : ici, la mer s\'arrête. Fais demi-tour !'); }
       if (q.y > 30.5 && OC.vol && OC.vol.has((bas(q.x) >> 5) + ',' + (bas(q.z) >> 5))) { var b = this.bon; if (b) { q.x = b.x; q.z = b.z; if (e.vel) { e.vel.x *= -.4; e.vel.z *= -.4; } if (vh && vh.yaw != null) vh.yaw += Math.PI * .5; } dire('🌫️ Une brume mystérieuse te repousse... On dit qu\'elle cache des mondes secrets.'); }
       else (this.bon || (this.bon = { x: 0, z: 0 })).x = q.x, this.bon.z = q.z;
     }
