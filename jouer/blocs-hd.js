@@ -154,7 +154,7 @@
     if (!gl.texStorage3D) return;
 
     /* ---------- fabrication des textures, une par image pour ne pas bloquer le menu ---------- */
-    var N = Q.px, noms = K.tuiles.concat(['bruit']), couches = noms.length;
+    var N = Q.px, noms = K.tuiles[BRUIT] === 'bruit' ? K.tuiles.slice() : K.tuiles.concat(['bruit']), PLUS = window.MCBlocsPlus, couches = noms.length;
     var dA, dB, tA, tB, cible, quad, scene2, ovT, fait = 0, tampon, tCuire = 0;
     function uniforme(v) { return { value: v }; }
     var U = { uHA: uniforme(null), uHB: uniforme(null), uCielH: uniforme(new K.Color()), uCielB: uniforme(new K.Color()), uSolD: uniforme(g.sunDir), uSolC: uniforme(new K.Color()) };
@@ -179,7 +179,7 @@
       var mat = new K.Shader({
         depthTest: false, depthWrite: false, uniforms: { ov: { value: ovT }, passe: { value: 0 } },
         vertexShader: 'varying vec2 vU;void main(){vU=uv*2.;gl_Position=vec4(position.xy,0.,1.);}',
-        fragmentShader: OUTILS + '\nvoid surf(vec2 u){c=vec3(.5);h=0.;r=.9;m=0.;e=0.;' + (T[noms[i]] || T.stone) + '}\n' +
+        fragmentShader: OUTILS + '\nvoid surf(vec2 u){c=vec3(.5);h=0.;r=.9;m=0.;e=0.;' + (T[noms[i]] || (PLUS && PLUS.dessins[noms[i]]) || T.stone) + '}\n' +
           'void main(){surf(vU);if(passe==0){c=clamp(c,0.,1.);gl_FragColor=vec4(mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c)),clamp(e,0.,1.));}' +
           'else{float R0=r,M0=m,H0=h;const float d=' + (2 / N).toFixed(6) + ';surf(vU+vec2(d,0.));float hx=h;surf(vU+vec2(0.,d));float hy=h;vec2 q=clamp(vec2(H0-hx,H0-hy)/d*.62,-1.6,1.6);vec3 k=normalize(vec3(q,1.));gl_FragColor=vec4(k.xy*.5+.5,clamp(R0,0.,1.),clamp(M0,0.,1.));}}'
       });
@@ -206,7 +206,7 @@
       var c = document.createElement('canvas'), p = N / 2; c.width = c.height = 64;
       var a = document.createElement('canvas'); a.width = a.height = p; var x = c.getContext('2d'), y = a.getContext('2d');
       x.imageSmoothingQuality = 'high'; g.iconesClassiques = g.iconesClassiques || Object.assign({}, g.textures.icons); g.iconesHD = {};
-      for (var i = 0; i < couches - 1; i++) {
+      for (var i = 0; i < couches; i++) {
         var im = y.createImageData(p, p), o = i * N * N * 4;
         for (var l = 0; l < p; l++) im.data.set(dA.subarray(o + (p - 1 - l) * N * 4, o + (p - 1 - l) * N * 4 + p * 4), l * p * 4);
         for (l = 3; l < im.data.length; l += 4) im.data[l] = 255;
@@ -438,6 +438,7 @@
       G0.dispose(); me.geometry = G;
     }
     var FACES_AUTRES = {}; [['PLANKS', 'planks'], ['BRICK', 'brick'], ['CONCRETE', 'concrete'], ['MARBLE', 'marble'], ['ICE', 'ice'], ['ROAD', 'concrete', 'road', 'concrete'], ['WOOD', 'woodSide', 'woodTop'], ['BARK', 'bark', 'woodTop'], ['LEAVES', 'leaves'], ['JLEAVES', 'jungleLeaves'], ['LINE', 'concrete', 'line', 'concrete'], ['LINEX', 'concrete', 'lineX', 'concrete'], ['ROOF', 'roof'], ['GOLD', 'gold'], ['GOLDBRICK', 'goldBrick'], ['OBSIDIAN', 'obsidian'], ['ICEBRICK', 'iceBrick'], ['DIAMOND', 'diamond'], ['CRYSTAL', 'crystal'], ['VOID', 'void'], ['MAGMA', 'magma'], ['FARM', 'farmSide', 'farmTop', 'dirt'], ['LAMP', 'lamp'], ['WINDOW', 'window']].forEach(function (a) { var t = function (n) { return K.tuiles.indexOf(n); }; FACES_AUTRES[V[a[0]]] = [t(a[1]), t(a[2] || a[1]), t(a[3] || a[2] || a[1])]; });
+    if (PLUS) PLUS.liste.forEach(function (b) { var t = K.tuiles.indexOf(b.tuile); FACES_AUTRES[b.id] = [t, t, t]; });
     // les pieds du héros suivent les petites marches (image seulement : les règles du jeu ne changent pas)
     var enfonce = 0, dernierY = null, tPieds = 0;
     function poserPieds() {

@@ -83,7 +83,7 @@
     m.frustumCulled = false; m.castShadow = false;
     E = { n: n, i: 0, m: m, x: F(), y: F(), z: F(), vx: F(), vy: F(), vz: F(), vie: F(), max: F(), t: F(), sx: F(), rot: F(), g: F(), reb: new Uint8Array(n), vivants: 0 };
     for (var i = 0; i < n; i++) { m.setMatrixAt(i, M0); m.setColorAt(i, C1.set(0xffffff)); }
-    game.scene.add(m);
+    m.userData.commun = true; game.scene.add(m);
   }
   function eclat(x, y, z, vx, vy, vz, taille, vie, couleur, grav, sx, rebonds) {
     if (!E) return; var i = E.i; E.i = (i + 1) % E.n;
@@ -111,7 +111,7 @@
     m.frustumCulled = false; m.renderOrder = 3;
     L = { n: n, i: 0, m: m, x: F(), y: F(), z: F(), vx: F(), vy: F(), vz: F(), dx: F(), dy: F(), dz: F(), vie: F(), max: F(), ep: F(), lg: F(), g: F(), fixe: new Uint8Array(n), vivants: 0 };
     for (var i = 0; i < n; i++) { m.setMatrixAt(i, M0); m.setColorAt(i, C1.set(0xffffff)); }
-    game.scene.add(m);
+    m.userData.commun = true; game.scene.add(m);
   }
   // une étincelle qui vole (elle s'étire dans le sens où elle va)
   function etincelle(x, y, z, vx, vy, vz, ep, vie, couleur, grav, force) {
@@ -149,7 +149,7 @@
       var p0 = fx.puffs[0], Pts = p0.pts.constructor, BA = p0.geo.attributes.position.constructor, g = new K.Geo(), mat = p0.pts.material.clone();
       g.setAttribute('position', new BA(new Float32Array(n * 3), 3)); g.setAttribute('size', new BA(new Float32Array(n), 1)); g.setAttribute('alpha', new BA(new Float32Array(n), 1)); g.setAttribute('color', new BA(new Float32Array(n * 3), 3));
       mat.uniforms.map.value = p0.pts.material.uniforms.map.value;
-      var pts = new Pts(g, mat), A = function () { return new Float32Array(n); }; pts.frustumCulled = false; pts.renderOrder = 2; pts.visible = false; g.setDrawRange(0, 0); game.scene.add(pts);
+      var pts = new Pts(g, mat), A = function () { return new Float32Array(n); }; pts.frustumCulled = false; pts.renderOrder = 2; pts.visible = false; pts.userData.commun = true; g.setDrawRange(0, 0); game.scene.add(pts);
       F = { n: n, i: 0, pts: pts, geo: g, mat: mat, src: p0.pts.material, x: A(), y: A(), z: A(), vx: A(), vy: A(), vz: A(), vie: A(), max: A(), t: A(), gr: A(), al: A(), r: A(), g: A(), b: A(), vivants: 0 };
     } catch (e) { F = null; erreur('fx', e); }
   }
@@ -183,7 +183,7 @@
     m.frustumCulled = false; m.renderOrder = 1;
     D = { n: n, i: 0, m: m, x: A(), y: A(), z: A(), nx: A(), ny: A(), nz: A(), vie: A(), t: A(), rot: A(), vivants: 0 };
     for (var i = 0; i < n; i++) { m.setMatrixAt(i, M0); m.setColorAt(i, C1.set(0x000000)); }
-    game.scene.add(m);
+    m.userData.commun = true; game.scene.add(m);
   }
   function poserMarque(i, s) { Qa.setFromUnitVectors(AXEZ, V2.set(D.nx[i], D.ny[i], D.nz[i])); Qb.setFromAxisAngle(AXEZ, D.rot[i]); Qa.multiply(Qb); M1.compose(V1.set(D.x[i], D.y[i], D.z[i]), Qa, ECH.set(s, s, s)); D.m.setMatrixAt(i, M1); D.m.instanceMatrix.needsUpdate = true; }
   function marque(x, y, z, nx, ny, nz, taille, couleur, vie) {
@@ -728,7 +728,7 @@
     classer();
     creerEclats(leger ? 90 : 220); creerLueurs(leger ? 110 : 280); creerFumee(leger ? 90 : 240); creerMarques(leger ? 20 : 48);
     // la vraie lumière des phares du joueur : une seule, posée une fois pour toutes (éteinte = intensité 0)
-    if (!leger && REG.V.phareJoueur && K.Spot) { try { phare = new K.Spot(0xfff0c8, 0, 44, 0.52, 0.6, 1.1); phare.castShadow = false; game.scene.add(phare, phare.target); } catch (e) { phare = null; } }
+    if (!leger && REG.V.phareJoueur && K.Spot) { try { phare = new K.Spot(0xfff0c8, 0, 44, 0.52, 0.6, 1.1); phare.castShadow = false; phare.userData.commun = phare.target.userData.commun = true; game.scene.add(phare, phare.target); } catch (e) { phare = null; } }
     scruter(); brancherSon(); brancherArmes();
     // notre tic de chaque image : juste après la caméra du jeu, juste avant le dessin (dans tous les mondes)
     var r0 = fx.render;
