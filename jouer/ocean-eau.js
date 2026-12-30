@@ -84,17 +84,18 @@
       C.vx = C.x0; C.vz = C.z0; C.tex.needsUpdate = true; C.pretes = true;
     }
   }
+  var PG = 6;   // taille d'une case de la grande carte (512 cases : 3072 m, tout le monde avec les Terres Vivantes)
   function carte(n, pas, flou) { var t = new Uint8Array(n * n * 4), C = { n: n, pas: pas, flou: flou, p: new Float32Array(n * n), d: new Float32Array(n * n), b: new Float32Array(n * n), c: new Float32Array(n * n), w: new Uint8Array(n * n), t: t, x0: 0, z0: 0, vx: 0, vz: 0, e: -1 }; C.tex = texture(t, n, false); return C; }
-  function prof0(x, z) { if (hyp(x, z) > OC.REG.RAYON + 60) return 17; var q = OC.terrain0(bas(x), bas(z)); return q.t === 1 ? MER - q.h : !q.t && hyp(x, z) > 360 ? 17 : -1; }   // sous les mondes secrets (loin, cachés) : la mer continue, sinon on verrait des trous carrés depuis un avion
+  function prof0(x, z) { if (OC.horsMonde(x, z) > 60) return 17; var q = OC.terrain0(bas(x), bas(z)); return q.t === 1 ? MER - q.h : !q.t && hyp(x, z) > 360 ? 17 : -1; }   // sous les mondes secrets (loin, cachés) : la mer continue, sinon on verrait des trous carrés depuis un avion
   // la grande carte : d'abord grossière (cases de 16 m), puis fine, ligne par ligne
   function grande() {
-    var C = M.G = carte(512, 4, 1), n = C.n, i, j, a, b; C.x0 = C.z0 = -1024;
-    for (j = 0; j < n; j += 4) for (i = 0; i < n; i += 4) { var v = prof0(C.x0 + i * 4 + 8, C.z0 + j * 4 + 8); for (a = 0; a < 4; a++) for (b = 0; b < 4; b++) { var q = (j + a) * n + i + b; C.p[q] = v; C.w[q] = v >= 0 ? 1 : 0; } }
+    var C = M.G = carte(512, PG, 1), n = C.n, i, j, a, b; C.x0 = -1450; C.z0 = -2130;
+    for (j = 0; j < n; j += 4) for (i = 0; i < n; i += 4) { var v = prof0(C.x0 + (i + 2) * PG, C.z0 + (j + 2) * PG); for (a = 0; a < 4; a++) for (b = 0; b < 4; b++) { var q = (j + a) * n + i + b; C.p[q] = v; C.w[q] = v >= 0 ? 1 : 0; } }
     for (i = 0; i < 5; i++) etape(C, i); C.lig = 0;
   }
   function avancerGrande(ms) {
     var C = M.G, n = C.n, i, j, v; if (C.fini) return; var t0 = performance.now();
-    while (C.lig < n && performance.now() - t0 < ms) { j = C.lig++; for (i = 0; i < n; i++) { v = prof0(C.x0 + i * 4 + 2, C.z0 + j * 4 + 2); C.p[j * n + i] = v; C.w[j * n + i] = v >= 0 ? 1 : 0; } }
+    while (C.lig < n && performance.now() - t0 < ms) { j = C.lig++; for (i = 0; i < n; i++) { v = prof0(C.x0 + (i + .5) * PG, C.z0 + (j + .5) * PG); C.p[j * n + i] = v; C.w[j * n + i] = v >= 0 ? 1 : 0; } }
     if (C.lig >= n) { if (C.e < 0) C.e = 0; etape(C, C.e++); if (C.e > 4) { C.fini = true; C.p = C.d = C.b = C.c = C.w = null; } }
   }
   // la carte fine : 8 x 8 morceaux de 32 m autour de la caméra, avec les vrais blocs posés à la surface
