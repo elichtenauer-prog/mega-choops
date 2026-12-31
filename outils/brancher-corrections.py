@@ -12,4 +12,7 @@ for a, b in [("Ils vont casser les murs et entrer dans la base !", "Ils veulent 
              ("Les soldats réparent les murs. ", "Les soldats réparent le portail. ")]:
     if s.count(a) != 1: sys.exit('texte introuvable : ' + a)
     s = s.replace(a, b)
+# l'alphabet de la page doit être annoncé avant tous les scripts, sinon les accents peuvent être mal lus
+m = re.search(r'<meta charset=[^>]*>', s)
+if m and s.find('<script') < m.start(): s = s.replace(m.group(0), '', 1).replace('<head>', '<head>' + m.group(0), 1)
 f.write_text(s, encoding='utf-8'); print('branché')
