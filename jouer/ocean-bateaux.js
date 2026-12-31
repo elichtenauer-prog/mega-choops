@@ -298,14 +298,14 @@
       }
     }
     // l'écume à l'étrave, et la gerbe derrière les bateaux rapides
-    if (b.model.visible && v > 3 && g.effects.puff && Math.random() < dt * (5 + r * (d.ecume || 10))) {
+    if (b.model.visible && v > 3 && !(window.MCSillage && MCSillage.pret) && g.effects.puff && Math.random() < dt * (5 + r * (d.ecume || 10))) {
       var cote = Math.random() < .5 ? -1 : 1, L = d.long * .34;
       TV.set(b.pos.x + fx * L + cos(b.yaw) * cote * d.large * .45, MER + .15, b.pos.z + fz * L - sin(b.yaw) * cote * d.large * .45);
       g.effects.puff(TV, { n: 1, color: 0xffffff, size: .25 + r * .45, grow: 1 + r, life: .55 + r * .5, rise: .3 + r * 1.5, spread: .3, alpha: .75 });
       if (d.gerbe && r > .55) { TV.set(b.pos.x - fx * d.long * .55, MER + .3, b.pos.z - fz * d.long * .55); g.effects.puff(TV, { n: 2, color: 0xeaf8ff, size: .5, grow: 1.6, life: .8, rise: 2.6 * r, spread: .5, alpha: .7 }); }
     }
     // le sillage : un V d'écume derrière la coque
-    var s = m.sillage; if (s) { s.visible = b.model.visible && v > 1.2; if (s.visible) { s.position.set(b.pos.x - fx * d.long * .42, MER + .05, b.pos.z - fz * d.long * .42); s.rotation.y = b.yaw; s.scale.set(d.large * .5 * (.8 + r * .5), 1, (.25 + r * .9) * (d.sillage || 1)); } }
+    var s = m.sillage; if (s) { s.visible = b.model.visible && v > 1.2; if (s.visible) { s.position.set(b.pos.x - fx * d.long * .42, MER + .05, b.pos.z - fz * d.long * .42); s.rotation.y = b.yaw; s.scale.set(d.large * .5 * (.8 + r * .5), 1, (.25 + r * .9) * (d.sillage || 1)); } if (window.MCSillage && MCSillage.pret) s.visible = false; }   // le vrai sillage est dans ocean-sillage.js
   }
   function sillage(O, b) {
     var K = O.K, g = new K.Group(), mat = new K.Basic({ color: 0xffffff, vertexColors: true, transparent: true, opacity: .42, depthWrite: false });
@@ -629,7 +629,7 @@
     if (!R.e && !R.rendu && !(R.part > 0) && !s.ami && d < 260) { R.e = O.ennemi({ type: 'requinnoir', nom: 'Le Requin Noir', hp: Z.pv, w: 6.5, h: 7, aggro: 0, modele: new O.K.Group(), x: R.x, y: MER - .5, z: R.z, touche: function (e) { if (e.hp <= Z.pv * .5 && !R.moitie) { R.moitie = 1; O.toast('🏴‍☠️ « Aïe ! Ma belle peinture noire ! »', '#ff9a8a', true); } if (e.hp <= 0) { e.hp = 1; e.untargetable = true; R.rendu = .01; R.mem.blanc.visible = true; O.son('victory'); O.popup({ title: 'LE REQUIN NOIR SE REND !', text: '🏳️ Les pirates hissent le drapeau blanc', color: '#ffffff' }); } } }); R.e.hp = max(1, min(Z.pv, R.pv || Z.pv)); }
     if (R.e) { R.e.pos.set(R.x, MER - .5, R.z); R.pv = R.e.hp; }
     R.m.position.set(R.x, MER + sin(t * .9) * .14, R.z); R.m.rotation.set(sin(t * .9 + 1) * .02, R.yaw, sin(t * .7) * .035 + (chasse ? .02 : 0), 'YXZ');
-    if (R.v > 1.5 && g.effects.puff && Math.random() < dt * 10) { var k = Math.random() < .5 ? -1 : 1; TV.set(R.x - sin(R.yaw) * 11 + cos(R.yaw) * k * 2.4, MER + .2, R.z - cos(R.yaw) * 11 - sin(R.yaw) * k * 2.4); g.effects.puff(TV, { n: 1, color: 0xffffff, size: .6, grow: 1.6, life: 1, rise: .5, spread: .5, alpha: .7 }); }
+    if (window.MCSillage && MCSillage.pret) MCSillage.navire('requin', R.m, R.x, R.z, R.yaw, R.v, 22, 5); else if (R.v > 1.5 && g.effects.puff && Math.random() < dt * 10) { var k = Math.random() < .5 ? -1 : 1; TV.set(R.x - sin(R.yaw) * 11 + cos(R.yaw) * k * 2.4, MER + .2, R.z - cos(R.yaw) * 11 - sin(R.yaw) * k * 2.4); g.effects.puff(TV, { n: 1, color: 0xffffff, size: .6, grow: 1.6, life: 1, rise: .5, spread: .5, alpha: .7 }); }
   }
   // une bordée : deux boulets en cloche vers le joueur (un peu à côté, pour que ce soit drôle et pas méchant)
   function bordee(O, R, p, pl) {

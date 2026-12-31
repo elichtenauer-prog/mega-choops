@@ -1,5 +1,5 @@
 /* MEGA CHOOPS - Le Grand Océan : L'EAU (la surface, la vue sous l'eau, les lacs)
-   - la surface : une seule nappe qui suit la caméra (1 appel de dessin) : vagues douces, turquoise au bord et bleu profond au large,
+   - la surface : une seule nappe qui suit la caméra (1 appel de dessin) : vagues douces, vagues qui roulent et déferlent sur le rivage, turquoise au bord et bleu profond au large,
      écume qui arrive sur la plage, moutons quand il y a du vent, reflet du ciel, soleil et lune qui scintillent ;
    - sous l'eau : le miroir du dessus avec son rond de lumière, les rayons du soleil, les reflets qui dansent sur le fond,
      des petits grains qui flottent, l'image qui ondule un peu, des ronds et des gouttes quand on entre et quand on sort ;
@@ -26,6 +26,8 @@
     CAUSTIQUES: 1,        // reflets qui dansent sur le fond
     ONDULE: .0021,        // l'image qui ondule sous l'eau (0 = non)
     GRAINS: 340,          // petits grains dans l'eau
+    VAGUES: 1,            // les vagues qui roulent jusqu'au rivage (0 = non)
+    RESSAC: 4.6,          // une vague arrive au bord toutes les … secondes
     LACS: true,           // les lacs du monde d'origine aussi
     PASSAGES_ORDI: 5, PASSAGES_TEL: 3   // finesse des rayons
   };
@@ -67,6 +69,18 @@
     var t = texture(d, n, true); t.anisotropy = tel ? 2 : 8; return t;
   }
 
+  // la mousse : de la dentelle de bulles de trois tailles (rouge = grandes mailles, vert = petites, bleu = paquets doux)
+  function fairMousse() {
+    var n = tel ? 256 : 512, d = new Uint8Array(n * n * 4), r = OC.outils.hasard(977), i, j, k;
+    function mailles(N) { var P = []; for (i = 0; i < N * N; i++) P.push(r(), r()); return function (x, z) { x *= N; z *= N; var cx = bas(x), cz = bas(z), f1 = 9, f2 = 9; for (var b = -1; b <= 1; b++) for (var c = -1; c <= 1; c++) { var o = (((cz + b) % N + N) % N * N + ((cx + c) % N + N) % N) * 2, X = cx + c + P[o] - x, Z = cz + b + P[o + 1] - z, e = X * X + Z * Z; if (e < f1) { f2 = f1; f1 = e; } else if (e < f2) f2 = e; } return Math.sqrt(f2) - Math.sqrt(f1); }; }
+    var A = mailles(9), B = mailles(24), C = mailles(5);
+    for (j = 0; j < n; j++) for (i = 0; i < n; i++) {
+      var u = i / n, v = j / n, x = u + .018 * sin(v * TAU * 3 + 1) + .007 * sin(v * TAU * 11), z = v + .018 * sin(u * TAU * 4) + .007 * sin(u * TAU * 9 + 2); k = (j * n + i) * 4;
+      d[k] = 255 * Math.pow(max(0, 1 - A(x, z) * 1.15), 1.7); d[k + 1] = 255 * Math.pow(max(0, 1 - B(x, z) * 1.1), 1.4); d[k + 2] = 255 * min(1, C(x, z) * 1.3); d[k + 3] = 255;
+    }
+    var t = texture(d, n, true); t.anisotropy = tel ? 2 : 8; return t;
+  }
+
   // =====================================================================================
   //  2. LES CARTES DE PROFONDEUR : rouge = profondeur (0 à 21 m), vert = distance au bord (0 à 32 m), bleu = il y a de l'eau, alpha = mer (255) ou eau douce (0)
   // =====================================================================================
@@ -81,8 +95,15 @@
       for (j = 0; j < n; j++) { var s = 0, o = j * s2; for (i = -R; i <= R; i++) s += max(.25, A[o + max(0, i) * s1]); for (i = 0; i < n; i++) { B[o + i * s1] = s / dn; s += max(.25, A[o + min(n - 1, i + R + 1) * s1]) - max(.25, A[o + max(0, i - R) * s1]); } }
     } else {
       var X = C.x0, Z = C.z0, pas = C.pas, t = C.t; for (j = 0; j < n; j++) for (i = 0; i < n; i++) { q = j * n + i; o = q * 4; t[o] = min(255, C.c[q] * 12.14); t[o + 1] = min(255, d[q] * pas * 7.97); t[o + 2] = C.w[q] ? 255 : 0; t[o + 3] = doux(X + i * pas, Z + j * pas); }
-      C.vx = C.x0; C.vz = C.z0; C.tex.needsUpdate = true; C.pretes = true;
+      if (C.sol) plage(C); C.vx = C.x0; C.vz = C.z0; C.tex.needsUpdate = true; C.pretes = true;
     }
+  }
+  // le sable plat au ras de l'eau (là où la vague vient mourir) : rouge = distance à l'eau (0 à 8 m), vert = sable plat ou eau
+  function plage(C) {
+    var n = C.n, d = C.b, t = C.sol, w = C.w, s = C.s, q, i, j, v; for (q = 0; q < n * n; q++) d[q] = w[q] ? 0 : 99;
+    for (j = 1; j < n; j++) for (i = 1; i < n - 1; i++) { q = j * n + i; v = d[q]; if (v) d[q] = min(v, d[q - 1] + 1, d[q - n] + 1, d[q - n - 1] + 1.414, d[q - n + 1] + 1.414); }
+    for (j = n - 2; j >= 0; j--) for (i = n - 2; i > 0; i--) { q = j * n + i; v = d[q]; if (v) d[q] = min(v, d[q + 1] + 1, d[q + n] + 1, d[q + n + 1] + 1.414, d[q + n - 1] + 1.414); }
+    for (q = 0; q < n * n; q++) { t[q * 4] = min(255, d[q] * 31.9); t[q * 4 + 1] = w[q] || s[q] ? 255 : 0; t[q * 4 + 3] = 255; } C.solTex.needsUpdate = true;
   }
   function carte(n, pas, flou) { var t = new Uint8Array(n * n * 4), C = { n: n, pas: pas, flou: flou, p: new Float32Array(n * n), d: new Float32Array(n * n), b: new Float32Array(n * n), c: new Float32Array(n * n), w: new Uint8Array(n * n), t: t, x0: 0, z0: 0, vx: 0, vz: 0, e: -1 }; C.tex = texture(t, n, false); return C; }
   function prof0(x, z) { if (hyp(x, z) > OC.REG.RAYON + 60) return 17; var q = OC.terrain0(bas(x), bas(z)); return q.t === 1 ? MER - q.h : !q.t && hyp(x, z) > 360 ? 17 : -1; }   // sous les mondes secrets (loin, cachés) : la mer continue, sinon on verrait des trous carrés depuis un avion
@@ -99,12 +120,13 @@
   }
   // la carte fine : 8 x 8 morceaux de 32 m autour de la caméra, avec les vrais blocs posés à la surface
   function morceau(cx, cz, ox, oz) {
-    var C = M.F, n = C.n, c = OC.interne.colonnes(cx, cz), ch = O.W.chunk(cx, 0, cz), D = ch && ch.data, x, z, y, i, h, t, id, X0 = cx * 32, Z0 = cz * 32, S = OC.secs, s;
+    var C = M.F, n = C.n, c = OC.interne.colonnes(cx, cz), ch = O.W.chunk(cx, 0, cz), D = ch && ch.data, x, z, y, i, h, t, id, X0 = cx * 32, Z0 = cz * 32, S = OC.secs, s, SAB = K.blocs.SAND;
     for (z = 0; z < 32; z++) for (x = 0; x < 32; x++) {
       i = z * 32 + x; t = c.t[i]; h = MER - c.h[i]; var eau = t === 1;
       if (!t && hyp(X0 + x, Z0 + z) > 360) { eau = true; h = 17; }
       if (eau && D) for (y = 21; y > 17; y--) { id = D[(y * 32 + z) * 32 + x]; if (id > 0 && id < 100) { h = y === 21 ? -1 : min(h, MER - 1 - y); break; } }
       var q = (oz * 32 + z) * n + ox * 32 + x; C.p2[q] = eau ? h : -1; C.w2[q] = eau ? 1 : 0;
+      id = D && !eau ? D[(21 * 32 + z) * 32 + x] : 0; C.s2[q] = id === SAB && !D[(22 * 32 + z) * 32 + x] ? 1 : 0;
     }
     for (i = 0; i < S.length; i++) { s = S[i]; if (s[1] > MER || s[4] < MER || s[0] > X0 + 32 || s[3] < X0 || s[2] > Z0 + 32 || s[5] < Z0) continue; for (z = max(0, bas(s[2]) - Z0); z < min(32, s[5] - Z0); z++) for (x = max(0, bas(s[0]) - X0); x < min(32, s[3] - X0); x++) { q = (oz * 32 + z) * n + ox * 32 + x; C.p2[q] = -1; C.w2[q] = 0; } }
   }
@@ -115,7 +137,7 @@
       if (C.job == null) { if (C.pretes && ox * 32 === C.x0 && oz * 32 === C.z0 && T - C.quand < 2.5) return; C.job = 0; C.jx = ox; C.jz = oz; }
       for (i = 0; i < tour && C.job < g * g; i++, C.job++) morceau(C.jx + C.job % g, C.jz + bas(C.job / g), C.job % g, bas(C.job / g));
       if (C.job < g * g) return;
-      var p = C.p; C.p = C.p2; C.p2 = p; p = C.w; C.w = C.w2; C.w2 = p; C.x0 = C.jx * 32; C.z0 = C.jz * 32; C.job = null; C.e = 0; if (!vite) return;
+      var p = C.p; C.p = C.p2; C.p2 = p; p = C.w; C.w = C.w2; C.w2 = p; p = C.s; C.s = C.s2; C.s2 = p; C.x0 = C.jx * 32; C.z0 = C.jz * 32; C.job = null; C.e = 0; if (!vite) return;
     }
     do { etape(C, C.e++); } while (vite && C.e < 5);
     if (C.e > 4) { C.e = -1; C.quand = T; }
@@ -130,10 +152,16 @@
   var HOULE = [[.35, 27, .42], [1.05, 17.5, .27], [-.55, 11.3, .19], [2.0, 7.4, .12]];
   var ENTETE = [
     'uniform sampler2D uCar,uCarG,uBruit;uniform vec4 uFen,uGlo;uniform vec4 uM1,uM2,uM3;uniform vec4 uO12,uO34;uniform vec4 uKx,uKz,uPh,uAm;uniform float uHou,uT,uMer;',
-    'vec4 carte(vec2 r){vec4 g=texture2D(uCarG,(r+uGlo.xy)*uGlo.z);vec2 a=(r+uFen.xy)*uFen.z;float b=max(abs(a.x-.5),abs(a.y-.5));if(b<.49)g=mix(texture2D(uCar,a),g,smoothstep(.41,.48,b));return g;}'
+    'vec4 carte(vec2 r){vec4 g=texture2D(uCarG,(r+uGlo.xy)*uGlo.z);vec2 a=(r+uFen.xy)*uFen.z;float b=max(abs(a.x-.5),abs(a.y-.5));if(b<.49)g=mix(texture2D(uCar,a),g,smoothstep(.41,.48,b));return g;}',
+    // les vagues du rivage : elles naissent à une dizaine de mètres, se redressent, déferlent et arrivent au bord. x = hauteur, y = force, z = où on en est dans la vague (.5 = la crête)
+    'uniform sampler2D uMou;uniform vec4 uFixe,uRiv;',
+    'vec3 rivage(vec2 r,float bo,float me){float n=texture2D(uBruit,r*.021+uFixe.xy).b;float ph=bo/5.6+uRiv.x+n*1.5;float i=floor(ph),w=ph-i;float a=smoothstep(12.,6.,bo)*smoothstep(-.1,.9,bo)*me*uRiv.y;a*=.35+.65*smoothstep(.36,.60,texture2D(uBruit,r*.021+uFixe.xy+vec2(i*.37,i*.61)).b);float h=smoothstep(.30,.5,w)*(1.-smoothstep(.5,1.,w));return vec3(h,a,w);}'
   ].join('\n');
+  // la mousse qui se troue en s'effaçant : s = force de 0 à 1
+  var MOUSSE = 'float mousse(vec2 r,float s){vec4 m=texture2D(uMou,r*.15+uFixe.zw);float v=m.r*.60+m.g*.30+m.b*.22;return smoothstep(1.02-s,1.34-s,v+.12*s);}';
   var PIX = [
     ENTETE,
+    MOUSSE,
     'uniform vec3 uTop,uBot,uSunD,uSunC,uLum,uFogC;uniform float uMoon,uNua,uFn,uFf,uVent,uGris,uPluie,uNuit,uJour;uniform vec4 uRo[NR];',
     'varying vec3 vR;varying float vF;',
     // la pente des vaguelettes d'une couche, remise dans le sens du monde
@@ -145,23 +173,27 @@
   var SOMMET = [
     'precision highp float;', ENTETE, 'uniform vec2 uDec;varying vec3 vR;varying float vF;uniform float uCamY;',
     'void main(){vec3 p=position;vec2 r=p.xz+uDec;float l=length(r);',
-    'if(l<62.){vec4 c=carte(r);float k=(1.-smoothstep(36.,60.,l))*smoothstep(1.5,13.,c.g*32.)*step(.5,c.b);vec4 s=sin(uKx*r.x+uKz*r.y+uPh);p.y+=k*(uHou*(dot(s,uAm)-1.)+' + REG.HAUT.toFixed(3) + ');}',
+    'if(l<62.){vec4 c=carte(r);float k=(1.-smoothstep(36.,60.,l))*smoothstep(1.5,13.,c.g*32.)*step(.5,c.b);vec4 s=sin(uKx*r.x+uKz*r.y+uPh);p.y+=k*(uHou*(dot(s,uAm)-1.)+' + REG.HAUT.toFixed(3) + ');',
+    '\n#ifdef FIN\nfloat bo=c.g*32.;if(c.b>.5&&bo<13.&&l<56.){vec3 v=rivage(r,bo,c.a);float q=smoothstep(.6,4.5,bo);p.y+=(1.-smoothstep(44.,56.,l))*v.y*(v.x*mix(.13,.50,q)-.34*q);}\n#endif\n',
+    '}',
     'vR=vec3(r.x,p.y+uMer-uCamY,r.y);vec4 m=modelViewMatrix*vec4(p,1.);vF=-m.z;gl_Position=projectionMatrix*m;}'
   ].join('\n');
   var PIX_DESSUS = [
     'precision highp float;', PIX, 'uniform vec3 uCb,uCc,uCm,uCp,uCg,uCf;uniform vec4 uReg;',
-    'void main(){float di=length(vR);vec3 V=-vR/di;vec2 r=vR.xz;vec4 ca=carte(r);if(ca.b<.2)discard;',
+    'void main(){float di=length(vR);vec3 V=-vR/di;vec2 r=vR.xz;vec4 ca=carte(r);if(ca.b<.03)discard;',
     'float pr=ca.r*21.,bo=ca.g*32.,mer=ca.a,large=smoothstep(2.,14.,bo)*mer;',
     // la forme de l'eau
     'vec4 a=couche(r,uM1,uO12.xy),b=couche(r,uM2,uO12.zw);vec4 co=cos(uKx*r.x+uKz*r.y+uPh)*uAm;vec2 ho=vec2(dot(co,uKx),dot(co,uKz))*uHou;',
     'float loin=smoothstep(20.,240.,di);vec2 pe=ho*2.2*large+(a.xy*.20+b.xy*.22)*mix(.55,1.,large)*(1.+uVent*.9);',
     'float mi=b.z;\n#ifdef FIN\nvec4 c3=couche(r,uM3,uO34.xy);pe+=c3.xy*.17*(1.-smoothstep(18.,90.,di))*(1.+uVent);mi=c3.z;\n#endif\n',
+    // les vagues du rivage : la pente suit la direction du bord
+    'vec3 riv=vec3(0.);float nR=0.;if(bo<13.&&di<150.){float me=mix(.35,1.,mer)*(1.-smoothstep(110.,150.,di));riv=rivage(r,bo,me);nR=riv.y;vec2 q2=vec2(1.6,0.);vec2 gd=vec2(carte(r+q2.xy).g-carte(r-q2.xy).g,carte(r+q2.yx).g-carte(r-q2.yx).g)*32.;float gl=length(gd);if(gl>.3){gd/=gl;float pn=riv.z<.5?.62*smoothstep(.28,.40,riv.z)*(1.-smoothstep(.42,.5,riv.z)):-.26*smoothstep(.5,.6,riv.z)*(1.-smoothstep(.7,1.,riv.z));pe+=gd*pn*nR*smoothstep(-.4,3.,bo);}}',
     'pe*=mix(1.,.55,loin);vec3 ro=di<60.?ronds(r):vec3(0.);pe+=ro.xy;',
-    'vec3 N=normalize(vec3(-pe.x,1.,-pe.y));float nv=clamp(dot(N,V),0.,1.);',
+    'vec3 N=normalize(vec3(-pe.x,1.,-pe.y));float nv=max(clamp(dot(N,V),0.,1.),V.y*.7*step(.001,nR));',
     // la couleur : du bord au large
     'vec3 eau=mix(uCb,uCc,smoothstep(.4,2.6,pr));eau=mix(eau,uCm,smoothstep(2.,8.5,pr));eau=mix(eau,uCp,smoothstep(7.,17.,pr+a.z*3.-1.5));eau=mix(uCf*(1.-.35*smoothstep(1.,3.5,pr)),eau,mer);',
     'eau=mix(eau,uCg*(1.15-.5*smoothstep(3.,14.,pr)),uGris*mix(.35,.8,mer));',
-    'vec3 L=uSunD;float dN=dot(N,L);vec3 corps=eau*uLum*(.72+.42*clamp(dN,0.,1.));',
+    'eau=mix(eau,uCb,nR*riv.x*.45);vec3 L=uSunD;float dN=dot(N,L);vec3 corps=eau*uLum*(.72+.42*clamp(dN,0.,1.));',
     // la lumière qui traverse les vagues
     'float cr=clamp((a.z*.55+b.z*.45-.42)*2.4,0.,1.);corps+=uCc*uLum*cr*(.10+.34*pow(max(dot(-V.xz,normalize(L.xz)),0.),2.))*(1.-.7*uGris);',
     // on voit le fond près du bord ; au loin l'eau devient pleine (le fond n'est plus dessiné)
@@ -174,12 +206,14 @@
     'vec3 H=normalize(V+L);float nh=max(dot(N,H),0.);float sp=pow(nh,mix(1100.,280.,loin))*mix(6.5,2.,loin)+pow(nh,60.)*.09;sp*=uReg.z*(1.-uGris*.9);vec3 so=uSunC*min(sp,9.)*mix(1.,.55,uMoon);',
     // l'écume : au bord, sur les récifs, sur les crêtes
     'float den=a.w*.55+b.w*.75+.35*mi;float e=bo+(b.z-.5)*2.4+(a.z-.5)*2.;',
-    'float li=pow(.5+.5*sin(e*1.25+uT*1.05),7.)*(1.-smoothstep(3.5,10.5,bo))*smoothstep(.6,1.6,bo);float bd=1.-smoothstep(.35,1.35,e*.8+.35*sin(uT*.9+a.z*9.));',
-    'float dl=smoothstep(.16,.50,max(b.w,texture2D(uBruit,r*.23+uO34.zw).a*.8)+mi*.25-.08);float ec=bd*(.35+.65*dl)+li*(.12+.88*dl)*.95;ec*=mix(.22,1.,mer);',
+    // l'écume du rivage : la crête qui blanchit en approchant, la dentelle qu'elle laisse derrière, et le bouillon contre la terre
+    'float bou=bo<13.?1.-smoothstep(3.,7.5,bo+(a.z-.5)*3.):0.;float cre=smoothstep(.40,.47,riv.z)*(1.-smoothstep(.5,.62,riv.z)),tra=smoothstep(.48,.54,riv.z)*(1.-smoothstep(.55,1.02,riv.z));',
+    'float fr=bou*(cre*1.05+tra*.62)*min(1.,nR*1.3);float bd=(1.-smoothstep(.15,1.5,bo+(b.z-.5)*1.1))*(.62+.38*(1.-smoothstep(.0,.45,abs(riv.z-.5))));float li=mousse(r,clamp(max(fr,bd),0.,1.));',
+    'float dl=smoothstep(.16,.50,max(b.w,texture2D(uBruit,r*.23+uO34.zw).a*.8)+mi*.25-.08);float ec=li*step(.01,max(fr,bd));ec*=mix(.5,1.,mer);',
     'ec+=smoothstep(2.1,.9,pr)*smoothstep(3.,7.,bo)*smoothstep(.45,1.,den)*(.6+.4*sin(uT*1.3+a.z*8.))*.9;',
     'float mo=smoothstep(.75-.25*uVent,.95-.23*uVent,b.z*.62+a.z*.46);float gr2=smoothstep(.42,.72,mi*.7+b.w*.35);ec+=mo*gr2*large*(.3+.9*uVent)*(1.-smoothstep(120.,260.,di)*.5);',
     'ec+=ro.z*.6;ec=clamp(ec*uReg.y,0.,.94);',
-    'vec3 mousse=uLum*vec3(.80,.86,.88)*(.78+.25*mi)+uCc*uNuit*uReg.w*vec3(.15,.75,1.);',
+    'vec3 mousse=uLum*vec3(.63,.71,.75)*(.62+.42*mi)+uCc*uNuit*uReg.w*vec3(.15,.75,1.);',
     // on mélange (couleurs déjà multipliées par leur force)
     'vec3 c=corps*op*(1.-F)+re*F+so+uSunC*fi*fi*uReg.z*(1.-op)*.75+corps*fi*.22;float al=1.-(1.-op)*(1.-F);c=mix(c,mousse,ec);al=mix(al,1.,ec);',
     // le brouillard, puis l'horizon qui se fond dans le ciel
@@ -226,7 +260,7 @@
   //  4. CONSTRUIRE (une fois, pendant le menu)
   // =====================================================================================
   function nappe() {   // une grille fine (cases de 2 m, 128 m de côté) puis trois anneaux qui s'agrandissent jusqu'à 420 m : aucun trou
-    var n = tel ? 48 : 64, c = tel ? 2.5 : 2, d = n / 2 * c, P = [], X = [], i, j, k, a, b;
+    var n = tel ? 48 : 128, c = tel ? 2.5 : 1, d = n / 2 * c, P = [], X = [], i, j, k, a, b;
     for (j = 0; j <= n; j++) for (i = 0; i <= n; i++) P.push(i * c - d, 0, j * c - d);
     for (j = 0; j < n; j++) for (i = 0; i < n; i++) { a = j * (n + 1) + i; X.push(a, a + n + 1, a + 1, a + 1, a + n + 1, a + n + 2); }
     var B = []; for (i = 0; i < n; i++) B.push(i); for (i = 0; i < n; i++) B.push(i * (n + 1) + n); for (i = n; i > 0; i--) B.push(n * (n + 1) + i); for (i = n; i > 0; i--) B.push(i * (n + 1));
@@ -251,10 +285,10 @@
     O = o; game = O.game; K = O.K; I = K.I; tel = document.documentElement.classList.contains('touch');
     var Sh = game.skyMat.constructor, C = K.Couleur, V3 = K.V3, sk = game.skyMat.uniforms, i;
     var v4 = function (a, b, c, d) { return [a || 0, b || 0, c || 0, d || 0]; };
-    M.F = carte(256, 1, 2); M.F.p2 = new Float32Array(65536); M.F.w2 = new Uint8Array(65536); M.F.quand = -9; grande();
+    M.F = carte(256, 1, 2); M.F.p2 = new Float32Array(65536); M.F.w2 = new Uint8Array(65536); M.F.s = new Uint8Array(65536); M.F.s2 = new Uint8Array(65536); M.F.sol = new Uint8Array(262144); M.F.solTex = texture(M.F.sol, 256, false); M.F.quand = -9; grande();
     var nr = tel ? 4 : 8; M.ro = []; for (i = 0; i < nr; i++) M.ro.push([0, 0, 0, 0]);
     U = {
-      uCar: u(M.F.tex), uCarG: u(M.G.tex), uBruit: u(fairBruit()), uFen: u(v4()), uGlo: u(v4()), uM1: u(v4()), uM2: u(v4()), uM3: u(v4()), uO12: u(v4()), uO34: u(v4()), uKx: u(v4()), uKz: u(v4()), uPh: u(v4()), uAm: u(v4()),
+      uCar: u(M.F.tex), uCarG: u(M.G.tex), uBruit: u(fairBruit()), uMou: u(fairMousse()), uFixe: u(v4()), uRiv: u(v4()), uSol: u(M.F.solTex), uFen: u(v4()), uGlo: u(v4()), uM1: u(v4()), uM2: u(v4()), uM3: u(v4()), uO12: u(v4()), uO34: u(v4()), uKx: u(v4()), uKz: u(v4()), uPh: u(v4()), uAm: u(v4()),
       uHou: u(.1), uT: u(0), uMer: u(MER), uCamY: u(0), uDec: u([0, 0]), uTop: sk.top, uBot: sk.bottom, uSunD: u(game.sunDir), uSunC: sk.sunCol, uMoon: sk.moon, uNua: u(0), uLum: u(new C()), uFogC: u(new C()), uFn: u(1), uFf: u(100),
       uVent: u(0), uGris: u(0), uPluie: u(0), uNuit: u(0), uJour: u(1), uRo: u(new Float32Array(nr * 4)), uReg: u([REG.CLAIR, REG.ECUME, REG.SOLEIL, REG.LUEUR_NUIT]),
       uCb: u(new C(COUL.bord)), uCc: u(new C(COUL.clair)), uCm: u(new C(COUL.moyen)), uCp: u(new C(COUL.profond)), uCg: u(new C(COUL.gris)), uCf: u(new C(COUL.fleuve)), uCl: u(new C(COUL.lac)), uLac: { get value() { return M.on && REG.LACS && I.world === 'iles' ? 1 : 0; } },
@@ -315,6 +349,7 @@
     a = U.uFen.value; if (F.pretes) { a[0] = p.x - F.vx; a[1] = p.z - F.vz; a[2] = 1 / F.n; } else { a[0] = 1e6; a[2] = 1; }
     for (i = 0; i < 3; i++) { q = COUCHES[i]; var m = U['uM' + (i + 1)].value, x = fract(m[0] * p.x + m[1] * p.z + M.def * q.vx), z = fract(m[2] * p.x + m[3] * p.z + M.def * q.vz), v = i < 2 ? U.uO12.value : U.uO34.value, j = i === 1 ? 2 : 0; v[j] = x; v[j + 1] = z; }
     var cx = fract(t * .021), cz = fract(t * .013); U.uO34.value[2] = fract(p.x * .105 + cx); U.uO34.value[3] = fract(p.z * .105 + cz);
+    a = U.uFixe.value; a[0] = fract(p.x * .021); a[1] = fract(p.z * .021); a[2] = fract(p.x * .15); a[3] = fract(p.z * .15); a = U.uRiv.value; a[0] = t / REG.RESSAC % 1000; a[1] = REG.VAGUES * (.8 + .5 * U.uVent.value);
     U.uCau.value[1] = MER; U.uCau.value[2] = cx; U.uCau.value[3] = cz;
     for (i = 0; i < 4; i++) U.uPh.value[i] = (U.uKx.value[i] * p.x + U.uKz.value[i] * p.z + t * HOV[i]) % TAU;
     for (i = 0; i < M.ro.length; i++) { a = M.ro[i]; q = U.uRo.value; q[i * 4] = a[0] - p.x; q[i * 4 + 1] = a[1] - p.z; q[i * 4 + 2] = a[2]; q[i * 4 + 3] = a[3]; }
@@ -399,5 +434,5 @@
     init: function (o) { if (!pret && !o.game.low) { M.ploufs = []; M.sauteT = 0; M.def = 0; M.meteo0 = {}; c0 = new o.K.V3(); construire(o); } },
     update: function (dt) { maj(dt); }
   });
-  window.MCEau = { REG: REG, actif: actif, get U() { return U; }, M: M, reglage: function () { if (U) U.uReg.value = [REG.CLAIR, REG.ECUME, REG.SOLEIL, REG.LUEUR_NUIT]; } };
+  window.MCEau = { REG: REG, actif: actif, get U() { return U; }, M: M, PIX: PIX, ENTETE: ENTETE, get T() { return T; }, get pret() { return pret && M.on; }, reglage: function () { if (U) U.uReg.value = [REG.CLAIR, REG.ECUME, REG.SOLEIL, REG.LUEUR_NUIT]; } };
 })();

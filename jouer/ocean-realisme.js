@@ -347,6 +347,7 @@
     }
     // --- la carrosserie : tangage (accélération, freinage), roulis (virage, glissade), suspension ---
     var kL = f === LOURD ? 0.55 : 1;
+    var pn = f === ROUE ? borne(v.lean || 0, -0.4, 0.4) : 0;   // le jeu penche déjà la voiture dans les virages
     var pc = borne(S.acc * 0.0042, -0.085, 0.07) * VV.tangage * kL;
     var rc = f === ROUE ? borne(-S.yr * min(1, a / 15) * 0.075 - borne(lat, -9, 9) * 0.006, -0.11, 0.11) * VV.roulis : 0;
     S.pitch += (pc - S.pitch) * min(1, dt * 7); S.roll += (rc - S.roll) * min(1, dt * 6);
@@ -355,8 +356,10 @@
     if (mat && (mat === SABLE || mat === TERRE || mat === NEIGE) && (S.bosse -= dt) <= 0) { S.bosse = 0.1 + rnd() * 0.22; S.hv += (rnd() - 0.5) * 0.9 * min(1, a / 16) * VV.suspension * kL; }
     S.hv += (-150 * S.h - 13 * S.hv) * dt; S.h = borne(S.h + S.hv * dt, -0.17, 0.13);
     if (abs(S.h) < 0.0005 && abs(S.hv) < 0.005) { S.h = 0; S.hv = 0; }
-    m.rotation.x += S.pitch; m.rotation.z += S.roll; m.position.y += S.h;
-    if (S.roues && S.roues.length) for (var i = 0; i < S.roues.length; i++) { var w = S.roues[i]; w.o.position.y = w.y0 - borne(S.h / S.sy - w.z * S.pitch + w.x * S.roll, -0.2, 0.2); }
+    var pt = S.roll + pn * 0.35; m.rotation.x += S.pitch; m.rotation.z += pt - pn; m.position.y += S.h;
+    if (S.roues && S.roues.length) for (var i = 0; i < S.roues.length; i++) { var w = S.roues[i]; w.o.position.y = w.y0 - borne(S.h / S.sy - w.z * S.pitch + w.x * pt, -0.13, 0.13); }
+    // le braquage : les roues avant tournent en douceur (le jeu les faisait sauter d'un coup d'un côté à l'autre dans les virages et les dérapages)
+    if (S.roues && S.roues.length > 1) { S.br = (S.br || 0) + (borne(S.roues[0].o.rotation.y, -0.42, 0.42) - (S.br || 0)) * min(1, dt * 9); S.roues[0].o.rotation.y = S.roues[1].o.rotation.y = S.br; }
     if (v._p1) { v._p1.copy(m.position); v._q1.copy(m.quaternion); }
     S.pose = true;
 
