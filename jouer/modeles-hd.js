@@ -79,7 +79,7 @@
     return m;
   }
   function fresnel(m, base, bord) {   // comme une vraie peinture : on voit la couleur de face, le ciel sur les bords
-    m.onBeforeCompile = function (s) { s.fragmentShader = s.fragmentShader.replace('#include <envmap_fragment>', 'specularStrength*=' + base.toFixed(2) + '+' + bord.toFixed(2) + '*pow(1.-abs(dot(normal,normalize(vViewPosition))),2.6);\n#include <envmap_fragment>'); };
+    m.onBeforeCompile = function (s) { s.fragmentShader = s.fragmentShader.replace('#include <envmap_fragment>', 'specularStrength*=' + base.toFixed(2) + '+' + bord.toFixed(2) + '*pow(clamp(1.-abs(dot(normal,normalize(vViewPosition))),0.,1.),2.6);\n#include <envmap_fragment>'); };
     m.customProgramCacheKey = function () { return 'mc-reflet' + base + '/' + bord; }; return m;
   }
   function matieres() {

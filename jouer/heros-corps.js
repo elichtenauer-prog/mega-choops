@@ -11,7 +11,7 @@
   // la façon dont chaque matière prend la lumière, commune aux héros sculptés (heros-sculptes.js)
   M.eclat = {
     matieres: function (w) { return 'float tP=1.-smoothstep(.0,.12,abs(' + w + '-.25)),tC=1.-smoothstep(.0,.12,abs(' + w + '-.5)),tM=1.-smoothstep(.0,.12,abs(' + w + '-.75)),tH=smoothstep(.88,1.,' + w + '),tT=1.-smoothstep(.0,.12,' + w + ');'; },
-    lumiere: 'vec3 vB=normalize(vViewPosition),nB=normalize(normal);float ri=1.-max(dot(nB,vB),0.);vec3 lB=normalize((viewMatrix*vec4(.35,.8,.32,0.)).xyz);float sp=max(dot(nB,normalize(lB+vB)),0.);' +
+    lumiere: 'vec3 vB=normalize(vViewPosition),nB=normalize(normal);float ri=clamp(1.-max(dot(nB,vB),0.),0.,1.);vec3 lB=normalize((viewMatrix*vec4(.35,.8,.32,0.)).xyz);float sp=max(dot(nB,normalize(lB+vB)),0.);' +
       'float hB=.5+.5*dot(nB,(viewMatrix*vec4(0.,1.,0.,0.)).xyz);outgoingLight+=diffuseColor.rgb*pow(ri,2.6)*hB*(.42+tP*.3);' +
       'outgoingLight+=tP*diffuseColor.rgb*vec3(.20,.09,.06)*(1.-ri)*.55;' +
       'outgoingLight+=vec3(1.,.97,.9)*(tM*pow(sp,46.)*.75+tC*pow(sp,22.)*.16+tH*pow(sp,18.)*.14+tP*pow(sp,16.)*.05)*(.25+dot(outgoingLight,vec3(.4)));' +

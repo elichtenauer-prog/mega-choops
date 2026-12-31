@@ -107,7 +107,12 @@
     var el = mix(mix(.20, .34, ampl), 1.62, course), am = mix(1.0, 1.18, course) * bouge;
     [['G', -1, B[1]], ['D', 1, B[0]]].forEach(function (q) { var k = q[0], c = q[1], b = (q[2] - mix(.19, .46, course)) * am * .95, e = el + b * mix(.35, .55, course) + resp * .02; R('bras' + k, b + .04 - course * .12, c * -.12 * course, c * (.13 + .07 * course)); R('av' + k, max(.12, e), c * .3 * course, -c * .04); R('main' + k, 0, 0, c * -.06); });
     if (air > .01) { var ou = mix(.75, 1.15, doux(2, -8, S.vy)) + sin(T * 7) * .06; [['G', -1], ['D', 1]].forEach(function (q) { var k = q[0], c = q[1], pl = moi.plane, j = IX['bras' + k] * 3, e = IX['av' + k] * 3; a[j] = mix(a[j], mix(.25 + (c < 0 ? .5 : 0) * doux(0, 5, S.vy), -.2, pl), air); a[j + 2] = mix(a[j + 2], c * mix(ou, 1.32 + sin(T * 2.4) * .06, pl), air); a[e] = mix(a[e], mix(.75, .22, pl), air); }); }
-    if (this.nage > .01) { [['G', -1], ['D', 1]].forEach(function (q) { var k = q[0], c = q[1], c0 = sin(T * 2.7), j = IX['bras' + k] * 3, e = IX['av' + k] * 3; a[j] = mix(a[j], 1.5 + c0 * .75, moi.nage); a[j + 2] = mix(a[j + 2], c * (.55 - c0 * .45), moi.nage); a[e] = mix(a[e], .55 + max(0, -c0) * .7, moi.nage); }); }
+    if (this.nage > .01) { [['G', -1], ['D', 1]].forEach(function (q) { var k = q[0], c = q[1], c0 = sin(T * 2.7), j = IX['bras' + k] * 3, e = IX['av' + k] * 3; a[j] = mix(a[j], 1.5 + c0 * .75, moi.nage); a[j + 2] = mix(a[j + 2], c * (.55 - c0 * .45), moi.nage); a[e] = mix(a[e], .55 + max(0, -c0) * .7, moi.nage); });
+      // la nage : le corps se couche dans l'eau et les bras tournent l'un après l'autre (crawl) ; à l'arrêt, on flotte presque debout
+      var al = moi.allonge = mix(moi.allonge || 0, bouge * doux(.3, 1.6, v), vers(dt, 4)), cou = mix(.22, 1.32, al) * moi.nage, plo = S.surface ? 0 : borne(S.pitch || 0, -1.1, 1.1) * al * moi.nage; moi.brasse = (moi.brasse || 0) + dt * (3.2 + v * .55);
+      P('bassin', -cou + plo, 0, sin(moi.brasse) * .16 * al * moi.nage); P('cou', cou * .42); P('tete', cou * .46);
+      if (al > .02) [['G', 0], ['D', PI]].forEach(function (q) { var k = q[0], f = moi.brasse + q[1], j = IX['bras' + k] * 3, e = IX['av' + k] * 3, w = al * moi.nage, dehors = max(0, sin(f)); a[j] = mix(a[j], 1.45 + 1.5 * cos(f), w); a[j + 2] = mix(a[j + 2], (k === 'G' ? -1 : 1) * (.12 + dehors * .5), w); a[e] = mix(a[e], .2 + dehors * 1.0, w); });
+    } else moi.allonge = 0;
     if (S.assis) { [['G', -1], ['D', 1]].forEach(function (q) { var k = q[0], c = q[1]; R('bras' + k, .78 + sin(T * 3) * .015 + (S.braque || 0) * c * .16, 0, c * -.02); R('av' + k, .72 - (S.braque || 0) * c * .2, c * .2, 0); }); R('bassin', .06, 0, 0); R('ventre', .02 + (S.braque || 0) * 0, 0, (S.braque || 0) * -.08); R('torse', -.06, 0, (S.braque || 0) * -.06); }
     var doigt = [.34, .42]; // repos : doigts un peu pliés
     /* --- un outil ou une épée dans la main droite --- */
@@ -125,7 +130,7 @@
     s.p[0][0] = -sin(T * .55) * .022 * (1 - bouge) * (S.assis ? 0 : 1); s.p[0][1] = OS[0].r[1]; s.p[0][2] = 0; s.fk();
     if (S.assis) this.haut = .84 - OS[0].r[1]; else {
       var bas = 9; ['G', 'D'].forEach(function (k) { var q = s.wq[IX['pied' + k]], p = s.wp[IX['pied' + k]]; [[0, -.095, .075], [0, -.095, -.105]].forEach(function (d) { bas = min(bas, p[1] + qv(q, d)[1]); }); var q2 = s.wq[IX['orteils' + k]]; bas = min(bas, s.wp[IX['orteils' + k]][1] + qv(q2, [0, -.03, -.085])[1]); });
-      var vol = max(0, cos(4 * PI * (ph - .455))) * mix(.0, mix(.045, .06, sprint), course) * bouge, but = -bas + vol; but = mix(but, .03, max(air, this.nage)); this.haut = this.neuf ? but : this.haut + (but - this.haut) * vers(dt, 38);
+      var vol = max(0, cos(4 * PI * (ph - .455))) * mix(.0, mix(.045, .06, sprint), course) * bouge, but = -bas + vol; but = mix(but, .03, max(air, this.nage)); if (this.nage > .01) but = mix(but, (S.surface ? mix(.78, 1.2, this.allonge || 0) : mix(.8, .85, this.allonge || 0)) / this.s.S - OS[0].r[1], this.nage); this.haut = this.neuf ? but : this.haut + (but - this.haut) * vers(dt, 38);
     }
     // réception d'un saut : ressort
     if (S.sol && this.solAv === false && this.vyMin < -4) { this.ecV = min(7.5, -this.vyMin * .52); } if (!S.sol) this.vyMin = min(this.vyMin || 0, S.vy); else this.vyMin = 0; this.solAv = S.sol; this.ecV += (-this.ecrase * 150 - this.ecV * 17) * dt; this.ecrase = borne(this.ecrase + this.ecV * dt, -.08, .6);
@@ -230,10 +235,10 @@
   /* ---------- ce que fait le joueur ---------- */
   var tirT = 9, cpt = {};
   function etatJoueur(p, dt) {
-    var w = KA.armes[p.item] || {}, gun = w.kind === 'gun', ve = p.vehicle, S = etatJoueur.S || (etatJoueur.S = {}), ch = gun && game.plus && game.plus.chargeur ? game.plus.chargeur(p.item) : null, sg = ve && KA.sieges[ve.kind], sm = ve && ve.d && ve.d.siege, oc = game.ocean;
+    var w = KA.armes[p.item] || {}, gun = w.kind === 'gun', ve = p.vehicle, S = etatJoueur.S || (etatJoueur.S = {}), ch = gun && game.plus && game.plus.chargeur ? game.plus.chargeur(p.item) : null, sg = ve && KA.sieges[ve.kind], sm = ve && ve.d && ve.d.siege;
     S.vx = p.vel.x; S.vy = p.vel.y; S.vz = p.vel.z; S.yaw = p.yaw; S.pitch = p.pitch; S.sol = p.onGround; S.gun = gun; S.objet = p.item; S.tir = p.recoil || 0; tirT += dt; var souris = game.input && game.input.mouse.left; if (S.tir > .3 || gun && souris && !ve || p.zoom) tirT = 0; if (p.aimTarget && !p.aimTarget.dead && gun) tirT = min(tirT, 1.2); S.recharge = ch && ch.recharge > 0 ? borne(1 - ch.recharge / ch.temps, .001, 1) : 0;
     S.vise = gun && tirT < 1.9; S.plane = !!p.gliding && !p.onGround; S.assis = !!ve; S.debout = !!(sg && sg.stand); S.selle = ve && /dino/.test(ve.kind); S.vVeh = ve ? abs(ve.speed || (ve.vel && Math.hypot(ve.vel.x, ve.vel.z)) || 0) : 0; S.outil = !gun; S.vif = true; S.mal = p.lastHurt != null && I.time - p.lastHurt < .25;
-    S.nage = !ve && !!(oc && oc.nage || p.nage || p.swimming || p.inWater) && !p.onGround; var br = p.breaking && p.breaking.p > 0; S.creuse = br; S.frappe = br || (p.swing || 0) > (S.swAv || 0) + .1 && !gun; S.swAv = p.swing || 0; S.braque = 0; if (ve) { var y = ve.yaw || 0, d = tourAng(y - (S.yv == null ? y : S.yv)) / max(dt, .001); S.yv = y; S.br = mix(S.br || 0, borne(d * .5, -1, 1), vers(dt, 8)); S.braque = S.br; } else S.yv = null;
+    var ng = game.nager; S.nage = !ve && !!(ng && ng.nage); S.surface = !!(ng && ng.surface); var br = p.breaking && p.breaking.p > 0; S.creuse = br; S.frappe = br || (p.swing || 0) > (S.swAv || 0) + .1 && !gun; S.swAv = p.swing || 0; S.braque = 0; if (ve) { var y = ve.yaw || 0, d = tourAng(y - (S.yv == null ? y : S.yv)) / max(dt, .001); S.yv = y; S.br = mix(S.br || 0, borne(d * .5, -1, 1), vers(dt, 8)); S.braque = S.br; } else S.yv = null;
     p.model.userData.hand.visible = !ve || S.debout; // au volant, les deux mains conduisent
     if (gun && p.held3) S.prise = prise(p.item, p.held3);
     // pendant une cinématique (cine.js), le héros prend l'attitude demandée
@@ -284,13 +289,15 @@
   }
   function endormir(g) { if (!g.vivant) return; g.vivant = false; g.caches.forEach(function (x) { calque(x, 1); }); g.a.mailles.forEach(function (x) { x.visible = false; }); (g.extras || []).forEach(function (q) { q[2].matrixAutoUpdate = true; }); }
   function tousLesGens(dt) {
-    scanT -= dt; if (scanT <= 0) { scanT = 1.6; chercher(); } var loin = (tel ? REG.LOIN_TEL : REG.LOIN), c = game.camera.matrixWorld.elements, i, nes = 0; if (game.mobile && game.mobile.niveau >= 3) loin = 22;
+    // un personnage habillé prend du temps : on laisse respirer quelques images avant le suivant, sauf s'il est tout près
+    M.repos = max(0, (M.repos || 0) - 1); scanT -= dt; if (scanT <= 0) { scanT = 1.6; chercher(); } var loin = (tel ? REG.LOIN_TEL : REG.LOIN), c = game.camera.matrixWorld.elements, i, nes = 0; if (game.mobile && game.mobile.niveau >= 3) loin = 22;
     for (i = gens.length - 1; i >= 0; i--) {
       var g = gens[i]; if (g.mort) continue; if (!chaine(g.m)) { if (g.vivant && !g.heros) endormir(g); g.dt = 0; if (!g.m.parent && (g.vieux = (g.vieux || 0) + dt) > 20) { if (g.a) g.a.libere(); vus.delete(g.m); gens.splice(i, 1); } continue; } g.vieux = 0;
       var e = g.m.matrixWorld.elements, x = e[12] - c[12], y = e[13] - c[13], z = e[14] - c[14], d = sqrt(x * x + y * y + z * z); g.dt = (g.dt || 0) + dt; if (d > loin + (g.vivant ? 4 : 0)) { if (!g.heros) endormir(g); if (!g.heros || g.vivant) { g.dt = 0; continue; } }
       // derrière la caméra ou loin : on calcule moins souvent
-      var dev = -(x * c[8] + y * c[9] + z * c[10]), pas = d > 45 ? 4 : d > 26 ? 3 : d > 14 || tel ? 2 : 1; if (dev < -2) pas = 8; if (g.vivant && (horlogeI + i) % pas) continue; if (!g.vivant && !(g.a && g.a.mailles.length)) { if (nes >= 1) continue; nes++; }
+      var dev = -(x * c[8] + y * c[9] + z * c[10]), pas = d > 45 ? 4 : d > 26 ? 3 : d > 14 || tel ? 2 : 1; if (dev < -2) pas = 8; if (g.vivant && (horlogeI + i) % pas) continue; if (!g.vivant && !(g.a && g.a.mailles.length)) { if (nes >= 1 || d > 12 && M.repos > 0) continue; nes++; var neuf0 = performance.now(); }
       var pdt = min(.12, g.dt || dt); g.dt = 0; if (g.heros) { if (!g.a) g.a = monter(g.m); var S = g.m === (game.duo && game.duo.ami && game.duo.ami.modele) ? etatAmi(g, pdt) : etatPnj(g, g.a, pdt); S.mainVide = !g.m.userData.hand.children.length; animer(g.m, S, pdt); g.vivant = true; } else habitant(g, pdt, d);
+      if (neuf0) { M.repos = max(M.repos, min(20, (performance.now() - neuf0) * 1.5)); neuf0 = 0; }
     }
   }
   function etatAmi(g, dt) { var a = game.duo.ami, S = etatPnj(g, g.a, dt), w = KA.armes[a.objet] || {}; S.yaw = a.yaw; S.pitch = a.pitch; S.sol = !!(a.bits & 1); S.plane = !!(a.bits & 2); S.vy = S.sol ? 0 : -3; S.gun = w.kind === 'gun'; S.outil = !S.gun; S.objet = a.objet; S.vise = S.gun && !!(a.bits & 4); S.frappe = !S.gun && !!(a.bits & 4); S.creuse = S.frappe; S.assis = a.veh !== -1; if (a.bulleT > 0 && a.bulleSigne === 0) S.bras = [{ x: .3, z: -2.35, coude: .55 + sin(g.a.t * 9) * .42, vrille: 1.3, doigt: 0, k: 1 }, null]; else S.bras = null; var h = g.m.userData.hand.children[0]; if (S.gun && h) S.prise = prise(a.objet, h); return S; }

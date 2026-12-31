@@ -217,11 +217,42 @@
   function dansBase(x, z, m) { var b = D.base; return b && max(abs(x - b.x - .5), abs(z - b.z - .5)) < b.half + (m == null ? 16 : m); }
   function plancher(x, y, z) { if (!D) return false; return !!(D.wave && y <= D.fort.y && dansFort(x, z) || D.attack && y <= D.base.y && dansBase(x, z)); }
 
+  // La Base Choops ne se creuse pas : murs, sol et bâtiments résistent aux zombies et à leurs explosions. Seul le portail peut céder.
+  // Les machines et les blocs que le joueur a posés comme défenses, et les explosions du joueur, gardent leurs règles.
+  function dansMurs(x, y, z) {
+    var b = D && D.base; if (b && D.attack && !A.mien && I.world === 'iles' && y <= b.y && y > b.y - 20 && dansBase(x, z, 90)) return true;   // ni autour : plus de trous devant le portail
+    if (!b || A.mien || I.world !== 'iles' || y < b.y - 14 || y > b.y + 40 || !dansBase(x + .5, z + .5, 2.6)) return false;
+    return !(D.gateCells && D.gateCells.has(x + ',' + y + ',' + z)) && !(D.placeAt && D.placeAt(x, y, z));
+  }
+  // Tout le monde passe par le portail : on suit les chemins des soldats au lieu de foncer dans un mur.
+  function praticable(p, dx, dz, w) { for (var d = .9; d <= 3.3; d += .8) { var y = W.topAt(p.x + dx * (d + w), p.z + dz * (d + w), p.y + 1.5, p.y - 4); if (y < -900 || W.solid(p.x + dx * (d + w), p.y + 2.2, p.z + dz * (d + w))) return false; } return true; }
+  var DEV = [.6, -.6, 1.1, -1.1, 1.6, -1.6, 2.2, -2.2];
+  function contourner(e, x, z) {   // un vieux trou ou un rocher sur la route : on passe à côté
+    var m = e.mcA, p = e.pos, a = Math.atan2(z - p.z, x - p.x), i, k = m.sens || (m.sens = rnd() < .5 ? 1 : -1); m.essais = (m.essais || 0) + 1; if (m.essais % 5 === 0) m.sens = -k;
+    for (i = 0; i < DEV.length; i++) { var b = a + DEV[i] * k, dx = cos(b), dz = sin(b); if (praticable(p, dx, dz, e.def.w)) { m.dev = { x: p.x + dx * 60, z: p.z + dz * 60, t: I.time + .7 + rnd() * .8 }; return; } }
+  }
+  function chemin(e, g) {
+    var m = e.mcA, p = e.pos, z = D.zoneOf(p.x, p.z), G = g.pos, geant = e.type === 'gigaFeu', zg = geant && z === 0 ? -1 : D.zoneOf(G.x, G.z), c = m.ch;
+    if (zg === z && (z > 0 || hyp(G.x - p.x, G.z - p.z) < 16)) { m.ch = null; return g; }
+    if (!c || c.z !== z || c.zg !== zg || I.time > c.t) { c = m.ch = { z: z, zg: zg, t: I.time + 5 + rnd() * 3, i: -1, L: geant && z === 0 ? D.pathTo(p, D.wp.gateFar).concat([D.wp.gateOut]) : D.pathTo(p, G) }; }
+    if (c.i < 0) { c.i = 0; if (c.L.length > 1 && hyp(c.L[1].x - p.x, c.L[1].z - p.z) < hyp(c.L[1].x - c.L[0].x, c.L[1].z - c.L[0].z) + 2) c.i = 1; }   // jamais de demi-tour vers un point déjà passé
+    while (c.i < c.L.length - 1 && hyp(c.L[c.i].x - p.x, c.L[c.i].z - p.z) < 1.6 + e.def.w) c.i++;
+    var q = c.L[c.i]; if (!q) return g; m.vrai = g; if (!m.pc) m.pc = { pos: new K.V3(), vehicle: null, hurt: function () { } }; m.pc.pos.set(q.x, p.y, q.z);
+    if (z === 0 && e._stuck && !(m.dev && I.time < m.dev.t) && !auPortail(e)) { contourner(e, q.x, q.z); e._stuck = false; }
+    if (m.dev && I.time < m.dev.t) m.pc.pos.set(m.dev.x, p.y, m.dev.z); return m.pc;
+  }
+  function auPortail(e) { var p = e.pos, w = D.wp.gateOut; return D.zoneOf(p.x, p.z) === 0 && abs(p.x - w.x) < 5.5 && abs(p.z - w.z) < 4 + e.def.w; }
+  function frapperPortail(e) {
+    var p = e.pos, b = D.base; if (!D.attack || e.type === 'gigaFeu' || !auPortail(e)) return;
+    var x = bas(p.x), y; for (y = 0; y < 3; y++) if (W.solid(min(b.gate.x + 3, max(b.gate.x - 3, x + .5)), b.gate.y + y + .5, b.gate.z)) { D.attackBlocks(e, { pos: { x: min(b.gate.x + 3, max(b.gate.x - 3, p.x)), y: p.y, z: b.gate.z + 2 } }); return; }
+  }
+
   function poserSur(e, x, z, sol, bruit) {
     var h = Math.ceil(e.def.h), y = W.topAt(x, z, sol + 9, sol - 1); if (y < sol) return false;
+    if (e.home === 'base') { if (y > sol + 1 || D.zoneOf(x, z) !== D.zoneOf(e.pos.x, e.pos.z)) return false; bruit = null; }   // jamais à travers ou par-dessus un mur de la base
     for (var i = 1; i <= h; i++) if (W.solid(x, y + i + .5, z)) return false;
-    var p = e.pos; terre(p.x, sol + 1, p.z); p.set(x, y + 1.05, z); e.vel.set(0, 4.5, 0); e._st = null; e._stuck = false; if (e.mcA) e.mcA.bl = null;
-    terre(x, y + 1, z); if (bruit !== false && O.dist(x, z) < 40) G.audio.play('break', { pitch: .7, vol: .5 }); A.sortis = (A.sortis || 0) + 1; return true;
+    var p = e.pos; if (bruit !== null) terre(p.x, sol + 1, p.z); p.set(x, y + 1.05, z); e.vel.set(0, bruit === null ? 1 : 4.5, 0); e._st = null; e._stuck = false; if (e.mcA) e.mcA.bl = null;
+    if (bruit !== null) terre(x, y + 1, z); if (bruit !== false && bruit !== null && O.dist(x, z) < 40) G.audio.play('break', { pitch: .7, vol: .5 }); A.sortis = (A.sortis || 0) + 1; return true;
   }
   function terre(x, y, z) { G.effects.burst(new K.V3(x, y + .2, z), [0x6b4a2f, 0x8a6a48, 0x4a3524], 9, 4, .6, .16); }
   function degager(e, sol, de, a) {
@@ -230,7 +261,8 @@
     return false;
   }
   function auDessus(e, dt) {
-    var fort = e.home === 'wave', sol, p = e.pos; if (fort ? !D.wave || !dansFort(p.x, p.z, -1) : !D.attack || !dansBase(p.x, p.z, 0)) return; sol = fort ? D.fort.y : D.base.y;
+    var fort = e.home === 'wave', sol, p = e.pos; if (fort ? !D.wave || !dansFort(p.x, p.z, -1) : !D.attack || !dansBase(p.x, p.z, 80)) return; sol = fort ? D.fort.y : D.base.y;
+    if (!fort && D.zoneOf(p.x, p.z) === 0) { var mt = e.mcA; if (p.y < sol - 1.4) { mt.trou = (mt.trou || 0) + dt; if (mt.trou > 3) { mt.trou = 0; if (!degager(e, sol, 2, 16)) mt.trou = 1.5; } } else mt.trou = 0; return; }   // tombé dans un vieux trou : il en ressort
     var m = e.mcA; if (p.y < sol + .55 && p.y > sol - 40) { m.trou = (m.trou || 0) + dt; if (m.trou > REG.TROU) { m.trou = 0; if (!degager(e, sol, 1.2, 9)) m.trou = -.6; } } else m.trou = 0;
     // celui qui n'avance plus grimpe par-dessus l'obstacle
     var g = e._goal; if (!g || !g.pos || e.type === 'gigaFeu') return; var d = hyp(g.pos.x - p.x, g.pos.z - p.z), b = m.bl;
@@ -336,11 +368,12 @@
   function point(e, x, y, z) { var q = e.mcA.pt || (e.mcA.pt = { pos: new K.V3(), vehicle: null, hurt: function () { } }); q.pos.set(x, y, z); return q; }
   function adopter(e) {
     var m = e.mcA = { bat: e.home === 'wave' ? 'fort' : e.home === 'base' ? 'base' : '' };
-    redresser(e); if (e.duoCopie) return; var g0 = e.goal, id = e.arme ? null : choisir(e);
+    redresser(e); if (e.duoCopie) return; var g00 = e.goal, g0 = m.bat !== 'base' || !g00 ? g00 : function (j) { var s = e._side; if (D.zoneOf(e.pos.x, e.pos.z) === 0) { e._side = 0; e._wallX = D.base.gate.x; } else e._wallX = void 0; if (m.pc && e._goal === m.pc) e._goal = m.vrai || null; var g = g00.call(e, j); e._side = s; return g; }, id = e.arme ? null : choisir(e);
     if (id) { armer(e, id); if (!m.bat) { e.aggro = max(e.def.aggro, REG.ARMES[id].portee * .8); } }
     if (m.bat === 'base' && !e.arme && (e.type === 'mutant' || e.kind === 'toilet')) m.voleur = rnd() < .4;
     if (!m.bat && !e.arme && e.home !== 'mc-camp') return;
-    e.goal = function (j) { var g = g0 ? g0.call(e, j) : null, r = but(e, j, g); if (r !== g && m.bat && r) e._goal = r; return r; };
+    e.goal = function (j) { var g = g0 ? g0.call(e, j) : null, r = but(e, j, g); if (m.bat === 'base' && r && e !== A.porteur && !(r === m.pt && e.arme)) r = chemin(e, r); if (r !== g && m.bat && r) e._goal = r; return r; };
+    if (m.bat === 'base' && e.def.h > 2.9 && e.type !== 'gigaFeu') e.def = Object.assign({}, e.def, { h: 2.9 });   // les grands passent sous le portail
   }
   // les mutants et les colosses se penchaient en arrière, les bras dans le dos : on les remet dans le bon sens
   function redresser(e) {
@@ -384,8 +417,8 @@
     id: 'assaut', etat: function () { return { vols: 0, rendues: 0, defendues: 0 }; },
     init: function (o) {
       O = o; K = o.K; I = o.I; W = o.W; G = o.game; D = G.defense; V = o.v; v1 = new K.V3(); v2 = new K.V3(); v3 = new K.V3(); if (!REG.ACTIF || !D) { M.mort = true; return; }
-      var ip = G.isProtected; G.isProtected = function (x, y, z) { return plancher(x, y, z) || ip.call(G, x, y, z); };
-      var P = G.projectiles, im = P.impact; P.impact = function (t) { im.apply(P, arguments); if (t.mcZ && t.mcZ.r) try { boum(t); } catch (e) { console.error('assaut', e); } };
+      var ip = G.isProtected; G.isProtected = function (x, y, z) { return plancher(x, y, z) || dansMurs(x, y, z) || ip.call(G, x, y, z); };
+      var P = G.projectiles, im = P.impact; P.impact = function (t) { A.mien = t.owner === 'player'; try { im.apply(P, arguments); } finally { A.mien = false; } if (t.mcZ && t.mcZ.r) try { boum(t); } catch (e) { console.error('assaut', e); } };
       var rs = G.player.respawn; G.player.respawn = function (msg) {   // K.O. pendant une bataille : on revient à côté, pas à l'autre bout du monde
         var p = G.player.pos, f = D.wave && I.world === 'iles' && dansFort(p.x, p.z, 20), b = D.attack && D.ally() && I.world === 'iles' && dansBase(p.x, p.z, 30) && pile.p, q = !f && !b && I.world === 'iles' && A.retour; rs.call(G.player, msg);
         if (f) { p.set(D.fort.core.x + 3, D.fort.y + 1.2, D.fort.core.z + 3); monter(p); } else if (b) { p.set(pile.s.x, pile.s.y + .3, pile.s.z + 3); monter(p); } else if (q) { p.set(q[0], (O.sol(q[0], q[1], 40, 12) || 23) + .3, q[1]); monter(p); } if (f || b || q) { G.player.invuln = 3; O.flux && O.flux(true); }
@@ -409,7 +442,7 @@
     update: function (dt) {
       if (M.mort) return; A.t += dt; var j = G.player, L = G.enemies.list, i, e, n = 0; if (I.mode !== 'playing') return;
       A.voleurs = 0; A.geant = false;
-      for (i = 0; i < L.length; i++) { e = L[i]; if (e.dead) continue; if (!e.mcA) adopter(e); if (e.type === 'gigaFeu') A.geant = true; if (e._goal && e._goal.pile && e.mcA.voleur) A.voleurs++; if (e.arme && !e.duoCopie) { n++; tirerSur(e, j, dt); if (e.dead) lacher(e); } if (e.mcA.bat && !e.duoCopie) auDessus(e, dt); }
+      for (i = 0; i < L.length; i++) { e = L[i]; if (e.dead) continue; if (!e.mcA) adopter(e); if (e.type === 'gigaFeu') A.geant = true; if (e._goal && e._goal.pile && e.mcA.voleur) A.voleurs++; if (e.arme && !e.duoCopie) { n++; tirerSur(e, j, dt); if (e.dead) lacher(e); } if (e.mcA.bat && !e.duoCopie) { auDessus(e, dt); if (e.mcA.bat === 'base') frapperPortail(e); } }
       A.armes = n; suivreTirs(dt);
       for (i = A.cercles.length - 1; i >= 0; i--) if ((A.cercles[i][1] -= dt) <= 0) { G.enemies.dropRing(A.cercles[i][0]); A.cercles.splice(i, 1); }
       // un sniper battu pendant qu'il vise : son rayon s'éteint

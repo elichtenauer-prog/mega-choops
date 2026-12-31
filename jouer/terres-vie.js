@@ -259,6 +259,7 @@
     var ICO = { village: '🏘️', ruine: '🏰', cabane: '🛖', petite: '🗿', oasis: '🌴', nid: '🦂' }; mot('Le monde de Choops', 0, 0, 30); mot('Le Grand Désert', 310, -540, 26); mot('LES GRANDES TERRES', -190, -1185, 32, '#e8ffd8'); mot('LE DÉSERT PROFOND', 640, -1080, 32, '#ffe9b0'); var ov = OC.lieuDe('ville'); mot('Choops-sur-Mer', ov.x, ov.z, 24);
     MT.LIEUX.forEach(function (l) { if (S().vu[l.id]) { q.font = '30px sans-serif'; q.fillText(ICO[l.type], X(l.x), Z(l.z) + 10); if (l.type !== 'cabane' && l.type !== 'petite') mot(l.nom, l.x, l.z + 40, 21); } else if (l.type === 'village') { q.font = '26px sans-serif'; q.fillText('❔', X(l.x), Z(l.z) + 8); } });
     var p = G.player.pos; if (MT.profond(p.x, p.z) < .4) { q.save(); q.translate(X(p.x), Z(p.z)); q.rotate(-G.player.yaw); q.beginPath(); q.moveTo(0, -22); q.lineTo(15, 16); q.lineTo(0, 8); q.lineTo(-15, 16); q.closePath(); q.fillStyle = '#ff3b4a'; q.strokeStyle = '#fff'; q.lineWidth = 5; q.stroke(); q.fill(); q.restore(); } else mot('?', 640, -960, 90, '#ff5a4a');
+    if (OC.portes) try { OC.portes.carte(el, d, q, X, Z, fermerCarte); } catch (e) { console.error('portes', e); }   // les entrées des autres mondes (portes.js)
   }
   function fermerCarte() { if (!CA.on) return; if (CA.on.remove) CA.on.remove(); CA.on = 0; if (O.I.mode === 'paused') G.resume(); }
 
