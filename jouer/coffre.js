@@ -102,6 +102,7 @@
   function el(nom, style, texte, parent) { var e = document.createElement(nom); if (style) e.style.cssText = style; if (texte) e.textContent = texte; if (parent) parent.appendChild(e); return e; }
 
   function reprendre(f) {
+    if (window.MCCoffre.remplacer) return window.MCCoffre.remplacer(f); // places.js : la copie devient une partie de plus
     var brut = null; try { brut = localStorage.getItem(CLE); } catch (e) { /* rien */ }
     var fin = function () {
       ecrire.call(localStorage, CLE, f.texte);
@@ -115,8 +116,8 @@
   function fenetre() {
     var fond = el('div', 'position:fixed;inset:0;z-index:99998;background:#0b0820cc;display:flex;align-items:center;justify-content:center;padding:16px', '', document.body);
     var carte = el('div', 'background:#241a4a;color:#fff;border-radius:18px;max-width:560px;width:100%;max-height:86vh;overflow:auto;padding:20px;font:700 15px Nunito,system-ui,sans-serif;box-shadow:0 12px 40px #000a', '', fond);
-    el('div', 'font:400 26px Lilita One,Nunito,sans-serif;margin-bottom:4px', '🧰 Mes parties gardées', carte);
-    el('div', 'opacity:.8;margin-bottom:12px', 'Le jeu garde des copies de ta partie. Si elle a disparu ou si tu as recommencé par erreur, reprends-en une ici. Ta partie actuelle sera gardée aussi.', carte);
+    el('div', 'font:400 26px Lilita One,Nunito,sans-serif;margin-bottom:4px', '🧰 Copies de secours', carte);
+    el('div', 'opacity:.8;margin-bottom:12px', 'Le jeu garde des copies de ta partie. Si elle a disparu ou si tu as recommencé par erreur, reprends-en une ici. Elle s\'ajoutera à tes parties, sans rien remplacer.', carte);
     var corps = el('div', '', 'On regarde dans le coffre...', carte);
     var fermer = el('button', 'margin-top:14px;width:100%;padding:12px;border:0;border-radius:12px;background:#ffffff22;color:#fff;font:800 16px Nunito,sans-serif;cursor:pointer', '✕ Fermer', carte);
     fermer.addEventListener('click', function () { fond.remove(); });
@@ -132,7 +133,7 @@
         var b = el('button', 'border:0;border-radius:10px;padding:10px 14px;background:#ffcc33;color:#222;font:900 14px Nunito,sans-serif;cursor:pointer;white-space:nowrap', 'Reprendre', ligne);
         b.setAttribute('data-coffre', f.id);
         b.addEventListener('click', function () {
-          if (b.dataset.sur) { b.textContent = '...'; reprendre(f); return; }
+          if (b.dataset.sur) { b.textContent = '...'; Promise.resolve(reprendre(f)).catch(function () { b.textContent = 'Réessaie'; }); return; }
           b.dataset.sur = '1'; b.textContent = 'Oui, reprendre'; b.style.background = '#7dff9a';
         });
       });
@@ -140,6 +141,7 @@
   }
 
   function bouton() {
+    if (window.MCPlaces) return; // le bouton « Mes parties » mène aussi ici
     var m = document.querySelector('#menu .menu-btns'); if (!m || document.getElementById('mc-coffre-btn')) return;
     var b = el('button', '', '🧰 Mes parties gardées', null);
     b.id = 'mc-coffre-btn'; b.className = 'btn alt sx-btn';
@@ -151,5 +153,5 @@
   }
   if (document.readyState === 'complete') bouton(); else addEventListener('load', bouton);
 
-  window.MCCoffre = { liste: liste, ranger: ranger, reprendre: reprendre };
+  window.MCCoffre = { liste: liste, ranger: ranger, reprendre: reprendre, fenetre: fenetre, poser: function (t) { try { ecrire.call(localStorage, CLE, t); return true; } catch (e) { return false; } } };
 })();
