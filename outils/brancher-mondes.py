@@ -25,6 +25,6 @@ for n in ['mondes.js'] + MONDES:
     m = list(re.finditer(r'<script src="(?:ocean-realisme|mondes|monde-[\w-]+)\.js\?v=\d+"></script>', s))
     if not m: sys.exit('balise ocean-realisme introuvable')
     i = m[-1].end(); s = s[:i] + f'<script src="{n}?v={VERSION}"></script>' + s[i:]; print('ajouté :', n)
-# ocean-realisme.js a changé (ses effets restent visibles dans tous les mondes)
-s = s.replace('ocean-realisme.js?v=2"', 'ocean-realisme.js?v=3"')
+# ocean-realisme.js (ses effets restent visibles dans tous les mondes) et duo.js (blocs rangés par monde) ont changé
+s = s.replace('ocean-realisme.js?v=2"', 'ocean-realisme.js?v=3"').replace('duo.js?v=1"', 'duo.js?v=2"')
 f.write_text(s, encoding='utf-8'); print('branché')

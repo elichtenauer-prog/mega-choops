@@ -246,21 +246,22 @@
     var fileBlocs = [];        // mes changements pas encore envoyés
     var miens = null;          // invité seulement : les blocs de MA partie, mis de côté pendant la visite
     var meublesMiens = null, meublesVus = '';
-    var poser0 = W.set;
+    var poser0 = W.set, MM = window.MCMondes;   // le chargeur de mondes range à part les blocs de chaque monde
+    function tousMesBlocs() { return MM && MM.tousLesBlocs ? MM.tousLesBlocs() : new Map(W.edits); }
     W.set = function (x, y, z, n) {
       var k = x + ',' + y + ',' + z;
-      if (!origine.has(k)) origine.set(k, this.get(x, y, z));
+      if (!origine.has(k)) origine.set(k, MM ? MM.bloc(x, y, z) : this.get(x, y, z));
       poser0.call(this, x, y, z, n);
       if (distant || !this.track) return;
       if (D.etat === 'jeu') fileBlocs.push(x, y, z, n);
     };
     function toutRemettre() {   // le monde redevient comme au premier jour (sans aucun bloc posé ou cassé)
-      var cles = Array.from(W.edits.keys());
-      for (var i = 0; i < cles.length; i++) {
+      var cles = Array.from(tousMesBlocs().keys()), remettre = function () { for (var i = 0; i < cles.length; i++) {
         var o = origine.get(cles[i]); if (o === undefined) continue;
         var c = cles[i].split(','); poser0.call(W, +c[0], +c[1], +c[2], o);
-      }
-      W.edits.clear();
+      } };
+      if (MM && MM.charger) MM.charger(remettre); else remettre();
+      if (MM && MM.viderBlocs) MM.viderBlocs(); else W.edits.clear();
     }
     // Les blocs venus de l'ami : seulement de vrais blocs, pas plus vite qu'un joueur ne peut construire ou faire exploser,
     // et jamais au point de faire grossir la sauvegarde sans fin.
@@ -271,7 +272,7 @@
       for (var i = 0; i + 3 < l.length; i += 4) {
         var x = l[i], y = l[i + 1], z = l[i + 2], n = l[i + 3];
         if (!ent(x) || !ent(y) || !ent(z) || !ent(n) || y < 0 || y > 255 || !connus[n] || Math.abs(x) > 1e5 || Math.abs(z) > 1e5) continue;
-        if (W.get(x, y, z) === n) continue;                       // rien ne change : rien à retenir
+        if ((MM ? MM.bloc(x, y, z) : W.get(x, y, z)) === n) continue;                       // rien ne change : rien à retenir
         if (!sansLimite) { if (credit < 1 || W.edits.size >= BLOCS_MONDE) return; credit--; }
         W.set(x, y, z, n);
       }
@@ -287,7 +288,7 @@
       if (miens) return;
       distant++;
       try {
-        miens = new Map(W.edits); meublesMiens = JSON.parse(JSON.stringify(meubles()));
+        miens = tousMesBlocs(); meublesMiens = JSON.parse(JSON.stringify(meubles()));
         poserMeubles([]); toutRemettre();
       } finally { distant--; }
     }
@@ -298,7 +299,7 @@
       distant++;
       try {
         poserMeubles([]); toutRemettre();
-        m.forEach(function (n, k) { var c = k.split(','); poser0.call(W, +c[0], +c[1], +c[2], n); });
+        var rendre = function () { m.forEach(function (n, k) { var c = k.split(','); poser0.call(W, +c[0], +c[1], +c[2], n); }); }; if (MM && MM.charger) MM.charger(rendre); else rendre();
         try { (g.meta.gates || []).forEach(function (p) { if (I.gatesOpen && I.gatesOpen.has(p.id)) p.blocks.forEach(function (b) { poser0.call(W, b[0], b[1], b[2], 0); }); }); } catch (e) { }   // grilles ouvertes pendant la visite
         poserMeubles(f || []);
       } finally { distant--; }
@@ -339,7 +340,7 @@
       meublesVus = JSON.stringify(Object.keys(vus).map(function (k) { return vus[k]; }));
     }
     function envoyerMonde() {   // hôte : tout mon monde part chez l'invité
-      var e = []; W.edits.forEach(function (n, k) { var c = k.split(','); e.push(+c[0], +c[1], +c[2], n); });
+      var e = []; tousMesBlocs().forEach(function (n, k) { var c = k.split(','); e.push(+c[0], +c[1], +c[2], n); });
       envoyer(['w0', e.length / 4, r3(I.dayT || 0)]);
       for (var i = 0; i < e.length; i += 3200) envoyer(['w', e.slice(i, i + 3200)]);
       var v = P.vehicle, p = v ? v.pos : P.pos;
@@ -816,7 +817,7 @@
       if (D.role === 'i' && D.etat === 'lie') {   // j'arrive chez mon ami
         if (t === 'w0') { if (!enJeu()) return; quitterMonMonde(); mondeRecu = []; mondeT = performance.now(); if (nb(m[2])) I.dayT = m[2]; ecran.etat('🌍 Le monde de ' + nomAmi() + ' arrive…'); return; }
         if (t === 'wf' && miens && Array.isArray(m[1]) && mondeRecu.length < 600) { mondeRecu = mondeRecu.concat(m[1].slice(0, 100)); return; }
-        if (t === 'w' && miens && Array.isArray(m[1])) { distant++; try { poserListe(m[1], true); } finally { distant--; } return; }
+        if (t === 'w' && miens && Array.isArray(m[1])) { var lot = m[1], poserLot = function () { distant++; try { poserListe(lot, true); } finally { distant--; } }; if (MM && MM.charger) MM.charger(poserLot); else poserLot(); return; }
         if (t === 'w1' && miens) {
           distant++; try { poserMeubles(mondeRecu); } finally { distant--; }
           meublesVus = JSON.stringify(meubles()); mondeRecu = []; mondeT = 0;
@@ -828,7 +829,7 @@
       }
       if (D.etat !== 'jeu') return;
       if (t === 'e' && Array.isArray(m[1])) {
-        var l = m[1]; distant++; try { poserListe(l); } finally { distant--; }
+        var l = m[1], poserRecus = function () { distant++; try { poserListe(l); } finally { distant--; } }; if (MM && MM.recevoir) MM.recevoir(ami.monde, poserRecus); else poserRecus();
         if (l.length <= 16 && ami.visible) for (var i = 0; i + 3 < l.length; i += 4) if (l[i + 3] === 0 && nb(l[i]) && Math.hypot(l[i] - P.pos.x, l[i + 2] - P.pos.z) < 30) { try { g.effects.burst(tmp.set(l[i] + .5, l[i + 1] + .5, l[i + 2] + .5), [0xffffff, 0xcfcfcf], 8, 4, .5, .13); } catch (e) { } }
       }
       else if (t === 'f') recevoirMeubles(m[1], m[2]);
