@@ -438,10 +438,12 @@ document.getElementById('redeem').addEventListener('click',async e=>{const f=e.t
       MCPaul.installer(JSON.parse(d.partie),d.rev,d.jeton);out.innerHTML='Bienvenue Paul ! Ta partie est prête, avec ta maison. <a href="jouer/" style="color:inherit">Jouer</a>';}
     catch(_){out.innerHTML='Le jeu est débloqué, mais ta partie n\'a pas pu être chargée. Réessaie avec le code. <a href="jouer/" style="color:inherit">Jouer</a>';}};
   if(CODES.includes(h))return oui(h);
-  if(v.length!==8){out.textContent="Un code a 8 caractères après CHOOPS. Vérifiez qu'il est complet.";return;}
+  // code court d'une famille : toutes ses parties se retrouvent dans « Mes parties »
+  const court=f.querySelector('input').value.toLowerCase().replace(/[^a-z0-9]/g,''),fam=court.length>=4&&court.length<=7;
+  if(!fam&&v.length!==8){out.textContent="Un code a 8 caractères après CHOOPS. Vérifiez qu'il est complet.";return;}
   out.textContent='Vérification...';
-  try{const r=await fetch('api/verifier.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:c})}),d=await r.json();
-    if(d.ok&&d.partie)await paul(d);else if(d.ok)oui(d.jeton);else out.textContent=d.attendre?"Trop d'essais. Réessayez dans un quart d'heure.":"Ce code n'est pas reconnu. Vérifiez les lettres et les chiffres.";}
+  try{const r=await fetch('api/verifier.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:fam?court:c})}),d=await r.json();
+    if(d.ok&&d.famille){oui(d.jeton);try{localStorage.setItem('mc-famille',d.jeton)}catch(_){}out.innerHTML='Code accepté : toutes tes parties sont gardées. <a href="jouer/" style="color:inherit">Jouer</a>';}else if(d.ok&&d.partie)await paul(d);else if(d.ok)oui(d.jeton);else out.textContent=d.attendre?"Trop d'essais. Réessayez dans un quart d'heure.":"Ce code n'est pas reconnu. Vérifiez les lettres et les chiffres.";}
   catch(_){out.textContent="Impossible de vérifier le code pour l'instant. Vérifiez votre connexion et réessayez.";}});
 {const k=Q.get('code');if(k){document.querySelector('.redeem input').value=k;let d=null;try{d=localStorage.getItem('mc-debloque')}catch(_){}if(d)document.querySelector('#code .said').innerHTML='Le jeu est déjà débloqué sur cet appareil. <a href="jouer/" style="color:inherit">Jouer</a>';else document.getElementById('redeem').click();}}
 

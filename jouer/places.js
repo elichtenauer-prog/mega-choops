@@ -106,6 +106,7 @@
     }
     ecrire.apply(this, arguments);
     if (k === CLE && this === window.localStorage && Date.now() - miroir > 120000) { miroir = Date.now(); garder(place, String(v)).catch(function () {}); }
+    if (k === CLE && this === window.localStorage) bientot();
   };
   Storage.prototype.removeItem = function (k) {
     if (k === CLE && this === window.localStorage) try { var t = lis(CLE); if (valide(objet(t))) { cote(lis(ICI) || place, t); place = numero(); ote(ICI); } } catch (e) { /* idem */ }
@@ -149,7 +150,8 @@
     });
   }
   C.remplacer = reprendre;
-  function nommer(id, nom) {
+  function nommer(id, nom, duSite) {
+    if (!duSite && lis(FAM)) { pose('mc-famille-nom', id); bientot(); }
     return liste().then(function (l) { var f = l.filter(function (x) { return x.id === id; })[0]; if (!f) return; delete f.ouverte; f.nom = nom.slice(0, 24); return boite('readwrite', function (b) { b.put(f); }); });
   }
   // Enlever une partie de la liste : une copie protégée reste dans les copies de secours
@@ -163,6 +165,116 @@
       if (!f || !valide(o) || suite(o, s)) return garder(id, brut);
       return ranger(brut).then(function (n) { if (lis(ICI) === id && place === id) { place = n; pose(ICI, n); } });
     });
+  }
+
+  // ---------- code de famille : toutes les parties aussi sur le site (api/parties.php) ----------
+  // mc-famille : le jeton. mc-famille-vu : pour chaque place, la version du site et l'empreinte de la partie à ce moment-là.
+  // Deux appareils qui jouent la même partie chacun de leur côté : les deux restent, chacune à sa place. Rien n'est mélangé.
+  var FAM = 'mc-famille', VU = 'mc-famille-vu', loin = [], etatNuage = '', enCours = null, encore = false, minuteur = 0, dernierEnvoi = 0;
+  function vus() { return objet(lis(VU) || '{}') || {}; }
+  function noter(id, rev, texte) { var v = vus(); var o = rev && objet(texte); if (o) v[id] = [rev, sig(texte), o.gs.time || 0, o.edits.length / 4, o.missions.i || 0, (o.gs.medals || []).length]; else delete v[id]; pose(VU, JSON.stringify(v)); }
+  function sig(t) { t = sans(t); var h = 2166136261; for (var i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h >>> 0) + '.' + t.length; }
+  function enJeu() { var m = document.getElementById('menu'); return !!m && m.classList.contains('hidden'); }
+  function appel(quoi, corps) {
+    return fetch('../api/parties.php?' + quoi, { method: 'POST', headers: { 'X-MC-Jeton': lis(FAM), 'Content-Type': 'application/octet-stream' }, body: corps || '', cache: 'no-store' })
+      .then(function (r) { return r.json().then(function (d) { d.st = r.status; return d; }); });
+  }
+  function serrer(t) {
+    if (typeof CompressionStream === 'undefined') return Promise.resolve(new Blob([t]));
+    return new Response(new Blob([t]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
+  }
+  function envoyer(f, base) {
+    return serrer(f.texte).then(function (b) { return appel('a=garder&place=' + f.id + '&base=' + base, b); }).then(function (d) { if (d.ok) noter(f.id, d.rev, f.texte); return d; });
+  }
+  function lireLoin(id) { return appel('a=lire&place=' + id).then(function (d) { if (!d.ok || !valide(objet(d.partie))) throw new Error('partie illisible'); return d; }); }
+  // La version du site remplace celle d'ici, qui en est un ancien moment. Jamais pendant qu'on joue.
+  function prendre(f, d) {
+    if (f.ouverte && (enJeu() || lis(CLE) !== f.texte)) return Promise.resolve();
+    if (sig(f.texte) !== sig(d.partie)) C.ranger(f.texte, true); // celle d'ici reste dans les copies de secours
+    window.MCMemePartie = true;
+    var fait = garder(f.id, d.partie); window.MCMemePartie = false;
+    return fait.then(function () {
+      if (f.ouverte) { if (enJeu() || lis(CLE) !== f.texte || !C.poser(d.partie)) return; relever(); }
+      noter(f.id, d.rev, d.partie);
+    });
+  }
+  // La même place a avancé ici et ailleurs : celle d'ici prend une place à elle
+  function separer(f) {
+    var n = numero(), g = { id: n, texte: f.texte };
+    return garder(n, f.texte).then(function () {
+      if (f.nom) return boite('readwrite', function (b) { var q = b.get(n); q.onsuccess = function () { q.result.nom = f.nom.slice(0, 22) + ' 2'; b.put(q.result); }; });
+    }).then(function () {
+      if (place === f.id) place = n; if (lis(ICI) === f.id) pose(ICI, n);
+      noter(f.id, 0); return boite('readwrite', function (b) { b.delete(f.id); });
+    }).then(function () { return envoyer(g, 0); });
+  }
+  // juste rouverte quelques instants, sans rien faire
+  function pareille(f, v) { return f.temps - v[2] < 60 && f.blocs === v[3] && f.mission === v[4] && (objet(f.texte).gs.medals || []).length === v[5]; }
+  // tous les blocs de a sont dans b, à l'identique
+  function dedans(a, b) {
+    var m = new Map(), i, e = b.edits; for (i = 0; i < e.length; i += 4) m.set(e[i] + ',' + e[i + 1] + ',' + e[i + 2], e[i + 3]);
+    e = a.edits; for (i = 0; i < e.length; i += 4) if (m.get(e[i] + ',' + e[i + 1] + ',' + e[i + 2]) !== e[i + 3]) return false;
+    return true;
+  }
+  function accorder(f, r) {
+    var v = vus()[f.id], s;
+    if (f.temps < 120 && !r) return Promise.resolve(); // à peine commencée
+    if (!r) return envoyer(f, 0);
+    s = sig(f.texte);
+    if (v && r.rev === v[0]) return s === v[1] ? Promise.resolve() : envoyer(f, r.rev).then(function (d) { if (d.st === 409) return separer(f); });
+    return lireLoin(f.id).then(function (d) {
+      if (sig(d.partie) === s) return noter(f.id, d.rev, f.texte);
+      if (v && (s === v[1] || pareille(f, v))) return prendre(f, d);
+      if (v) return separer(f); // avancée ici et ailleurs
+      var ici = objet(f.texte), la = objet(d.partie);
+      if (suite(la, ici) && dedans(la, ici)) return envoyer(f, d.rev).then(function (e) { if (e.st === 409) return separer(f); });
+      if (suite(ici, la) && dedans(ici, la)) return prendre(f, d);
+      return separer(f);
+    });
+  }
+  function synchroniser() {
+    if (!lis(FAM)) return Promise.resolve();
+    if (enCours) { encore = true; return enCours; }
+    dernierEnvoi = Date.now();
+    enCours = appel('a=liste').then(function (d) {
+      if (!d.ok) { etatNuage = d.st === 403 ? '☁️ Remets ton code pour garder tes parties sur le site' : '☁️ Le site ne répond pas : tes parties sont gardées ici'; return; }
+      var la = {}; d.parties.forEach(function (r) { la[r.place] = r; });
+      return liste().then(function (l) {
+        return l.reduce(function (p, f) {
+          return p.then(function () { return accorder(f, la[f.id]); }).then(function () {
+            var r = la[f.id]; if (r && r.nom && r.nom !== f.nom && lis('mc-famille-nom') !== f.id) return nommer(f.id, r.nom, true);
+            if (f.nom && (!r || r.nom !== f.nom) && vus()[f.id]) return appel('a=nom&place=' + f.id, f.nom).then(function () { if (lis('mc-famille-nom') === f.id) ote('mc-famille-nom'); });
+          });
+        }, Promise.resolve());
+      }).then(function () { return Promise.all([appel('a=liste'), liste()]); }).then(function (r) {
+        if (r[0].ok) loin = r[0].parties.filter(function (x) { return !r[1].some(function (f) { return f.id === x.place; }); });
+        etatNuage = '☁️ Toutes tes parties sont gardées sur le site';
+      });
+    }).catch(function () { etatNuage = '☁️ Pas de connexion : tes parties sont gardées ici et partiront plus tard'; })
+      .then(function () { enCours = null; voir(); if (encore) { encore = false; bientot(); } });
+    return enCours;
+  }
+  function bientot() { if (!lis(FAM)) return; clearTimeout(minuteur); minuteur = setTimeout(synchroniser, Math.max(1500, 45000 - (Date.now() - dernierEnvoi))); }
+  // Une partie qui n'est que sur le site : on la prend, puis on l'ouvre
+  function jouerLoin(id) { return lireLoin(id).then(function (d) { return garder(id, d.partie).then(function () { noter(id, d.rev, d.partie); return ouvrirPartie(id, d.partie); }); }); }
+  function arriver() {
+    if (!lis(FAM)) return Promise.resolve();
+    var voile = el('div', 'position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:#1b1436;color:#fff;font:800 22px Nunito,sans-serif', 'On va chercher tes parties...', document.documentElement);
+    var fin = setTimeout(function () { voile.remove(); }, 8000);
+    return synchroniser().then(function () {
+      clearTimeout(fin); voile.remove();
+      // appareil neuf : la partie la plus récente s'installe, « Continuer » apparaît
+      if (!enJeu() && !lis(CLE) && loin.length) { var r = loin.slice().sort(function (a, b) { return b.date - a.date; })[0]; return lireLoin(r.place).then(function (d) { return garder(r.place, d.partie).then(function () { place = r.place; pose(ICI, place); noter(place, d.rev, d.partie); if (C.poser(d.partie)) location.reload(); }); }); }
+    }).catch(function () {});
+  }
+  function essayerCode(t) {
+    var c = t.toLowerCase().replace(/[^a-z0-9]/g, '');
+    return fetch('../api/verifier.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: c }) }).then(function (r) { return r.json(); }).then(function (d) {
+      if (d.attendre) return 'Trop d\'essais. Réessaie dans une heure.';
+      if (!d.ok) return 'Ce code n\'est pas reconnu.';
+      if (!d.famille) return 'Ce code se met sur la page d\'accueil de megachoops.com.';
+      pose(FAM, d.jeton); pose('mc-debloque', d.jeton); location.reload(); return '✅ Code accepté !';
+    }).catch(function () { return 'Pas de connexion. Réessaie plus tard.'; });
   }
 
   // ---------- première fois : les parties perdues de vue sont remises dans la liste ----------
@@ -207,6 +319,18 @@
     el('div', 'opacity:.8;margin-bottom:12px', 'Chaque partie a sa place. Tu peux passer de l\'une à l\'autre, aucune ne remplace les autres.', carte);
     var corps = el('div', '', 'On ouvre tes parties...', carte);
     var gris = 'margin-top:10px;width:100%;padding:12px;border:0;border-radius:12px;background:#ffffff22;color:#fff;font:800 16px Nunito,sans-serif;cursor:pointer';
+    var nuage = el('div', 'margin-top:12px', '', carte);
+    if (lis(FAM)) nuage.textContent = etatNuage || '☁️ Code actif';
+    else {
+      var cb = el('button', gris, '☁️ J\'ai un code : garder toutes mes parties', nuage);
+      cb.addEventListener('click', function () {
+        nuage.textContent = ''; var r = el('div', 'display:flex;gap:8px', '', nuage), i = document.createElement('input'), m = el('div', 'margin-top:6px;min-height:20px', '', nuage);
+        i.id = 'mc-code'; i.placeholder = 'Ton code'; i.autocapitalize = 'none'; i.autocomplete = 'off'; i.spellcheck = false; i.style.cssText = 'flex:1;min-width:0;border:0;border-radius:10px;padding:12px;font:800 18px Nunito,sans-serif;color:#222;background:#fff'; r.appendChild(i);
+        var ok = el('button', 'border:0;border-radius:10px;padding:12px 18px;background:#7dff9a;color:#222;font:900 16px Nunito,sans-serif;cursor:pointer', 'OK', r); i.focus();
+        function va() { if (!i.value.trim()) return; m.textContent = 'Vérification...'; essayerCode(i.value).then(function (t) { m.textContent = t; }); }
+        ok.addEventListener('click', va); i.addEventListener('keydown', function (e) { if (e.key === 'Enter') va(); });
+      });
+    }
     var secours = el('button', gris, '🧰 Copies de secours', carte), fermer = el('button', gris, '✕ Fermer', carte);
     function fin() { fond.remove(); voir(); }
     fermer.addEventListener('click', fin); fond.addEventListener('click', function (e) { if (e.target === fond) fin(); });
@@ -232,21 +356,30 @@
             function va() { nommer(f.id, i.value.trim()).then(dessiner, dessiner); }
             ok.addEventListener('click', va); i.addEventListener('keydown', function (e) { if (e.key === 'Enter') va(); });
           });
-          if (!f.ouverte && f.id !== lis('mc-nuage-place')) { // celle gardée sur le site ne s'enlève pas
+          if (!f.ouverte && f.id !== lis('mc-nuage-place') && !(lis(FAM) && vus()[f.id])) { // celle gardée sur le site ne s'enlève pas
             var x = el('button', lien, '🗑 Enlever', bas);
             x.addEventListener('click', function () { if (!x.dataset.sur) { x.dataset.sur = '1'; x.textContent = '🗑 Oui, enlever de la liste'; x.style.color = '#ff9a9a'; return; } enlever(f).then(dessiner, dessiner); });
           }
+        });
+        if (lis(FAM)) loin.forEach(function (r) {
+          var ligne = el('div', 'background:#ffffff14;border-radius:12px;padding:10px 12px;margin-bottom:8px;display:flex;gap:10px;align-items:center', '', corps); ligne.setAttribute('data-partie', r.place);
+          var f = { id: r.place, nom: r.nom, fini: r.fini, mission: r.mission, temps: r.temps, blocs: r.blocs, date: r.date }, txt = el('div', 'flex:1;min-width:0', '', ligne);
+          el('div', 'font-weight:900;font-size:17px;overflow-wrap:anywhere', titre(f), txt); el('div', 'opacity:.85;font-size:13px', '☁️ ' + detail(f), txt);
+          var b = el('button', 'border:0;border-radius:10px;padding:10px 16px;background:#ffcc33;color:#222;font:900 15px Nunito,sans-serif;cursor:pointer', '▶ Jouer', ligne);
+          b.addEventListener('click', function () { b.textContent = '...'; jouerLoin(r.place).catch(function () { b.textContent = 'Réessaie'; }); });
         });
       }).catch(function () { corps.textContent = 'Les parties ne s\'ouvrent pas sur ce navigateur.'; });
     }
     dessiner();
   }
 
-  var bt = null;
+  var bt = null, ligneNuage = null;
   function voir() {
     if (!bt) return;
     liste().then(function (l) {
-      bt.style.display = l.length ? '' : 'none'; bt.textContent = '🎮 Mes parties' + (l.length > 1 ? ' (' + l.length + ')' : '');
+      var n = l.length + (lis(FAM) ? loin.length : 0);
+      bt.style.display = ''; bt.textContent = '🎮 Mes parties' + (n > 1 ? ' (' + n + ')' : '');
+      if (etatNuage) { if (!ligneNuage) ligneNuage = el('div', 'font-weight:800;font-size:14px;text-align:center;margin-top:8px;color:#fff;text-shadow:0 2px 0 #0008', '', bt.parentNode); ligneNuage.textContent = etatNuage; }
       var c = document.querySelector('#menu [data-load] small'), o = l.filter(function (f) { return f.ouverte; })[0];
       if (c && o) c.textContent = ' ' + titre(o) + ' · ' + duree(o.temps) + ' · ' + quand(o.date);
     }).catch(function () {});
@@ -259,10 +392,12 @@
       // « Continuer » ouvre ce qui est dans la sauvegarde : si un autre onglet a changé de partie, on suit
       charge.addEventListener('click', function () { place = lis(ICI) || place; relever(); }, true);
     } else m.appendChild(bt);
-    voir(); setTimeout(function () { reprendreAttente().then(verifier).then(trier).then(voir).catch(function () {}); }, 1200);
+    voir(); setTimeout(function () { reprendreAttente().then(verifier).then(trier).then(arriver).then(voir).catch(function () {}); }, 1200);
     addEventListener('storage', function (e) { if (e.key === ICI) voir(); });
   }
+  document.addEventListener('visibilitychange', function () { if (!lis(FAM)) return; clearTimeout(minuteur); if (document.hidden) setTimeout(synchroniser, 0); else if (Date.now() - dernierEnvoi > 30000) synchroniser(); });
+  addEventListener('online', function () { bientot(); });
   if (document.readyState === 'complete') bouton(); else addEventListener('load', bouton);
 
-  window.MCPlaces = { liste: liste, jouer: jouer, ici: function () { return place; }, enlever: enlever, nommer: nommer, fenetre: fenetre, suite: suite };
+  window.MCPlaces = { synchroniser: synchroniser, loin: function () { return loin; }, essayerCode: essayerCode, liste: liste, jouer: jouer, ici: function () { return place; }, enlever: enlever, nommer: nommer, fenetre: fenetre, suite: suite };
 })();

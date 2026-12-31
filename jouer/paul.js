@@ -175,5 +175,5 @@
   }
 
   window.MCPaul = { fusion: fusion, installer: installer };
-  if (/\/jouer\//.test(location.pathname) && lis(JETON)) jeu();
+  if (/\/jouer\//.test(location.pathname) && lis(JETON) && !lis('mc-famille')) jeu(); // avec un code de famille, places.js garde toutes les parties
 })();
