@@ -200,7 +200,7 @@
   function calque(x, vu) { if (vu) { if (x.mcL) { x.layers = x.mcL; x.mcL = null; } } else if (!x.mcL) { var L = x.mcL = x.layers, f = Object.create(Object.getPrototypeOf(L)); Object.defineProperty(f, 'mask', { get: function () { return 0; }, set: function (v) { L.mask = v; } }); x.layers = f; } }
   function signature(m) {
     var u = m.userData, h = 7 + (M.prets ? M.prets(u.variant || 0) : 0); function mel(n) { h = (h * 31 + n) | 0; }
-    (function voir(x) { if (x === u.hand || x === u.wings || x.userData.mcAv || x.userData.mcNoeud || x === u.bqAura || x.isSprite || x.isLight) return; if (!x.visible) { mel(3); return; } if (x.isMesh) { mel(x.id); mel(x.material.id || 1); } var c = x.children; for (var i = 0; i < c.length; i++) voir(c[i]); })(m); return h;
+    (function voir(x) { if (x === u.hand || x === u.wings || x.userData.mcAv || x.userData.mcNoeud || x === u.bqAura || x.isSprite || x.isLight) return; if (!x.visible && x !== m) { mel(3); return; } if (x.isMesh) { mel(x.id); mel(x.material.id || 1); } var c = x.children; for (var i = 0; i < c.length; i++) voir(c[i]); })(m); return h;
   }
   var tmpM, tmpG, tmpV;
   function monter(m) { var a = m.userData.mcVivant; if (!a) { a = new Vivant(m, 'heros', 1); Object.defineProperty(m.userData, 'mcVivant', { value: a, enumerable: false, configurable: true }); m.userData.mcQuand = 0; } return a; }
