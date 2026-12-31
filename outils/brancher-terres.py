@@ -4,7 +4,7 @@ usage : python3 outils/brancher-terres.py"""
 import pathlib, re, sys
 f = pathlib.Path(__file__).resolve().parent.parent / 'jouer' / 'index.html'
 s = f.read_text(encoding='utf-8')
-VERSION = 2
+VERSION = 3
 FICHIERS = ['terres-vivantes.js', 'terres-lieux.js', 'terres-vie.js', 'terres-desert.js']
 s = re.sub(r'<script src="terres-[a-z]+\.js\?v=\d+"></script>', '', s)
 m = re.findall(r'<script src="ocean-histoire\.js\?v=\d+"></script>', s)

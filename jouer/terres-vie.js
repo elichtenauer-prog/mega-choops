@@ -283,6 +283,7 @@
     if (voile && voile.visible) { var k = S().moulin ? 4 : nb(S().ailes); voile.b.forEach(function (b, i) { b.visible = S().moulin ? true : i === 0; }); void k; if (S().moulin) voile.rotation.z = T * .7; }
     animaux(dt); if (hyp(p.x + 158, p.z + 1088) < 60) vieChanson(dt); vieChevres(dt); vieLucioles(dt); vieGuide(dt); vieArene(); vieJaguar(dt);
   };
+  MT.vie = { CH: CH, JA: JA };
   M.sync = function () { for (var id in CHV) if (S().chev[id]) CHV[id].suit = false; };
   OC.module(M);
 })();
