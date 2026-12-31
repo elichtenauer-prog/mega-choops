@@ -8,8 +8,19 @@
   if (m) actif = m[1] === '1'; else try { actif = localStorage.getItem(CLE) !== '0'; } catch (e) {}
   if (/[?&](low=1|hd=0)/.test(location.search)) actif = false;
   var A = window.MCAventure = { actif: actif };
-  A.basculer = function () { try { localStorage.setItem(CLE, actif ? '0' : '1'); } catch (e) {} };
-  if (!actif) return;
+  // change de style : garde la partie, puis recharge la page (les matières se préparent au chargement)
+  A.basculer = function (g) {
+    try { localStorage.setItem(CLE, actif ? '0' : '1'); } catch (e) {}
+    try { if (g && g.saver && !g.saver.blocked) g.saver.save(); } catch (e) {}
+    var u = location.href.replace(/([?&])av=[01]&?/, '$1').replace(/[?&](?=#|$)/, '');
+    if (u === location.href) location.reload(); else location.href = u;
+  };
+  var bouton = function (g) {
+    var carte = document.querySelector('#pause .card'); if (!carte) return;
+    var b = document.createElement('button'); b.className = 'btn alt'; b.textContent = actif ? '🌅 Style : Aventure' : '🌅 Style : d\'avant';
+    b.addEventListener('click', function () { b.disabled = true; A.basculer(g); }); carte.appendChild(b);
+  };
+  if (!actif) { if (!/[?&](low=1|hd=0)/.test(location.search)) A.jeu = bouton; return; }
   var tel = function () { return document.documentElement.classList.contains('touch'); };
 
   /* ---------- matières des blocs (même langage que T dans blocs-hd.js) ---------- */
@@ -173,7 +184,6 @@
       }
       rendre.call(g.composer, dt);
     };
-    var carte = document.querySelector('#pause .card');
-    if (carte) { var b = document.createElement('button'); b.className = 'btn alt'; b.textContent = '🌅 Style : Aventure'; carte.appendChild(b); }
+    bouton(g);
   };
 })();
