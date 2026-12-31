@@ -42,7 +42,7 @@
     var g = new K.Geo(); g.setAttribute('position', new K.Attr(new Float32Array(P), 3)); g.setAttribute('normal', new K.Attr(new Float32Array(N), 3)); if (coul) g.setAttribute('color', new K.Attr(new Float32Array(C), 3)); g.setIndex(new K.Attr(nv > 65535 ? new Uint32Array(X) : new Uint16Array(X), 1)); return g;
   }
   function bon(x) { var m = x.material; return x.isMesh && !x.isInstancedMesh && !x.isSkinnedMesh && m && !Array.isArray(m) && !m.map && !m.alphaMap && !m.transparent && !x.userData.mcAv; }
-  function rond(x) { var g = x.geometry; if (faits.has(g)) { var r = faits.get(g); if (r) x.geometry = r; return; } var B = lire(g), n = null; if (B && B.length < 60) { n = batir(B, !!g.attributes.color, true, [x.material.color.r, x.material.color.g, x.material.color.b]); n.userData = Object.assign({}, g.userData); n.userData.mcBx = B; faits.set(n, n); } faits.set(g, n); if (n) x.geometry = n; }
+  function rond(x) { if (x.userData.mcHeros) return; var g = x.geometry; if (faits.has(g)) { var r = faits.get(g); if (r) x.geometry = r; return; } var B = lire(g), n = null; if (B && B.length < 60) { n = batir(B, !!g.attributes.color, true, [x.material.color.r, x.material.color.g, x.material.color.b]); n.userData = Object.assign({}, g.userData); n.userData.mcBx = B; faits.set(n, n); } faits.set(g, n); if (n) x.geometry = n; }
   // coupe un membre en deux à la hauteur y et rend le groupe du bas
   function plier(m, part) {
     var L = m.children.filter(function (x) { return x.isMesh && bon(x) && abs(x.rotation.x) + abs(x.rotation.y) + abs(x.rotation.z) < .001 && lire(x.geometry); }), bas = 9, haut = -9; if (!L.length) return null;
@@ -67,7 +67,7 @@
     (function voir(o, n) { if (!o.visible || o.isInstancedMesh || o.isLight || o.isMesh && !o.children.length) return; var u = o.userData; if (u.mcVivant) return; if (o.isGroup && !vus.has(o)) { var k = Object.keys(u).join() + ','; if (CLES.test(k)) { vus.add(o); if (!NON.test(k) && !u.scarfTail && !(M.gens || []).some(function (g) { return g.m === o; })) liste.push({ m: o }); return; } } else if (vus.has(o)) return; if (n > 5) return; for (var i = 0, c = o.children; i < c.length; i++) voir(c[i], n + 1); })(scene, 0);
   }
   function preparer(e) {
-    var m = e.m, u = m.userData, p = u.legL ? u : u.parts || {}; e.p = p; if (!u.rig) { if (p.legL && p.legR && p.legL.isObject3D) { e.gG = plier(p.legL, .5); e.gD = plier(p.legR, .5); } if (p.armL && p.armR && p.armL.isObject3D && p.armL !== p.armR) { e.bG = plier(p.armL, .48); e.bD = plier(p.armR, .48); } }
+    var m = e.m, u = m.userData, p = u.legL ? u : u.parts || {}, S = u.mcPlis; e.p = p; if (S) { e.gG = S.legL; e.gD = S.legR; e.bG = S.armL; e.bD = S.armR; e.pret = true; e.f = [0, 0, 0, 0]; e.a = [0, 0]; return; } if (!u.rig) { if (p.legL && p.legR && p.legL.isObject3D) { e.gG = plier(p.legL, .5); e.gD = plier(p.legR, .5); } if (p.armL && p.armR && p.armL.isObject3D && p.armL !== p.armR) { e.bG = plier(p.armL, .48); e.bD = plier(p.armR, .48); } }
     if (!tel) m.traverse(function (x) { if (bon(x)) rond(x); }); e.pret = true; e.f = [0, 0, 0, 0]; e.a = [0, 0];
   }
   M.adoucir = function (m) { var e = { m: m }; K = _.kit(); preparer(e); return e; };
@@ -77,7 +77,7 @@
     if (!REG.MONSTRES) return; K = _.kit(); T -= dt; if (T <= 0) { T = 1.1; if (M.chercher && M.gens) M.chercher(); chercher(game.scene); } var c = game.camera.matrixWorld.elements, i, neufs = 0, L = tel ? 30 : 60;
     for (i = liste.length - 1; i >= 0; i--) {
       var e = liste[i], m = e.m; if (e.non) continue; if (!m.parent) { e.vieux = (e.vieux || 0) + dt; if (e.vieux > 15) { vus.delete(m); liste.splice(i, 1); } continue; } if (!chaine(m, game.scene)) continue; var w = m.matrixWorld.elements, d = Math.hypot(w[12] - c[12], w[13] - c[13], w[14] - c[14]); if (d > L) continue;
-      if (!e.pret) { if (neufs >= 2) continue; neufs++; try { preparer(e); } catch (x) { e.non = true; console.error('créature', x); continue; } }
+      if (!e.pret) { if (neufs >= 2 || M.beteDe && M.beteDe(m) === 2) continue; neufs++; try { preparer(e); } catch (x) { e.non = true; console.error('créature', x); continue; } }
       if (d > 34) continue; var p = e.p, kd = Math.max(dt, .004);
       if (e.gG && e.gD) { [[p.legL, e.gG, 0], [p.legR, e.gD, 1]].forEach(function (q) { var r = q[0].rotation.x, v = (r - e.a[q[2]]) / kd; e.a[q[2]] = r; var f = borne(v * .20, 0, 1.15) + .10 + max(0, r) * .35; e.f[q[2]] += (f - e.f[q[2]]) * vers(dt, 16); q[1].rotation.x = -e.f[q[2]]; }); var s = (p.legL.rotation.x - p.legR.rotation.x) * .5; if (p.body && p.body.isObject3D && p.body !== m) { defaire.push(p.body, p.body.rotation.y, p.body.rotation.z); p.body.rotation.y += borne(s * .22, -.2, .2); p.body.rotation.z += borne(s * .10, -.1, .1); } }
       if (e.bG && e.bD) [[p.armL, e.bG, 2], [p.armR, e.bD, 3]].forEach(function (q) { var r = q[0].rotation.x, f = .22 + borne(r * .35 + .1, 0, .9); if (r < -.9 || r > 1.2) f = .25; e.f[q[2]] += (f - e.f[q[2]]) * vers(dt, 12); q[1].rotation.x = e.f[q[2]]; });

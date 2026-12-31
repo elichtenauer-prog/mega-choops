@@ -84,7 +84,7 @@
     // peau ou tissu : taches, crasse, relief
     bete: 'float g=dot(diffuseColor.rgb,vec3(.3,.55,.15));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(g)*vec3(1.06,1.0,.88),.20);float a=nAv(vAv*7.)*.5+nAv(vAv*17.)*.3+nAv(vAv*43.)*.2;diffuseColor.rgb*=.62+.76*a;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.115,.075,.045),smoothstep(.55,.72,nAv(vAv*4.3+3.)*.6+nAv(vAv*19.)*.4)*.50);'
   };
-  var LISERE = '{vec3 vq=normalize(vViewPosition);float ri=pow(1.-max(dot(normalize(normal),vq),0.),3.);float hq=.5+.5*dot(normalize(normal),(viewMatrix*vec4(0.,1.,0.,0.)).xyz);outgoingLight+=diffuseColor.rgb*vec3(1.25,.92,.62)*ri*hq*.42*(1.-.75*smoothstep(.35,.8,dot(diffuseColor.rgb,vec3(.33))));}\n';
+  var LISERE = '{vec3 vq=normalize(vViewPosition);float ri=pow(clamp(1.-max(dot(normalize(normal),vq),0.),0.,1.),3.);float hq=.5+.5*dot(normalize(normal),(viewMatrix*vec4(0.,1.,0.,0.)).xyz);outgoingLight+=diffuseColor.rgb*vec3(1.25,.92,.62)*ri*hq*.42*(1.-.75*smoothstep(.35,.8,dot(diffuseColor.rgb,vec3(.33))));}\n';
   function patiner(m, genre) {
     if (!m || m.userData.mcUsure || m.userData.mcHeros || m.transparent || !(m.isMeshLambertMaterial || m.isMeshPhongMaterial)) return;
     m.userData.mcUsure = genre; var avant = m.onBeforeCompile, cle = String(m.customProgramCacheKey ? m.customProgramCacheKey() : '');
@@ -139,32 +139,6 @@
       P = new g.stars.constructor(G, mp); P.frustumCulled = false; P.name = 'poussieres'; S.add(P);
     }
 
-    /* îles de roche au loin, comme sur les images des héros : elles suivent le joueur, on ne les atteint jamais */
-    var L = null, matL = null;
-    (function () {
-      var h2 = 41, al = function () { h2 = h2 * 16807 % 2147483647; return h2 / 2147483647; }, nI = T ? 9 : 17, Pp = [], Pc = [], Pi = [], base = 0;
-      for (var n = 0; n < nI; n++) {
-        var an = (n + al() * 0.7) / nI * 6.283, di = 265 + al() * 55, ha = 6 + al() * 88, ta = 9 + al() * al() * 26, el = 1.3 + al() * 1.2, s1 = al() * 9, NA = 30, NH = 18, cx = Math.cos(an) * di, cz = Math.sin(an) * di, lo = 0.20 + (di - 265) / 55 * 0.26;
-        for (var j = 0; j <= NH; j++) for (var q = 0; q < NA; q++) {
-          var t = j / NH, th = q / NA * 6.283, et = Math.floor(t * 6 + 0.35 * Math.sin(th * 2 + s1)) / 6, tt = t * 0.45 + et * 0.55;
-          var pr = t < 0.1 ? 0.55 + 4.5 * t : Math.pow(Math.max(0, 1 - tt), 0.72)*(0.62+0.38*Math.pow(1-tt,1.5)), bo = 1 + 0.30 * Math.sin(th * 2 + s1 + t * 1.5) + 0.13 * Math.sin(th * 5 - s1 * 2 + t * 3) + 0.10 * Math.sin(th * 11 + t * 6 + s1) + 0.10 * (al() - 0.5);
-          var ra = j === NH ? 0 : ta * pr * bo, y = ha + (t < 0.1 ? (0.10 - t) * 1.2 : -(t - 0.1) * el * 1.15 * (1 + 0.25 * Math.sin(th * 3 + s1) * t)) * ta;
-          Pp.push(cx + Math.cos(th) * ra, y, cz + Math.sin(th) * ra); var vert = t < 0.13, g1 = 0.8 + 0.4 * al(); var c = vert ? [0.15 * g1, 0.19 * g1, 0.06] : [0.34 * g1, 0.27 * g1, 0.20 * g1];
-          Pc.push(c[0], c[1], c[2], lo + 0.12 * t);
-          if (j < NH) { var a0 = base + j * NA + q, a1 = base + j * NA + (q + 1) % NA; Pi.push(a0, a1, a0 + NA, a1, a1 + NA, a0 + NA); }
-        }
-        base += (NH + 1) * NA;
-      }
-      var G = new K.Geo(), pc3 = [], pf = []; for (var i = 0; i < Pc.length; i += 4) { pc3.push(Pc[i], Pc[i + 1], Pc[i + 2]); pf.push(Pc[i + 3]); }
-      G.setAttribute('position', new K.F32(Pp, 3)); G.setAttribute('color', new K.F32(pc3, 3)); G.setAttribute('aLo', new K.F32(pf, 1)); G.setIndex(Pi); G.computeVertexNormals();
-      matL = new K.Lambert({ vertexColors: true, fog: false, side: 2, flatShading: true }); matL.userData.mcUsure = 'loin'; var uB = { value: S.fog.color };
-      matL.onBeforeCompile = function (s) {
-        s.uniforms.uB = uB; s.vertexShader = 'attribute float aLo;varying float vLo;varying vec3 vL3;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLo=aLo;vL3=position;');
-        s.fragmentShader = 'uniform vec3 uB;varying float vLo;varying vec3 vL3;\n' + BRUIT3 + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=.45+1.1*(nAv(vL3*vec3(.55,.16,.55))*.6+nAv(vL3*1.3)*.4);').replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.rgb=mix(gl_FragColor.rgb,uB*1.02,clamp(vLo,0.,.92));');
-      };
-      L = new K.Mesh(G, matL); L.frustumCulled = false; L.castShadow = L.receiveShadow = false; L.name = 'iles-au-loin'; L.visible = false; S.add(L);
-    })();
-
     /* matières usées : ce qui vient d'arriver dans le monde est pris en compte au fil du jeu */
     function visiter(o, genre) { if (!o || !o.traverse) return; o.traverse(function (x) { if (!x.isMesh || x.userData.mcHeros) return; var q = x.material; if (Array.isArray(q)) q.forEach(function (z) { patiner(z, genre); }); else patiner(q, genre); }); }
     var tV = 0, nV = 0, nE = 0;
@@ -177,7 +151,6 @@
     g.composer.render = function (dt) {
       matieres(dt || 0.016); var k = U.uAvF.value;
       if (P) { P.visible = k > 0.3; uT.value = K.I.time || 0; }
-      if (L) { L.visible = k > 0.3 && g.camera.position.y > 14; L.position.set(g.camera.position.x, g.camera.position.y * 0.85, g.camera.position.z); }
       if (om) { // place du soleil à l'écran
         var c = g.camera; c.getWorldDirection(z); var de = z.dot(g.sunDir); v.copy(g.sunDir).multiplyScalar(200).add(c.position).project(c); var ho = Math.max(Math.abs(v.x), Math.abs(v.y));
         uR.value.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5, de > 0.05 ? k * 0.19 * Math.max(0, Math.min(1, (2.0 - ho) / 1.1)) : 0);
