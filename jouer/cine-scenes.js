@@ -41,7 +41,7 @@
       var S = STYLE[e.type] || { c: coul(q), c2: 0xffffff, teinte: 0xffffff, cri: .8 }, H = max(2.4, e.def && e.def.h || 4) * (e.type === 'gelidor' ? 1.2 : 1), N = NOM[e.type], vu = C.vue('b-' + (e.type || q.title)); (I.quest.cine = I.quest.cine || {})['b-' + (e.type || q.title)] = 1;
       if (N || e.anim) e.yaw = Math.atan2(-(P.pos.x - e.pos.x), -(P.pos.z - e.pos.z));
       var yaw = e.yaw || Math.atan2(-(P.pos.x - e.pos.x), -(P.pos.z - e.pos.z)), dx = e.pos.x - P.pos.x, dz = e.pos.z - P.pos.z, D = max(.1, Math.hypot(dx, dz)), hy = Math.atan2(-dx, -dz), b = e.pos, pp = place(), vole = b.y - pp.y > 3, fige = !!(N && e.anim), vie = function (k, dt) { if (fige) vivre(e, dt); };
-      var T = N ? { titre: N[0], texte: N[1], sub: N[2] || q.text, couleur: q.color || '#ff7cf0' } : texte(q); P.yaw = hy;
+      var T = N ? { titre: N[0], texte: N[1], sub: N[2] || q.text, couleur: q.color || '#ff7cf0' } : texte(q); P.yaw = hy; if (!P.vehicle) P.model.rotation.y = hy;
       var plans = [];
       if (!vu && D > 5) plans.push({ longue: true, // 1. le héros est tout petit, la bête est au loin
         de: { p: autour(pp, hy, PI - .42, 5.8, 1.0), l: [pp.x + dx * .5, pp.y + 1.2 + H * .1, pp.z + dz * .5], f: 46 }, a: { p: autour(pp, hy, PI - .3, 4.9, .7), l: vole ? [(b.x + pp.x) / 2, (b.y + H * .5 + pp.y + .6) / 2, (b.z + pp.z) / 2] : [b.x, b.y + H * .36, b.z], f: vole ? 62 : 40 }, duree: 2.1, doux: 'doux', mur: v(pp.x, pp.y + 1.3, pp.z), pose: C.POSES.peur, fonduE: .35, monde: fige ? 0 : .8, effet: { teinteK: .5, sat: .8, vig: .9 },
