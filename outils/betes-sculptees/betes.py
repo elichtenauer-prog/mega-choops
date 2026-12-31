@@ -28,7 +28,7 @@ def mutant():
     m=MP
     def jambe(k):
         def jean(p):
-            d=cone(p,(0,.02,.0),(k*.01,-.40,-.02),.165,.128); d=sm(d,cone(p,(k*.01,-.40,-.02),(0,-.60,.015),.125,.128),.04); d=d+plis(p,13,.009,k)
+            d=cone(p,(0,.02,.0),(k*.01,-.40,-.02),.165,.128); d=sm(d,cone(p,(k*.01,-.40,-.02),(0,-.60,.015),.125,.128),.04); d=sm(d,ell(p,(-k*.12,-.035,.0),(.10,.135,.150)),.05); d=d+plis(p,13,.009,k)
             bas=-.60+.045*np.sin(np.arctan2(p[:,0],p[:,2])*5+k)+.03*noise(p,14); d=np.maximum(d,bas-p[:,1]); trou=ell(p,(k*.03,-.36,-.15),(.06,.05,.06)); return ss(d,trou,.012)
         def chairj(p): d=cone(p,(0,-.2,-.005),(0,-.40,-.015),.118,.108); d=sm(d,cone(p,(0,-.42,-.01),(0,-.76,.03),.105,.070),.03); return sm(d,ell(p,(0,-.52,.05),(.085,.13,.08)),.05)+rides(p,16,.005)
         def pied(p):
@@ -41,7 +41,7 @@ def mutant():
         q=ab(p); d=ell(p,(0,.16,.0),(.235,.24,.175)); d=sm(d,ell(p,(0,.48,.045),(.315,.29,.235)),.13); d=sm(d,ell(p,(0,.66,.10),(.27,.17,.20)),.10)   # bosse
         d=sm(d,sph(q,(.31,.70,.02),.135),.10); d=sm(d,ell(q,(.13,.53,-.12),(.13,.10,.09)),.05)
         for i in range(3): d=ss(d,cone(q,(.05,.36-.075*i,-.215+.015*i),(.24,.41-.075*i,-.12),.010,.010),.03)
-        return d+rides(p,11,.007,2)
+        return np.maximum(d,.015-p[:,1])+rides(p,11,.007,2)
     def chemise(p):
         a=np.arctan2(p[:,0],-p[:,2]); d=buste(p)-.022+plis(p,9,.007,4); bas=.02+.05*np.sin(a*6)+.05*noise(p,9,3); haut=.70+.05*np.sin(a*4+1); d=np.maximum(np.maximum(d,bas-p[:,1]),p[:,1]-haut)
         o=ell(p,(.09,.47,-.26),(.135,.22,.16))+.02*np.sin(p[:,1]*60+p[:,0]*20); d=ss(d,o,.01); d=ss(d,sph(ab(p),(.40,.74,0),.155),.01); return ss(d,ell(p,(-.16,.33,.22),(.09,.07,.10))+.015*noise(p,20),.01)
@@ -79,7 +79,7 @@ def mutant():
     def machoire(p): q=ab(p); d=ell(p,(0,-.055,-.10),(.165,.068,.165)); d=sm(d,cone(q,(.15,.0,.04),(.13,-.06,-.12),.05,.055),.05); d=sm(d,sph(p,(0,-.075,-.235),.052),.04); return ss(d,ell(p,(0,.03,-.13),(.112,.055,.125)),.02)+rides(p,18,.004)
     def langue(p): return ell(p,(0,-.02,-.12),(.075,.024,.11))
     def db(p): return np.minimum(dents(p,(-.10,-.052,0,.052,.10),-.015,-.235,.060,.018,3),np.minimum(dent(p,(-.125,-.01,-.19),.10,.022),dent(p,(.125,-.01,-.19),.10,.022)))
-    return dict(legL=jambe(-1),legR=jambe(1),torso=[(buste,m['peau'],P_,0),(chemise,m['chemise'],T_,0),(lambda p:ell(p,(0,-.03,0),(.225,.115,.165))+plis(p,10,.005),m['jean'],T_,0),(ceinture,m['cuir'],C_,0),(fentes,m['lueur'],M_,1.),(cristaux,m['lueur'],M_,.28)],armL=bras(-1),armR=bras(1),
+    return dict(legL=jambe(-1),legR=jambe(1),torso=[(buste,m['peau'],P_,0),(chemise,m['chemise'],T_,0),(lambda p:box(p,(0,.0,.02),(.215,.085,.115),.075)+plis(p,10,.004),m['jean'],T_,0),(ceinture,m['cuir'],C_,0),(fentes,m['lueur'],M_,1.),(cristaux,m['lueur'],M_,.28)],armL=bras(-1),armR=bras(1),
         head=[(crane,m["peau"],P_,0),(cheveux,m["noir"],F_,0),(cicatrice,m["chair"],P_,0),(dh,m["corne"],C_,0)]+yeuxl(.095,.272,-.212,.046,"d8ff62"),jaw=[(machoire,m["peau2"],P_,0),(langue,m["chair"],P_,0),(db,m["corne"],C_,0)])
 def yeuxl(x,y,z,r,c,pup=True):     # yeux qui brillent, pupille fendue
     g=lambda p:sph(ab(p),(x,y,z),r); u=lambda p:np.maximum(ell(ab(p),(x*.97,y,z-r*.10),(r*.26,r*.72,r*.99)),p[:,2]-z)
