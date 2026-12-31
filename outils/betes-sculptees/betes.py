@@ -364,9 +364,63 @@ def soldat(v=0):
                 (lambda p:chain(p,A((X,-.63,-.27),(X,-.71,-.285),(X,-.79,-.325)),A(.026,.027,.025)),'23262a',M_,0)]
         return L
     return dict(body=corps,legL=jambe(-1),legR=jambe(1),armL=bras(-1),armR=bras(1))
+# =====================================================================  KART (peinture et casque teintés dans le jeu : lumière .009 = peinture, .017 = casque)
+def kart():
+    N_='22252a'; F='6d7276'; PT,CQ=.009,.017
+    def coque(p):
+        q=ab(p); w=.50-.16*st(-.1,-1.0,p[:,2])+.02*st(.2,1.,p[:,2]); d=np.maximum(np.abs(p[:,0])-w,np.maximum(np.abs(p[:,1]+.02)-.125+.05*st(-.5,-1.15,p[:,2]),np.abs(p[:,2]+.06)-1.10))*.75
+        d=sm(d,ell(p,(0,.075,-.80),(.30,.15,.40)),.10); d=sm(d,ell(q,(.50,.04,.10),(.135,.15,.48)),.08); d=sm(d,ell(p,(0,.10,.75),(.40,.20,.34)),.10); return ss(d,ell(p,(0,.26,.02),(.33,.25,.46)),.03)
+    def bande_(p): return np.maximum(coque(p)-.006,np.abs(p[:,0])-.075)
+    def pare(p): return np.minimum(chain(p,A((-.62,-.05,-1.02),(-.40,-.05,-1.20),(.40,-.05,-1.20),(.62,-.05,-1.02)),.045),np.minimum(chain(p,A((-.55,-.05,1.12),(.55,-.05,1.12)),.045),box(p,(0,-.13,0),(.50,.025,1.05),.02)))
+    def siege(p): d=sm(box(p,(0,.36,.40),(.23,.28,.05),.06),box(p,(0,.12,.18),(.23,.05,.24),.05),.08); return sm(d,box(ab(p),(.21,.24,.24),(.035,.12,.18),.04),.04)
+    def aileron(p): return np.minimum(np.maximum(np.abs(p[:,1]-.62-.25*(p[:,2]-1.05))-.022,np.maximum(np.abs(p[:,0])-.70,np.abs(p[:,2]-1.05)-.17)),box(ab(p),(.70,.60,1.05),(.018,.12,.20),.015))*.9
+    def mats_(p): q=ab(p); return np.minimum(cone(q,(.40,.20,.88),(.44,.60,1.04),.026,.022),np.minimum(chain(q,A((.18,.12,.98),(.24,.13,1.12),(.24,.16,1.22)),A(.05,.045,.05)),box(p,(0,.22,.92),(.17,.10,.13),.04)))
+    def chrome(p): q=ab(p); return np.minimum(cyl(q,(.24,.16,1.16),(.24,.17,1.27),.056,.01),np.minimum(cone(q,(.42,-.03,-.72),(.60,-.03,-.72),.030,.030),cone(q,(.44,-.03,.72),(.60,-.03,.72),.034,.034)))
+    def phares(p): return ell(ab(p),(.27,.07,-1.09),(.085,.055,.05))
+    def volant(p): c=A(0,.42,-.35); n=nrm((0,np.sin(.8),np.cos(.8))); return np.minimum(ring(p,c,n,.185,.028),np.minimum(cone(p,c,c-n*.45,.028,.03),np.minimum(cone(p,c-A(.17,0,0),c+A(.17,0,0),.018,.018),sph(p,c,.045))))
+    Y=.55; Z=.30
+    def corps_(p): t=p-A(0,Y,Z); q=ab(t); d=ell(t,(0,.18,0),(.225,.27,.165)); d=sm(d,sph(q,(.20,.33,0),.095),.07); d=sm(d,cone(t,(0,.35,0),(0,.48,0),.09,.09),.05); d=sm(d,cone(q,(.10,-.12,-.04),(.14,-.20,-.50),.105,.075),.06); return d+plis(t,12,.007)
+    def bras_(p): q=ab(p-A(0,Y,Z)); return chain(q,A((.24,.33,0),(.30,.10,-.22),(.19,-.03,-.50)),A(.082,.066,.052))+plis(p,15,.005)
+    def gants_(p): return ell(ab(p),(.185,.50,-.24),(.062,.062,.062))
+    def bottes(p): return ell(ab(p),(.14,.30,-.32),(.075,.075,.13))
+    def casque(p): t=p-A(0,Y+.67,Z); d=ell(t,(0,.02,0),(.250,.255,.270)); d=sm(d,ell(t,(0,-.10,-.13),(.165,.115,.150)),.06); return ss(d,ell(t,(0,.035,-.25),(.205,.085,.14)),.02)
+    def visiere(p): t=p-A(0,Y+.67,Z); return np.maximum(ell(t,(0,.02,0),(.238,.243,.258)),np.maximum(np.abs(t[:,1]-.035)-.11,t[:,2]+.06))
+    def filet(p): t=p-A(0,Y+.67,Z); return np.maximum(np.abs(ell(t,(0,.02,0),(.250,.255,.270)))-.012,np.maximum(np.abs(t[:,0])-.035,-t[:,1]+.13))
+    def foul(p): t=p-A(0,Y,Z); d=ring(t,(0,.43,0),(0,1,0),.105,.055)+plis(p,12,.006); return np.minimum(d,chain(t,A((.05,.42,.12),(.08,.40,.30),(.03,.44,.46)),A(.05,.055,.03)))
+    def harnais(p): t=p-A(0,Y,Z); q=ab(t); return np.maximum(np.abs(corps_(p)-.004)-.012,np.maximum(np.abs(q[:,0]-.115)-.026,np.maximum(-.02-t[:,1],t[:,1]-.38)))
+    def pneu(p): r=ln(p[:,1:]); th=np.arctan2(p[:,1],p[:,2]); d=np.sqrt((np.maximum(np.abs(r-.215)-.045,0))**2+(np.maximum(np.abs(p[:,0])-.095,0))**2)-.042; return d+.008*(np.cos(th*16+np.sign(p[:,0])*1.2)>.45)*st(.24,.27,r)
+    def jante(p):
+        r=ln(p[:,1:]); th=np.arctan2(p[:,1],p[:,2]); d=np.maximum(np.abs(p[:,0])-.122,r-.185); d=ss(d,np.maximum(.105-np.abs(p[:,0])+.02,np.maximum(r-.155,-(np.abs(np.sin(th*2.5))*r-.026))),.01); return np.minimum(d,np.maximum(r-.045,np.abs(p[:,0])-.14))
+    P=lambda c:c
+    return dict(body=[(coque,'f4f4f4',M_,PT),(bande_,'ddd6c2',M_,0),(pare,N_,C_,0),(siege,'5a3a24',C_,0),(aileron,'f4f4f4',M_,PT),(mats_,'3a3d40',M_,0),(chrome,'a9adb0',M_,0),(phares,'fff0b8',M_,.9),(volant,N_,C_,0),(corps_,'d8d2c2',T_,0),(bras_,'d8d2c2',T_,0),(gants_,'5a3a24',C_,0),(bottes,'3a281c',C_,0),(casque,'f4f4f4',M_,CQ),(visiere,'20303c',M_,0),(filet,'ddd6c2',M_,0),(foul,'b5442e',T_,0),(harnais,'2a2a2c',C_,0)],roue=[(pneu,'26272a',C_,0),(jante,'b9bcbe',M_,0)])
+# =====================================================================  BARQUE DE VILLE en bois peint
+def batville():
+    def demi(z): u=np.clip((-z-.55)/1.65,0,1); return .80*np.sqrt(np.clip(1-u**2.2,0,1))+.0
+    def hau(z): return .50+.17*np.clip((-z-.6)/1.6,0,1)**2
+    def plein(p,e=0):
+        z=p[:,2]; h=np.clip((p[:,1]+.16)/.7,0,1); w=demi(z+.10*(1-h))*(.62+.38*h**.6)-e; return np.maximum(np.maximum((np.abs(p[:,0])-w)*.62,np.maximum(z-1.67+e,-2.20+e-z)),np.maximum(-.16+e-p[:,1],p[:,1]-hau(z)))
+    def coque(p): i=np.maximum(plein(p,.075),.04-p[:,1]); d=np.maximum(plein(p),-np.maximum(plein(p-A(0,.35,0),.075)*1.,.10-p[:,1])); d=np.maximum(plein(p),-inter(p)); return d+.006*np.abs(np.sin((p[:,1]+.2)*26))
+    def inter(p): z=p[:,2]; h=np.clip((p[:,1]+.16)/.7,0,1); w=demi(z+.10*(1-h)+-.09)*(.62+.38*h**.6)-.075; return np.maximum(np.maximum((np.abs(p[:,0])-w)*.62,np.maximum(z-1.58,-2.08-z)),.10-p[:,1])
+    def lisse(p): z=p[:,2]; y=hau(z); d=np.maximum((np.abs(np.abs(p[:,0])-np.maximum(demi(z)-.03,0)))*.75,np.abs(p[:,1]-y)); r=np.sqrt(((np.abs(p[:,0])-np.maximum(demi(z)-.03,0))*.75)**2+(p[:,1]-y)**2)-.052; return np.maximum(r,np.maximum(z-1.68,-2.24-z))
+    def poupe(p): return box(p,(0,.50,1.64),(.80,.055,.055),.03)
+    def bancs(p): return np.minimum.reduce([box(p,(0,.33,z),(w,.030,.15),.015) for z,w in((.95,.74),(.05,.74),(-.85,.66))])+.003*np.sin(p[:,2]*60)
+    def membr(p): return np.maximum(np.abs(plein(p,.085))-.022,np.maximum(np.abs(((p[:,2]+.25)%.62)-.31)-.03,.08-p[:,1]))
+    def plancher(p): return np.maximum(np.maximum(inter(p)-.01,np.abs(p[:,1]-.105)-.018),1.0*(np.abs(((p[:,0]+.06)%.12)-.06)-.053))
+    def corde(p): return np.minimum(ring(p,(.0,.36,-1.55),nrm((.1,1,.1)),.15,.030),ring(p,(.02,.41,-1.56),nrm((-.1,1,.05)),.13,.028))+.004*np.sin(p[:,0]*120+p[:,2]*90)
+    def bouees(p): q=ab(p); return np.minimum.reduce([ell(q,(.86,.20,z),(.075,.17,.075)) for z in(.9,-.35)])
+    def liens(p): q=ab(p); return np.minimum.reduce([cone(q,(.86,.35,z),(.80,.55,z),.012,.012) for z in(.9,-.35)])
+    def rames(p): return np.minimum(cone(p,(.42,.40,1.35),(.50,.44,-1.05),.024,.022),box(p,(.51,.45,-1.35),(.075,.014,.26),.012))
+    def proue(p): return np.minimum(ring(p,(0,.70,-2.22),(1,0,0),.050,.016),box(p,(0,.62,-2.18),(.05,.09,.07),.02))
+    def capot(p): d=box(p,(0,.88,1.74),(.155,.145,.19),.08); return sm(d,box(p,(0,.70,1.74),(.12,.06,.15),.04),.03)
+    def bandeau(p): return np.maximum(capot(p)-.008,np.abs(p[:,1]-.85)-.022)
+    def fut(p): return np.minimum.reduce([box(p,(0,.30,1.78),(.052,.42,.085),.03),box(p,(0,.56,1.66),(.10,.09,.06),.02),box(p,(0,-.02,1.80),(.12,.014,.15),.01),cone(p,(0,.86,1.58),(.03,.90,1.18),.022,.026)])
+    def helice(p): d=ell(p,(0,-.20,1.80),(.055,.055,.15)); 
+    def helice(p):
+        d=ell(p,(0,-.20,1.80),(.055,.055,.15)); t=p-A(0,-.20,1.93); th=np.arctan2(t[:,1],t[:,0]); r=ln(t[:,:2]); return np.minimum(d,np.maximum(np.maximum(np.abs(t[:,2]-.05*np.sin(th*3))-.012,r-.135),r*np.abs(np.sin(th*1.5))-.055))
+    return dict(coque=[(coque,'c79a3a',M_,0),(lisse,'2d5876',M_,0),(poupe,'2d5876',M_,0),(bancs,'7a5230',C_,0),(membr,'6a4526',C_,0),(plancher,'8a6238',C_,0),(corde,'b89a68',T_,0),(bouees,'d8cfb8',C_,0),(liens,'8a7450',T_,0),(rames,'94683c',C_,0),(proue,'8d9092',M_,0)],moteur=[(capot,'b03a2a',M_,0),(bandeau,'e0d8c4',M_,0),(fut,'35393c',M_,0),(helice,'9a8a5a',M_,0)])
 # nom : pièces, triangles visés sur ordi, plis (coude, genou) par partie, finesse (m)
-LISTE=dict(mutant=(mutant,5600,dict(legL=-.43,legR=-.43,armL=-.43,armR=-.43),.0095),boumeur=(boumeur,3600,{},.0085),megaBoumeur=(lambda:boumeur(True),4200,{},.0085),colosse=(colosse,6400,dict(legL=-.62,legR=-.62,armL=-.70,armR=-.70),.020),toilet=(toilet,3600,{},.0095),
+LISTE=dict(kart=(kart,7500,{},.0070),batville=(batville,5200,{},.014),mutant=(mutant,5600,dict(legL=-.43,legR=-.43,armL=-.43,armR=-.43),.0095),boumeur=(boumeur,3600,{},.0085),megaBoumeur=(lambda:boumeur(True),4200,{},.0085),colosse=(colosse,6400,dict(legL=-.62,legR=-.62,armL=-.70,armR=-.70),.020),toilet=(toilet,3600,{},.0095),
     pikou=(pikou,5200,{},.0066),biscuit=(biscuit,4400,{},.0055),singe=(singe,3000,dict(armL=-.14,armR=-.14,legL=-.13,legR=-.13),.0055),lumi=(lumi,2600,{},.0045),soldat0=(lambda:soldat(0),5200,dict(legL=-.36,legR=-.36,armL=-.27,armR=-.27),.0075),soldat1=(lambda:soldat(1),5200,dict(legL=-.36,legR=-.36,armL=-.27,armR=-.27),.0075),soldat2=(lambda:soldat(2),5200,dict(legL=-.36,legR=-.36,armL=-.27,armR=-.27),.0075))
 
 # part de triangles en plus pour ce qui se regarde de près
-POIDS=dict(reservoir=1.8,tete=2.4,crane=1.8,cristaux=2.6,face=1.8,machoire=1.4,main=1.3,poing=1.2,sac=.6,ventre=.8,corps=1.1,peau=1.3,bassin=.6,eau=.5,chev=.5,cheveux=1.2,j=.8,jean=.9,poches=1.3)
+POIDS=dict(jante=2.6,coque=1.4,casque=1.4,reservoir=1.8,tete=2.4,crane=1.8,cristaux=2.6,face=1.8,machoire=1.4,main=1.3,poing=1.2,sac=.6,ventre=.8,corps=1.1,peau=1.3,bassin=.6,eau=.5,chev=.5,cheveux=1.2,j=.8,jean=.9,poches=1.3)

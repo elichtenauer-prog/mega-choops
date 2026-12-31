@@ -6,8 +6,7 @@ f = pathlib.Path(__file__).resolve().parent.parent / 'jouer' / 'index.html'; s =
 if 'betes-sculptees.js' in s: sys.exit('déjà branché')
 s, n = re.subn(r'(<script src="heros-monstres\.js\?v=\d+"></script>)', r'\1<script src="betes-sculptees.js?v=1"></script>', s)
 if n != 1: sys.exit('balise heros-monstres introuvable')
-s, n = re.subn(r'<meta charset="utf-8"\s*/?>', '', s, count=1, flags=re.I)
-if n != 1: sys.exit('charset introuvable')
-s, n = re.subn(r'<head>', '<head><meta charset="utf-8">', s, count=1)
-if n != 1: sys.exit('head introuvable')
+if '<head><meta charset="utf-8">' not in s:
+    s, n = re.subn(r'<meta charset="utf-8"\s*/?>', '', s, count=1, flags=re.I); s, k = re.subn(r'<head>', '<head><meta charset="utf-8">', s, count=1)
+    if n != 1 or k != 1: sys.exit('charset introuvable')
 f.write_text(s, encoding='utf-8'); print('bêtes sculptées branchées, charset en tête')

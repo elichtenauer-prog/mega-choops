@@ -67,7 +67,7 @@ def paquet(V,X,dy=0):
     return dict(n=len(u),t=len(X),e=round(e,5),y=round(dy,4),d=base64.b64encode(b+i.astype('<u2').tobytes()).decode())
 if __name__=='__main__':
     for nom in sys.argv[1:]:
-        t0=time.time(); fn,cible,pl,h=LISTE[nom]; D=fn(); R={'colosse':2.2}.get(nom,1.4 if 'soldat' not in nom else 2.1); S={}
+        t0=time.time(); fn,cible,pl,h=LISTE[nom]; D=fn(); R={'colosse':2.2,'batville':2.4,'kart':1.5}.get(nom,1.4 if 'soldat' not in nom else 2.1); S={}
         for p,L in D.items():
             G=lambda q,L=L:np.minimum.reduce([f(q) for f,c,m,l in L]); S[p]=(L,partie(L,h,R),G)
         ar={p:sum(poids(L,k,v,t) for k,v,t in B) for p,(L,B,G) in S.items()}; sa=sum(ar.values())

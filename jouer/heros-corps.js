@@ -305,9 +305,22 @@
     if (pleine) { F.tour(_.P_TETE, N([[-.012, .012], [0, .024], [.03, .026], [.06, .022], [.09, .010], [.115, -.002]], [[-.012, .012], [.01, .026], [.06, .022], [.115, -.002]]), n, function (i, j) { return j % 2 ? c : c2; }, { part: 'tete', base: H, m: POIL, de: -1.75, a: 1.75, vague: function (a, y) { return y > .08 ? .05 * Math.pow(abs(a) / 1.75, 1.5) - .012 * cos(a) : 0; } }); var L = longueur; [[-.07, .8], [-.035, .95], [0, 1], [.035, .95], [.07, .8]].forEach(function (q, i) { var z = visage(q[0], .02, .02)[2]; SC.meche(F, i % 2 ? c2 : c, [[q[0], H + .035, z], [q[0] * 1.05, H - .02 - L * .25 * q[1], z - .012], [q[0] * .8, H - .03 - L * .65 * q[1], z - .002], [q[0] * .3, H - .04 - L * q[1], z + .012]], .036, { plat: .7, haut: [0, 0, 1] }); }); }
     deux(function (s) { var P = guidon ? [[.004, .105, .012], [.055, .092, .030], [.115, .070, .036], [.165, .085, .040], [.205, .135, .050], [.200, .180, .055]] : [[.002, .100, .010], [.035, .096, .020], [.070, .078, .018], [.092, .052, .012]]; SC.meche(F, c2, P.map(function (p) { var v = visage(min(.15, p[0]), p[1], p[2]); return [s * p[0], v[1], v[2]]; }), guidon ? .034 : .020, { haut: [0, 1, 0], plat: .8 }); });
   }
+  // style « Aventure » : les villageois s'habillent comme les héros (gilet de cuir, foulard, sacoche, bourse, protège-poignets, bottes). Tout reste dans la même pièce : pas un dessin de plus.
+  function aventure(F, haut, bas, jupe, me) {
+    var h = Math.floor(haut[0] * 977 + haut[1] * 3571 + haut[2] * 7919 + bas[0] * 331 + bas[2] * 1777 + coul(me.te[6])[0] * 613), cuir = [[.250, .120, .052], [.330, .180, .085], [.170, .100, .060]][h % 3], cl = melange(cuir, [.5, .36, .2], .28), c2 = [[.33, .055, .035], [.045, .17, .19], [.36, .20, .045], [.09, .15, .06]][(h >> 2) % 4], k = h % 5, os = { m: CUIR };
+    if (me.bc.length === 1) {
+      if (k === 1 || k === 3) gilet(F, cuir, { bord: cl, ouvert: .40, m: CUIR });
+      if (k !== 1) echarpe(F, c2, k === 2);
+      if (k === 0 || k === 2 || k === 4) { bande(F, [[-.95, 1.385], [-.55, 1.31], [-.1, 1.20], [.42, 1.08], [.95, .97]], .036, .022, cuir, os); bande(F, [[PI + .95, 1.385], [PI + .5, 1.30], [PI, 1.19], [PI - .5, 1.08], [PI - 1.1, .97]], .036, .022, cuir, os); bo(F, .070, .17, .17, .235, .885, .02, cuir, { m: CUIR }); bo(F, .078, .09, .178, .238, .935, .02, cl, { m: CUIR }); bo(F, .012, .035, .03, .282, .895, .02, 0xb8923c, { m: METAL }); }
+    }
+    bo(F, .075, .085, .055, -.13, .885, -.155, cl, { m: CUIR }); bo(F, .080, .030, .060, -.13, .922, -.156, cuir, { m: CUIR });
+    deux(function (s) { var b = s < 0 ? 'brasG' : 'brasD', j = s < 0 ? 'jambeG' : 'jambeD'; if (k !== 4) F.tour(_.P_BRAS, [[-.385, .0], [-.39, .013], [-.475, .012], [-.48, 0]], N(14, 8), cuir, { part: b, base: 1.375, cx: s * .234 * F.L, mx: F.L, m: CUIR });
+      if (!jupe && me.bj.length > 1) F.tour(_.P_JAMBE, [[-.44, .0], [-.445, .026], [-.475, .028], [-.485, .018], [-.70, .017], [-.705, 0]], N(16, 9), function (i) { return i < 3 ? cl : cuir; }, { part: j, base: .86, cx: s * .097 * F.L, mx: F.L, m: CUIR }); });
+  }
   M.habitant = function (m, me) {
-    var F = new _.Forme(me.L), S = me.S, C = _.carte(S, me.L), tr = me.tr, haut = coul(tr[6]), bas = coul(me.bj[0][6]), v = m.userData.scale != null && m.userData.height == null, T = me.bt, peau = me.te[6], i, bois = me.bj.length === 1, jupe = null;
+    var F = new _.Forme(me.L), S = me.S, C = _.carte(S, me.L), tr = me.tr, AV = window.MCAventure && window.MCAventure.actif && (m.userData.scale != null && m.userData.height == null || me.bc.length < 3) && me.bj.length > 1, haut = coul(tr[6]), bas = coul(me.bj[0][6]), v = m.userData.scale != null && m.userData.height == null, T = me.bt, peau = me.te[6], i, bois = me.bj.length === 1, jupe = null;
     function corps(b) { boiteDe(F, b, function (p) { return C.corps([p[0], p[1] + me.by, p[2]]); }, { part: 'corps', m: TISSU, os: b[5] > S.hd + .1 ? 'torse' : null }); }
+    if (AV) { haut = melange(haut, [.20, .15, .095], .30); bas = melange(bas, [.11, .085, .06], .35); }
     SC.torse(F, haut, { bas: bas }); me.bc.forEach(function (b) { if (b === tr) return; if (b[1] >= .28 && b[0] > S.hw * 1.9 && b[4] + me.by < S.y0 + .05) jupe = b; else if (b[1] <= .16 && b[0] > S.hw * 1.9 && b[4] + me.by < S.y0 - .1) return; else if (!(v && b[1] < .1 && b[0] > S.hw * 1.9)) corps(b); });
     if (me.bc.length === 1) vetir(F, haut, bas, T, me);
     if (v) ceinture(F, melange(bas, [.05, .03, .02], .6), 0xb8a070);
@@ -319,6 +332,7 @@
       // le bas du haut retombe sur le pantalon, une ceinture dessous
       F.tour(_.P_TORSE, [[.842, .010], [.845, .044], [.90, .042], [.96, .026], [1.03, .002]], N(20, 14), function (i) { return i < 2 ? fonce(haut, .78) : haut; }, { part: 'corps', mx: me.L, m: TISSU, net: true });
     }
+    if (AV) aventure(F, haut, bas, jupe, me);
     [[-1, me.bjg, 'jambeG'], [1, me.bj, 'jambeD']].forEach(function (q) { var l = q[1]; if (l.length < 2) { l.forEach(function (b) { boiteDe(F, b, C.membre('jambe', q[0]), { part: q[2], m: CUIR }); }); return; } SC.jambe(F, q[0], l[0][6], { large: .011 }); if (!jupe) F.tour(_.P_JAMBE, [[-.66, .0], [-.665, .021], [-.70, .021], [-.705, 0]], N(16, 9), fonce(l[0][6], .8), { part: q[2], base: .86, cx: q[0] * .097 * F.L, mx: F.L }); SC.chaussure(F, q[0], l[1][6], l.length > 2 ? fonce(l[1][6], .45) : [.62, .60, .56], { haut: l.length > 2 ? .3 : .17 }); });
     [[-1, me.bg, 'brasG'], [1, me.bb, 'brasD']].forEach(function (q) {
       var l = q[1], cp = coul(peau), ma = l.findIndex(function (b, k) { var c = coul(b[6]); return k > 0 && abs(c[0] - cp[0]) + abs(c[1] - cp[1]) + abs(c[2] - cp[2]) < .06; }), X = q[0] * .234 * F.L; if (ma < 0) ma = l.findIndex(function (b, k) { return k > 0 && b[4] < l[0][4] - .1 && b[1] < .3; }); if (ma < 0) ma = l.length - 1; var d = l[ma];

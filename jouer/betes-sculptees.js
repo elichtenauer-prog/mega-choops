@@ -50,7 +50,17 @@
     toilet: function (m) { return [['racine', m], ['body', P(m).body], ['lid', P(m).lid]]; }, singe: simples(humain.concat('body', 'head', 'tail')), pikou: simples(['body', 'head', 'tail', 'wingL', 'wingR', 'armL', 'armR']),
     biscuit: function (m) { var u = m.userData; return [['body', u.body], ['head', u.head], ['tail', u.tail], ['oreille', u.earL], ['oreille', u.earR]].concat(u.legs.map(function (l) { return ['patte', l]; })); },
     lumi: function (m) { var u = m.userData; return [['body', u.body], ['oreilleL', u.ears[0]], ['oreilleR', u.ears[1]]]; }
+    , kart: function (m) { var p = P(m); return [['body', p.body]].concat(p.wheels.map(function (w) { return ['roue', w]; })); },
+    batville: function (m) { return [['coque', m], ['moteur', m.children.find(function (c) { return !c.isMesh && c.children.length; })]]; }
   };
+  // la peinture du kart et le casque du pilote gardent la couleur de l'ancien modèle
+  var TEINTES = {};
+  function teinter(f, m) {
+    var p = P(m), a = null, b = null; p.body.children.some(function (x) { if (x.isMesh) a = x.material.color; return a; }); p.pilot && p.head && p.head.traverse(function (x) { if (!b && x.isMesh) b = x.material.color; }); a = a || { r: .6, g: .05, b: .05 }; b = b || a;
+    var k = [a.r, a.g, a.b, b.r, b.g, b.b].map(function (v) { return v.toFixed(3); }).join(); if (TEINTES[k]) return TEINTES[k];
+    function un(g) { var n = g.clone(), c = n.attributes.color, q = g.attributes.aK, i; for (i = 0; i < c.count; i++) { var t = q.getY(i); if (t !== 1 && t !== 2) continue; var h = t === 1 ? a : b, u = Math.max(h.r, h.g, h.b) * .10; c.setXYZ(i, c.getX(i) * (h.r * .82 + u), c.getY(i) * (h.g * .82 + u), c.getZ(i) * (h.b * .82 + u)); } return n; }
+    function tout(o) { return { body: o.body.map(function (x) { return { g: un(x.g), y: x.y }; }), roue: o.roue }; } return (TEINTES[k] = { fin: tout(f.fin), loin: f.loin === f.fin ? null : tout(f.loin) });
+  }
   ESPECES.soldat0 = ESPECES.soldat1 = ESPECES.soldat2 = simples(humain.concat('body')); ESPECES.toiletNight = ESPECES.toilet;
   var FORME = { toiletNight: 'toilet' }, PETIT = { jaw: 1, oreille: 1, oreilleL: 1, oreilleR: 1 };
   function a(p, x, y, z) { p = p && p.position; return p && Math.abs(p.x - x) + Math.abs(p.y - y) + Math.abs(p.z - z) < .02; }
@@ -62,14 +72,17 @@
     else if (!p && u.wingL && u.tail && u.head && a(u.head, 0, .66, -.04) && a(u.wingL, -.2, .58, .12)) r = 'pikou';
     else if (!p && u.legL && u.armR && u.body && u.body.isMesh && !u.head && a(u.legL, -.13, .78, 0) && a(u.armL, -.37, 1.4, 0)) r = m.scale.x > 1.05 ? 'soldat2' : m.children.some(function (c) { return c.isMesh && c !== u.body; }) ? 'soldat1' : 'soldat0';
     else if (p && !u.mats && p.tail && p.legL && a(p.body, 0, .3, 0) && a(p.tail, 0, .06, .12) && a(p.head, 0, .38, 0)) { var t = 0; m.traverse(function (x) { if (x.isMesh) t += (x.geometry.index || x.geometry.attributes.position).count; }); if (t === 792) r = 'singe'; } // les singes à chapeau et à barbe gardent leur modèle
+    else if (p && p.wheels && p.wheels.length === 4 && p.body && p.pilot && p.steer) r = 'kart';
     return (u.mcBete = r);
   }
   function sculpter(m, n) {
-    var f = formes[FORME[n] || n], u = m.userData, L = ESPECES[n](m), M0 = lesMats(), pieces = [], plis = {}, tout = !u.mats || n === 'lumi'; if (!f) return null;
+    var f = formes[FORME[n] || n], u = m.userData, L = ESPECES[n](m), M0 = lesMats(), pieces = [], plis = {}, tout = !u.mats || n === 'lumi'; if (!f) return null; if (n === 'kart') { f = teinter(f, m); if (!f.loin) f.loin = f.fin; }
     if (L.some(function (q) { return !q[1] || !q[1].isObject3D; })) return null;
     function mesh(geo, i, q, d) { var x = new K.Mesh(geo, M0[0]); x.castShadow = !tel && !PETIT[q]; x.receiveShadow = false; x.userData.mcHeros = 1; x.userData.g = [f.fin[q][i].g, f.loin[q][i].g]; pieces.push(x); if (d) d.add(x); return x; }
     L.forEach(function (q) {
       var o = q[1], F = f.fin[q[0]]; if (!F) return;
+      if (n === 'kart' && q[0] === 'body') o.children.slice().forEach(function (x) { if (!x.isMesh) o.remove(x); }); // volant et pilote font partie de la pièce sculptée
+      if (n === 'batville') o.children.slice().forEach(function (x) { if (x.isMesh && x.material.vertexColors) o.remove(x); }); else
       o.children.slice().forEach(function (x) { if (!x.isMesh || !(tout || u.mats.indexOf(x.material) >= 0)) return; if (x.children.length) x.geometry = new K.Geo(); else o.remove(x); });
       if (o.isMesh) { o.geometry = F[0].g; o.material = M0[0]; o.userData.mcHeros = 1; o.userData.g = [F[0].g, f.loin[q[0]][0].g]; pieces.push(o); }
       else { mesh(F[0].g, 0, q[0], o); if (F[1]) { var G = new K.Group(); G.position.y = F[1].y; G.userData.mcPli = 1; o.children.slice().forEach(function (x) { if (x.position.y < F[1].y && !x.userData.mcHeros && !x.userData.mcNoeud) { G.add(x); x.position.y -= F[1].y; } }); mesh(F[1].g, 1, q[0], G); o.add(G); plis[q[0]] = G; } }
@@ -88,6 +101,7 @@
       T = .25; var L = g.enemies.list; for (i = 0; i < L.length && neufs < 6; i++) { e = L[i]; if (e.model.userData.mcBete === undefined) e.model.userData.mcBete = ESPECES[e.type] ? e.type : null; n = e.model.userData.mcBete; if (n && voir(e.model, n)) neufs++; }
       // les compagnons du joueur, par leur nom : ce sont eux qu'on voit de plus près
       [[g.creatures && g.creatures.pet && g.creatures.pet.model], [g.amis && g.amis.pikou], [g.part2 && g.part2.monsters && g.part2.monsters.pet && g.part2.monsters.pet.model]].forEach(function (q) { var m = q[0]; if (m && m.isObject3D && m.parent && (n = espece(m)) && voir(m, n)) neufs++; });
+      L = g.vehicles.list; for (i = 0; i < L.length && neufs < 8; i++) { var vm = L[i].group || L[i].mesh || L[i].model; if (!vm || !vm.parent) continue; if (L[i].kind === 'kart') n = 'kart'; else if (L[i].kind === 'bat-ville') n = 'batville'; else continue; vm.userData.mcBete = n; if (voir(vm, n)) neufs++; }
       L = M.listeCreatures; for (i = 0; i < L.length && neufs < 8; i++) { n = espece(L[i].m); if (n && L[i].m.parent && voir(L[i].m, n)) neufs++; }
     }
     tour++; for (i = faites.length - 1; i >= 0; i--) {
