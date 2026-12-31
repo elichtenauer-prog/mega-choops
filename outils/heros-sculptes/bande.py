@@ -8,7 +8,7 @@ class Bande(Repos):
     def __init__(s,n,pal={},**k):
         super().__init__(pal,**k); d=pathlib.Path(__file__).parent/'visages'; v=np.load(d/f'{n}.npy'); s.c['skin']=v[:3]
         a=np.asarray(Image.open(d/f'{n}.png'),np.float32)/255; s.vis=np.concatenate([np.where(a[...,:3]<=.04045,a[...,:3]/12.92,((a[...,:3]+.055)/1.055)**2.4),a[...,3:]],-1)
-    def ht(s,p): return ((p-s.H)@s.M)/s.o['R']
+    def ht(s,p): return ((p-s.H)@s.M)/s.o['R']*A(*s.o.get('gros',(1,1,1)))    # gros : tête un peu plus large sous les coiffures de la boutique
     def h(s,p): q=s.ht(p); q[:,0]/=SX; return q
     # ---------- tête
     def tete(s,q):

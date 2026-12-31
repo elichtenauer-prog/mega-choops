@@ -9,4 +9,8 @@ if n != 1: sys.exit('balise heros-corps introuvable')
 a = 's.render(o,l),e[h.id]=s.domElement.toDataURL()'
 if s.count(a) != 1: sys.exit('portraits introuvables')
 s = s.replace(a, 's.render(o,l),e[h.id]=window.MCHeros&&window.MCHeros.portraits&&window.MCHeros.portraits[c]||s.domElement.toDataURL()')
+for a, b in (("Chapeau d'exploratrice et grand sac : rien ne lui échappe.", "Chapeau à plume, corde et boussole : rien ne lui échappe."),
+             ("Salopette, ceinture à outils et lunettes de soudeuse.", "Lunettes de soudeuse, ceinture à outils et grand gant mécanique.")):
+    if s.count(a) != 1: sys.exit('texte du héros introuvable : ' + a)
+    s = s.replace(a, b)
 f.write_text(s, encoding='utf-8'); print('héros sculptés branchés')

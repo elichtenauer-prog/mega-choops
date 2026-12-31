@@ -54,7 +54,7 @@ def bosse(p,n,g):   # petits reliefs de matière : rend la hauteur (m)
     if g==PE: return .00025*noise(p,300)
     return .0003*noise(p,90)
 def sculpter(n,essai=False):
-    t0=time.time(); d=H[n]; s=Repos(d['pal'],**d['k']) if n==4 else Bande(n%5 if n>4 else n,d['pal'],**d['k']); s.c.setdefault('roll',s.c['olive']); s.c.update(t1=A(.62,.62,.62),t2=A(.62,.62,.62),t3=A(.62,.62,.62),t4=A(.85,.85,.85)); s.c.setdefault('or_',hexa('b98f48')); s.c['tan2']=hexa('a08358'); s.c['teal3']=s.c['teal']*.78; s.c['cream2']=s.c['cream']*.86
+    t0=time.time(); d=H[n]; s=Repos(d['pal'],**d['k']) if n==4 else Bande(n%5 if n>4 else n,d['pal'],**{**d['k'],**(dict(gros=(.89,.93,.99)) if n>4 else {})}); s.c.setdefault('roll',s.c['olive']); s.c.update(t1=A(.62,.62,.62),t2=A(.62,.62,.62),t3=A(.62,.62,.62),t4=A(.85,.85,.85)); s.c.setdefault('or_',hexa('b98f48')); s.c['tan2']=hexa('a08358'); s.c['teal3']=s.c['teal']*.78; s.c['cream2']=s.c['cream']*.86
     P_=d['p']; F={}
     for nom,*_ in P_: F[nom]=getattr(s,nom)
     B=[]
