@@ -202,7 +202,7 @@
   var cine = null, cineEl = null;
   function installerCinema(O) {
     var g = O.game, pl = g.player, uc = pl.updateCamera, st = document.createElement('style');
-    st.textContent = '#ep-cine{position:fixed;inset:0;z-index:40;pointer-events:none;opacity:0;transition:opacity .35s}#ep-cine.on{opacity:1}#ep-cine i{position:absolute;left:0;right:0;height:11vh;background:#000}#ep-cine i:first-child{top:0}#ep-cine i:nth-child(2){bottom:0}#ep-cine p{position:absolute;left:8%;right:8%;bottom:2.4vh;margin:0;text-align:center;font:900 clamp(15px,2.6vh,26px) var(--text,Nunito,system-ui);color:#fff;text-shadow:0 2px 6px #000}#ep-cine button{position:absolute;right:16px;top:2.2vh;pointer-events:auto;font:800 14px var(--text,system-ui);color:#fff;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.5);border-radius:12px;padding:8px 14px}#ep-cine b{position:absolute;left:0;right:0;top:34%;text-align:center;font:900 min(34vh,240px)/1 "Lilita One",var(--text,system-ui);color:#ffd34d;text-shadow:0 8px 0 #a34a10,0 0 60px #ff8a2a}.ep-film #hud,.ep-film .tc,.ep-film #touch{opacity:0!important}#ep-flash{position:fixed;inset:0;z-index:39;background:#fff;opacity:0;pointer-events:none}';
+    st.textContent = 'html.ep-film #av-chip,html.ep-film #av-dialog{display:none!important}#ep-cine{position:fixed;inset:0;z-index:40;pointer-events:none;opacity:0;transition:opacity .35s}#ep-cine.on{opacity:1}#ep-cine i{position:absolute;left:0;right:0;height:11vh;background:#000}#ep-cine i:first-child{top:0}#ep-cine i:nth-child(2){bottom:0}#ep-cine p{position:absolute;left:8%;right:8%;bottom:2.4vh;margin:0;text-align:center;font:900 clamp(15px,2.6vh,26px) var(--text,Nunito,system-ui);color:#fff;text-shadow:0 2px 6px #000}#ep-cine button{position:absolute;right:16px;top:2.2vh;pointer-events:auto;font:800 14px var(--text,system-ui);color:#fff;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.5);border-radius:12px;padding:8px 14px}#ep-cine b{position:absolute;left:0;right:0;top:34%;text-align:center;font:900 min(34vh,240px)/1 "Lilita One",var(--text,system-ui);color:#ffd34d;text-shadow:0 8px 0 #a34a10,0 0 60px #ff8a2a}.ep-film #hud,.ep-film .tc,.ep-film #touch{opacity:0!important}#ep-flash{position:fixed;inset:0;z-index:39;background:#fff;opacity:0;pointer-events:none}';
     document.head.appendChild(st); cineEl = document.createElement('div'); cineEl.id = 'ep-cine'; cineEl.innerHTML = '<i></i><i></i><p></p><b></b><button>Passer ▶</button>'; document.body.appendChild(cineEl);
     cineEl.querySelector('button').addEventListener('click', function () { if (cine) finCine(O); }); cineEl.querySelector('button').style.display = 'none';
     pl.updateCamera = function (cam, dt) { if (!cine) return uc.call(pl, cam, dt); var p = cine.L[cine.i]; if (p && p.cam) { p.cam(min(1, cine.t / p.d), cam, cine.t); var s = g.effects.shake; if (s > 0) { cam.position.x += (Math.random() - .5) * s * .3; cam.position.y += (Math.random() - .5) * s * .3; } cam.updateProjectionMatrix(); } };
@@ -222,6 +222,10 @@
   ES.cinema = jouerCine;
   function vers(cam, x, y, z, tx, ty, tz, fov) { cam.position.set(x, y, z); cam.up.set(0, 1, 0); cam.fov = fov || 60; cam.lookAt(tx, ty, tz); }
   function doux(k) { return k * k * (3 - 2 * k); }
+  // prêtés au vol et à la Lune (monde-espace.js, monde-lune.js)
+  ES.film = { vivre: vivreCine, vers: vers, doux: doux, gros: gros, actif: function () { return !!cine; }, stop: function (O) { if (cine) finCine(O); } };
+  ES.outils = { cyl: cyl, mat: mat, toile: toile, son: function () { return son.apply(null, arguments); }, gronde: function (n) { gronde(n); } };
+  ES.modeles = { fusee: modeleFusee, soucoupe: modeleSoucoupe, zoublon: modeleZoublon, vache: modeleVache, drone: modeleDrone, antenne: modeleAntenne };
 
   // ---------- 5. la soucoupe à piloter ----------
   function Soucoupe(O) {
@@ -259,7 +263,7 @@
     var p = this._c.copy(c).addScaledVector(d, -D); if (this._camD == null) { cam.position.copy(p); this._camD = 1; } cam.position.lerp(p, min(1, dt * 9)); cam.up.set(0, 1, 0); cam.fov += (72 + this.speed * .5 - cam.fov) * min(1, dt * 3); cam.updateProjectionMatrix(); cam.lookAt(c.addScaledVector(d, 20)); this.camPos.copy(cam.position); this.camDir.copy(d);
   };
   SP.onExit = function () { this.rayon = false; };
-  ES.Soucoupe = Soucoupe; ES.modeles = { fusee: modeleFusee, soucoupe: modeleSoucoupe, zoublon: modeleZoublon, vache: modeleVache, drone: modeleDrone };
+  ES.Soucoupe = Soucoupe;
 
   // ---------- 6. les missions ----------
   // étapes : 0 rencontrer Comète · 1 les 4 préparatifs · 2 le dire à Comète · 3 rendre les vaches · 4 parler avec les Zoublons (musique)
@@ -597,12 +601,12 @@
     },
     objectif: function () {
       var s = this.s, e = s.etape, t = null, d = this.O.game.player.vehicle === this.souc;
-      if (e === 0) t = '👩‍🔬 Parle au Professeur Comète, près de la salle de contrôle';
-      else if (e === 1) t = nbTaches(s) < 4 ? '🚀 Préparatifs ' + nbTaches(s) + ' / 4 : suis le rayon jaune' : '👩‍🔬 Tout est prêt : retourne voir le Professeur Comète';
-      else if (e === 2) t = '👩‍🔬 Parle au Professeur Comète'; else if (e === 3) t = '🛸 Tire sur les soucoupes ! Vaches libérées : ' + s.vaches.length + ' / 5';
-      else if (e === 4) t = '🛸 Va voir la soucoupe tombée près de la plage'; else if (e === 5) t = s.cellules.length < 3 ? '🔋 Piles de la soucoupe : ' + s.cellules.length + ' / 3 (rayons verts)' : '👽 Rapporte les 3 piles à Zoubi';
+      if (e === 0) t = '👩‍🔬 Parle au Professeur Comète';
+      else if (e === 1) t = nbTaches(s) < 4 ? '🚀 Préparatifs : ' + nbTaches(s) + ' / 4' : '👩‍🔬 Retourne voir le Professeur Comète';
+      else if (e === 2) t = '👩‍🔬 Parle au Professeur Comète'; else if (e === 3) t = '🛸 Vaches libérées : ' + s.vaches.length + ' / 5';
+      else if (e === 4) t = '🛸 Va voir la soucoupe tombée'; else if (e === 5) t = s.cellules.length < 3 ? '🔋 Piles de la soucoupe : ' + s.cellules.length + ' / 3' : '👽 Rapporte les 3 piles à Zoubi';
       else if (e === 6) t = '🤖 Va défendre la soucoupe de Zoubi'; else if (e === 7) t = !d ? '🛸 Monte dans la soucoupe de Zoubi' : '🐮 Ramène les vaches au pré : ' + s.enclos.length + ' / 4';
-      else if (e === 8) t = '🛗 Prends l\'ascenseur de la tour et entre dans la capsule';
+      else if (e === 8) t = '🛗 Monte dans la fusée';
       return t ? '🎯 ' + t : '';
     },
     // où aller maintenant (le grand rayon jaune)

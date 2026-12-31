@@ -6,7 +6,7 @@ import pathlib, re, sys
 f = pathlib.Path(__file__).resolve().parent.parent / 'jouer' / 'index.html'
 s = f.read_text(encoding='utf-8')
 VERSION = 1
-MONDES = []   # exemple : ['monde-chevaliers.js', 'monde-romains.js']
+MONDES = ['monde-espace.js', 'monde-lune.js']
 def une(a, b):
     global s
     n = s.count(a)
