@@ -8,7 +8,7 @@
   'use strict';
   var OC = window.MCOcean; if (!OC) return;
   var REG = { VIDE: 9, BAS: 44, GRAND: 600, RAYON: 330, PRES: 115, LOIN: 155 }, bas = Math.floor, hyp = Math.hypot, max = Math.max;
-  var G, W, I, K, cols = null, GR = [], morceaux = [], tic = 0, cle = '', decor = [], V, pret = false, C = { groupes: GR, actif: true };
+  var G, W, I, K, cols = null, GR = [], morceaux = [], tic = 0, cle = '', decor = [], V, clefs = new Set(), pret = false, C = { groupes: GR, actif: true };
 
   // colonne -> [hauteur du dessous, groupe]
   function sonder() {
@@ -36,22 +36,27 @@
     bords.forEach(function (q) { cols.set(q[0], [q[1], q[2]]); });
     var S = new Set(); cols.forEach(function (v, k) { var p = k.split(','); S.add((p[0] >> 5) + ',' + (p[1] >> 5)); });
     morceaux = []; S.forEach(function (k) { var p = k.split(','); for (var cy = REG.BAS >> 5; cy < 8; cy++) morceaux.push([+p[0], cy, +p[1]]); });
-    pret = true;
+    pret = true; clefs = new Set(morceaux.map(function (q) { return q.join(); }));
+    if (!C.fait) { C.fait = 1; var m0 = W.mesh; W.mesh = function (c) { m0.call(W, c); if (I.world === 'iles' && c.meshes && c.meshes.length && clefs.has(c.cx + ',' + c.cy + ',' + c.cz)) try { morceau(c); } catch (e) { if (!C.erreur) { C.erreur = e; console.error('ciel', e); } } }; }
   }
   function groupeDe(x, y, z) { var c = cols.get(bas(x) + ',' + bas(z)); return c && y >= c[0] - .6 ? c[1] : 0; }
   function cache(id) { return id > 0 && !GR[id - 1].vu; }
 
   // range l'index d'une géométrie : ce qui se dessine d'abord, ce qui est caché ensuite
   function ranger(geo) {
-    var d = geo.userData || (geo.userData = {}), ix = geo.index, P = geo.attributes.position, N = geo.attributes.normal; if (!P || d.mcCiel === cle && d.mcIx === ix) return; d.mcCiel = cle; d.mcIx = ix;
-    var a = ix ? ix.array : null, n = a ? a.length : P.count, vus = [], hors = 0, i, k, x, y, z, u;
+    var d = geo.userData || (geo.userData = {}), ix = geo.index, P = geo.attributes.position, N = geo.attributes.normal; if (!P || d.mcCiel === cle && d.mcIx === ix) return true;
+    if (!d.mcG && (!P.array || ix && !ix.array)) return false;   // sur téléphone, la mémoire de ce morceau est déjà rendue : il faut le refaire
+    if (d.mcG && !d.mcAny) { d.mcCiel = cle; d.mcIx = ix; return true; }
+    if (ix && !ix.array) ix.array = d.mcSrc.slice();
+    d.mcCiel = cle; d.mcIx = ix; var a = ix ? ix.array : null, n = a ? a.length : P.count, vus = [], hors = 0, i, k, x, y, z, u;
     if (!d.mcG || d.mcGn !== n) { d.mcG = new Uint8Array(n / 3); d.mcGn = n; d.mcSrc = a ? a.slice() : null; d.mcAny = false; for (i = 0; i < n; i += 3) { x = y = z = 0; for (k = 0; k < 3; k++) { u = a ? a[i + k] : i + k; x += P.getX(u); y += P.getY(u); z += P.getZ(u); if (N && Math.abs(N.getY(u)) + Math.abs(N.getX(u)) + Math.abs(N.getZ(u)) > .5) { x -= N.getX(u) * .3; y -= N.getY(u) * .3; z -= N.getZ(u) * .3; } } if (d.mcG[i / 3] = groupeDe(x / 3, y / 3, z / 3)) d.mcAny = true; } }
-    if (!d.mcAny) return;
-    if (!a) { for (i = 0; i < n / 3; i++) if (cache(d.mcG[i])) hors++; geo.setDrawRange(0, hors > n / 6 ? 0 : Infinity); return; }
+    if (!d.mcAny) { d.mcSrc = null; return true; }
+    if (!a) { for (i = 0; i < n / 3; i++) if (cache(d.mcG[i])) hors++; geo.setDrawRange(0, hors > n / 6 ? 0 : Infinity); return true; }
     var s = d.mcSrc, o = 0, f; for (f = 0; f < 2; f++) for (i = 0; i < n; i += 3) { var c = cache(d.mcG[i / 3]); if (c === !!f) { a[o++] = s[i]; a[o++] = s[i + 1]; a[o++] = s[i + 2]; if (c) hors++; } }
-    ix.needsUpdate = true; geo.setDrawRange(0, hors ? n - hors * 3 : Infinity);
+    ix.needsUpdate = true; geo.setDrawRange(0, hors ? n - hors * 3 : Infinity); return true;
   }
-  function appliquer() { for (var i = 0; i < morceaux.length; i++) { var q = morceaux[i], c = W.chunk(q[0], q[1], q[2]); if (!c || !c.meshes) continue; for (var j = 0; j < c.meshes.length; j++) { var m = c.meshes[j]; if (m.geometry && m.geometry.attributes.position) ranger(m.geometry); if (m.children.length) for (var h = 0; h < m.children.length; h++) { var e = m.children[h]; if (e.isMesh && e.geometry && !e.isInstancedMesh) ranger(e.geometry); } } } }
+  function appliquer() { for (var i = 0; i < morceaux.length; i++) { var q = morceaux[i], c = W.chunk(q[0], q[1], q[2]); if (c && c.meshes && !morceau(c)) W.dirty.add(c); } }
+  function morceau(c) { var ok = true; for (var j = 0; j < c.meshes.length; j++) { var m = c.meshes[j]; if (m.geometry && m.geometry.attributes.position && !ranger(m.geometry)) ok = false; if (m.children.length) for (var h = 0; h < m.children.length; h++) { var e = m.children[h]; if (e.isMesh && e.geometry && !e.isInstancedMesh && !ranger(e.geometry)) ok = false; } } return ok; }
 
   function choisir() {
     var p = G.player.vehicle ? G.player.vehicle.pos : G.player.pos, k = '';
