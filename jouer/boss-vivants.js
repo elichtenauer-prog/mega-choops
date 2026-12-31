@@ -582,7 +582,7 @@
     if (game) return; F = window.MCForge; K = F && F.kit(); if (!K || !REG.ACTIF) return; game = g; I = K.I; V = new K.V3(); V2 = new K.V3(); V3 = new K.V3(); Q = g.camera.quaternion.clone();
     leger = !!(g.touch || g.low); var E = g.enemies, u0 = E.update;
     E.update = function (dt) {
-      try { for (var i = 0; i < this.list.length; i++) { var e = this.list[i]; if (!e.mcM && !e.mcVu) { e.mcVu = 1; var r = e.model && e.model.userData.rig; if (r && r.bones.hips && e.anim && (STYLES[e.type] || (REG.PETITS && e.def.miniboss && r.bones.shL && r.bones.thL && e.anim.c && e.anim.c.gait === 'biped'))) habiller(e); } } if (chutes.length) chutesImage(dt || 0.016); } catch (er) { erreur(er); }
+      try { for (var i = 0; i < this.list.length; i++) { var e = this.list[i]; if (!e.mcM && !e.mcVu) { e.mcVu = 1; var r = e.model && e.model.userData.rig; if (r && r.bones && r.bones.hips && e.anim && (STYLES[e.type] || (REG.PETITS && e.def.miniboss && r.bones.shL && r.bones.thL && e.anim.c && e.anim.c.gait === 'biped'))) habiller(e); } } if (chutes.length) chutesImage(dt || 0.016); } catch (er) { erreur(er); }
       return u0.apply(this, arguments);
     };
   }

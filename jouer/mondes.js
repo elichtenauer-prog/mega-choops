@@ -47,7 +47,7 @@
   M.pas = function (game) {
     G = game; W = game.world; game.mondes = M; if (!communs) communs = new Set();
     var pas0 = game.step;
-    var ailleurs = null, css = document.createElement('style'); css.textContent = 'body.mc-ailleurs #tv-bt,body.mc-cine-on #tv-bt{display:none!important}'; document.head.appendChild(css);   // pas de bouton « Carte » là où la carte ne sert pas
+    var ailleurs = null, css = document.createElement('style'); css.textContent = 'body.mc-ailleurs #tv-bt,body.mc-ailleurs #nv-but,body.mc-ailleurs #nv-coque,body.mc-ailleurs #nv-vise,body.mc-ailleurs #tv-chaud,body.mc-cine-on #tv-bt{display:none!important}'; document.head.appendChild(css);   // pas de bouton « Carte » là où la carte ne sert pas
     game.step = function (dt) {
       if (I && ailleurs !== (I.world !== 'iles')) { ailleurs = I.world !== 'iles'; document.body.classList.toggle('mc-ailleurs', ailleurs); }
       if (demande) { var d = demande; demande = null; try { executer(d); } catch (e) { console.error('mondes', e); if (d.id !== 'iles' && cour) try { quitter(d); } catch (e2) { console.error('mondes', e2); } charge = null; ecran(false); } }
