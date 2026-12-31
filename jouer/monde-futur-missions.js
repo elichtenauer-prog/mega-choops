@@ -28,7 +28,7 @@
     [-267, S + 3, -52.3, PI, 'DESCENDS\nPAR LE PUITS', 'Cherche sur la maison en briques, au sud.']
   ];
   var PUITS = [-286, -66], CAVE = [-285.5, 7.1, -66];
-  var MIR = { src: [-32, -338], P: [[-2, -338], [-2, -362], [-26, -362], [-26, -380]], ok: [3, 3, 3, 1], fin: [16, -380] };
+  var MIR = { src: [-32, -338], P: [[-2, -338], [-2, -362], [-26, -362], [-26, -380]], ok: [1, 3, 3, 1], fin: [16, -380] };
   var COULEURS = [['#ff4b4b', 'le rouge'], ['#ffb13a', 'l\'orange'], ['#ffe14d', 'le jaune'], ['#4be07a', 'le vert'], ['#4d9bff', 'le bleu']];
 
   function autour(c, r, n, f) { for (var i = 0; i < n; i++) { var a = i * 2 * PI / n; f(c[0] + r * cos(a), c[1] + r * sin(a), i, a); } }
@@ -92,7 +92,7 @@
       { bip: ['Bip... la moitié de la ville est dans le noir ! La centrale du volcan est en panne.', 'Au nord, il y a un vieux laser et 4 miroirs. Il faut guider le rayon jusqu\'au capteur de la centrale !'] },
       { va: { x: -16, y: S, z: -344, r: 18, h: 8 }, aide: 'Vole vers le nord, jusqu\'aux miroirs, au pied du volcan.' },
       { aide: 'Tourne chaque miroir avec [E] pour guider le rayon jusqu\'au capteur.', progres: function (O, q) { return q.compte(4) + '/4'; }, cible: function (O, q) { var k = min(3, q.compte(4)); return { x: MIR.P[k][0], y: S, z: MIR.P[k][1] }; },
-        debut: function (O, q) { var K = O.K, m = q.mem; m.o = [1, 0, 2, 3].map(function (o, k) { return q.a(k) ? MIR.ok[k] : o; }); m.g = MIR.P.map(function (p) { var g = new K.Group(); K.Ln(g, [[1.4, .3, 1.4, 0, .15, 0, 0x3a4660], [.2, 1, .2, 0, .6, 0, 0xaab4c4]]); var v = new K.Mesh(new K.Box(2.6, 2.2, .14), new K.Phong({ color: 0xcfeeff, shininess: 120 })), c = new K.Mesh(new K.Box(2.8, 2.4, .08), new K.Basic({ color: 0xffd34d })), t = new K.Group(); t.add(v, c); t.position.y = 2; g.add(t); g.userData.t = t; g.userData.c = c; g.position.set(p[0], S, p[1]); return q.temp(g); });
+        debut: function (O, q) { var K = O.K, m = q.mem; m.o = [0, 1, 2, 3].map(function (o, k) { return q.a(k) ? MIR.ok[k] : o; }); m.g = MIR.P.map(function (p) { var g = new K.Group(); K.Ln(g, [[1.4, .3, 1.4, 0, .15, 0, 0x3a4660], [.2, 1, .2, 0, .6, 0, 0xaab4c4]]); var v = new K.Mesh(new K.Box(2.6, 2.2, .14), new K.Phong({ color: 0xcfeeff, shininess: 120 })), c = new K.Mesh(new K.Box(2.8, 2.4, .08), new K.Basic({ color: 0xffd34d })), t = new K.Group(); t.add(v, c); t.position.y = 2; g.add(t); g.userData.t = t; g.userData.c = c; g.position.set(p[0], S, p[1]); return q.temp(g); });
           var s = new K.Group(); K.Ln(s, [[1.4, 1.6, 1.4, 0, .8, 0, 0x2a3350], [1.2, .5, .5, .9, 2, 0, 0xff5ac0]]); s.position.set(MIR.src[0], S, MIR.src[1]); q.temp(s); var f = new K.Group(); K.Ln(f, [[1, 5, 4, .6, 2.5, 0, 0x2a3350]]); m.cap = new K.Mesh(new K.Cyl(1.3, 1.3, .3, 20), new K.Basic({ color: 0x553344 })); m.cap.rotation.z = PI / 2; m.cap.position.set(0, 2, 0); f.add(m.cap); f.position.set(MIR.fin[0], S, MIR.fin[1]); q.temp(f); m.r = [0, 1, 2, 3, 4].map(function () { var b = new K.Mesh(new K.Box(1, .16, .16), new K.Basic({ color: 0xff4ad0 })); return q.temp(b); }); },
         update: function (dt, O, q) { var m = q.mem, x = MIR.src[0] + 1.5, z = MIR.src[1], dx = 1, dz = 0, i, k = 0; m.r.forEach(function (b) { b.visible = false; });
           for (i = 0; i < 5; i++) { var but = i < 4 ? MIR.P[i] : MIR.fin, tx = but[0] - x, tz = but[1] - z, l = hyp(tx, tz), vise = tx * dx + tz * dz > l - .6, b = m.r[i], long = vise ? l : 34; b.visible = true; b.scale.x = long; b.position.set(x + dx * long / 2, S + 2, z + dz * long / 2); b.rotation.y = -Math.atan2(dz, dx); if (!vise) break; if (i === 4) { k = 5; break; } x = but[0]; z = but[1]; var a = m.o[i] * PI / 4, nx = sin(a), nz = cos(a), d = dx * nx + dz * nz; if (!q.a(i) && m.o[i] === MIR.ok[i]) { q.met(i); O.son('key'); O.eclat(x, S + 2, z, [0xff7ae0, 0xffffff], 26); O.toast('✨ Clac ! Le miroir ' + (i + 1) + ' est bien réglé.', '#ff9ae0'); } if (abs(d) < .1) break; dx -= 2 * d * nx; dz -= 2 * d * nz; if (abs(dx) < .01) dx = 0; if (abs(dz) < .01) dz = 0; if (!q.a(i)) { var b2 = m.r[i + 1]; b2.visible = true; b2.scale.x = 26; b2.position.set(x + dx * 13, S + 2, z + dz * 13); b2.rotation.y = -Math.atan2(dz, dx); break; } }
@@ -219,7 +219,7 @@
   function oeilCombat() { }
 
   window.MCMondes.module('futur', F.missions('futur', L));
-  F.Neo.L_MISSIONS = L;
+  N.donnees = { GRAF: GRAF, MIR: MIR, SOCLE: SOCLE, BON: BON, PLACES: PLACES, DAL: DAL };
 
   /* ---------- les habitants, ta voiture, Bip, les portes : toujours là ---------- */
   window.MCMondes.module('futur', {

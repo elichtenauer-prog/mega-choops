@@ -30,7 +30,7 @@
     }, true);
   }
   // un voile de couleur sur l'écran : F.voile('#0f0', .4, 1.2) puis il s'efface
-  F.voile = function (couleur, force, duree) { if (!ui.voile) return; ui.voile.style.background = couleur; F._v = { f: force, t: 0, d: duree || 1 }; };
+  F.voile = function (couleur, force, duree) { var v = ui.voile; if (!v) return; v.style.transition = 'none'; v.style.background = couleur; v.style.opacity = force; void v.offsetWidth; v.style.transition = 'opacity ' + (duree || 1) + 's ease-out'; v.style.opacity = 0; };
 
   /* ---------- choix ---------- */
   // F.choix(O, personnage, question, ['réponse 1', ...], function (i) {})
@@ -81,7 +81,6 @@
   function camVehicule() { var v = G.player.vehicle; if (!v || v.camFut || !v.camera) return; v.camFut = true; var c0 = v.camera; v.camera = function (cam, dt) { if (cin && cin.tp > 0) return camCine(cam); return c0.call(this, cam, dt); }; }
 
   function tic(dt, O) {
-    if (F._v && ui.voile) { var w = F._v; w.t += dt; ui.voile.style.opacity = max(0, w.f * (1 - w.t / w.d)); if (w.t >= w.d) { ui.voile.style.opacity = 0; F._v = null; } }
     camVehicule(); if (cin) ticCine(dt);
     if (dia) { dia.t -= dt; var d = dia, p = O.game.player.pos; if (d.n && d.n.x != null && !d.L[d.i].n && hyp(p.x - d.n.x, p.z - d.n.z) > 16) { dia = null; O.finDire(); } else if (d.t <= 0 || (d.t < 60 && O.pressE('la suite'))) suivante(); }
     if (chx) { var q = O.game.player.pos; if (chx.n && chx.n.x != null && hyp(q.x - chx.n.x, q.z - chx.n.z) > 14) { chx = null; ui.choix.classList.remove('on'); } }
@@ -184,9 +183,9 @@
   };
 
   // Bip suit le joueur dans les deux mondes
-  F.compagnon = function (O) { var g = F.bip(O.K), p = O.game.player.pos; g.visible = false; O.racine.add(g); (O.persos || (O.persos = {})).bip = { id: 'bip', nom: 'Bip', ico: '🤖', col: '#c05a10', pitch: 1.9, m: g, x: p.x, y: p.y, z: p.z, h: 1.4, talkT: 0 }; };
+  F.compagnon = function (O) { var g = F.bip(O.K), p = O.game.player.pos; g.visible = false; g.scale.setScalar(.72); O.racine.add(g); (O.persos || (O.persos = {})).bip = { id: 'bip', nom: 'Bip', ico: '🤖', col: '#c05a10', pitch: 1.9, m: g, x: p.x, y: p.y, z: p.z, h: 1.4, talkT: 0 }; };
   F.ticCompagnon = function (dt, O, oui) {
-    var b = O.persos.bip; if (!b) return; var P = O.game.player, p = P.pos, a = P.yaw, x = p.x + cos(a) * 1.5 + sin(a) * .5, z = p.z - sin(a) * 1.5 + cos(a) * .5, d = hyp(x - b.x, z - b.z), k = min(1, dt * 4); if (d > 25 || abs(b.y - p.y) > 25) k = 1; b.x += (x - b.x) * k; b.z += (z - b.z) * k; b.y += (p.y + .35 - b.y) * min(1, k * 1.3); b.talkT = max(0, b.talkT - dt);
+    var b = O.persos.bip; if (!b) return; var P = O.game.player, p = P.pos, a = P.yaw, x = p.x + cos(a) * 1.5 - sin(a) * .6, z = p.z - sin(a) * 1.5 - cos(a) * .6, d = hyp(x - b.x, z - b.z), k = min(1, dt * 4); if (d > 25 || abs(b.y - p.y) > 25) k = 1; b.x += (x - b.x) * k; b.z += (z - b.z) * k; b.y += (p.y + .35 - b.y) * min(1, k * 1.3); b.talkT = max(0, b.talkT - dt);
     b.m.visible = oui && !P.vehicle; b.m.position.set(b.x, b.y + sin(O.t * 2.3) * .12, b.z); var r = (b.talkT > 0 ? Math.atan2(-(p.x - b.x), -(p.z - b.z)) : a) - b.m.rotation.y; b.m.rotation.y += Math.atan2(sin(r), cos(r)) * min(1, dt * 6); b.m.userData.yeux.color.set(b.talkT > 0 && bas(O.t * 9) % 2 ? 0xffffff : 0x6ff0ff); b.m.userData.anses.rotation.x = b.talkT > 0 ? sin(O.t * 12) * .5 : 0;
   };
 
