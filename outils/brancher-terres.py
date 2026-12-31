@@ -12,4 +12,5 @@ if len(m) != 1: sys.exit('ocean-histoire.js introuvable : lancer brancher-ocean.
 s = s.replace(m[0], ''.join(f'<script src="{n}?v={VERSION}"></script>' for n in FICHIERS if (f.parent / n).exists()) + m[0])
 # les fichiers de l'océan modifiés pour les Terres Vivantes : nouvelle version
 for n, v in (('ocean.js', 4), ('ocean-eau.js', 4), ('ocean-ville.js', 4), ('ocean-histoire.js', 4)): s = re.sub(rf'src="{re.escape(n)}\?v=\d+"', f'src="{n}?v={v}"', s)
+v = re.findall(r'<script src="ocean-ville\.js\?v=\d+"></script>', s)[0]; s = s.replace(v, v + f'<script src="terres-ville.js?v={VERSION}"></script>')
 f.write_text(s, encoding='utf-8'); print('branché')

@@ -77,6 +77,24 @@
   bat('maison3', -312, -210, -303, -201, 'N', { et: 2, mur: JAUNE, toit: 'pente', tc: TUILE2, vol: 0x7a4a2a, maison: 1, cotes: 1 });
   bat('maison4', -297, -209, -288, -200, 'N', { et: 2, mur: SAUGE, toit: 'pignon', tc: ARDOISE, vol: 0xf7f2e8, maison: 1, cotes: 1 });
   bat('maison5', -282, -210, -273, -201, 'N', { et: 1, mur: LILAS, toit: 'pignon', tc: 0x8a4a6a, vol: 0x6a4a9a, maison: 1, cotes: 1 });
+  // --- le quartier du Phare (31.12) : la rue x = -352 continue vers le sud, sur un nouveau morceau de presqu'île ---
+  OC.lieu({ id: 'phareville', nom: 'Le quartier du Phare', x: -354, z: -165, terre: { r: 58, h: 22 } });
+  bat('musee', -371, -213, -359, -198, 'E', { et: 2, mur: 0xf4ead2, toit: 'plat', nom: 'MUSÉE DES TRÉSORS', ec: 0x7a2a3a, tx: '#ffe0a0', vol: 0, cotes: 1 });
+  bat('pizzeria', -370, -196, -359, -187, 'E', { et: 3, mur: CORAIL, toit: 'pente', tc: TUILE, nom: 'PIZZA VOLANTE', ec: 0x2f7a3a, tx: '#fff4c8', store: [0x3a9a4a, 0xffffff], vol: 0x3f7a4a, bal: 1 });
+  bat('musique', -370, -186, -359, -177, 'E', { et: 3, mur: LILAS, toit: 'mansarde', tc: ARDOISE2, nom: 'DO RÉ CHOOPS', ec: 0x5a3a8a, tx: '#ffd0f4', store: [0x7a5ab8, 0xffe04a], vol: 0x6a4a9a });
+  bat('immeuble4', -371, -174, -359, -159, 'E', { et: 6, mur: 0xdfe8ea, trim: 0x5ab8d8, toit: 'plat', nom: 'RÉSIDENCE DES MOUETTES', ec: 0x1f6a8a, bal: 2, vol: 0, cotes: 1, moderne: 1 });
+  bat('animalerie', -370, -156, -359, -147, 'E', { et: 2, mur: MENTHE, toit: 'pignon', tc: TUILE2, nom: 'POILS ET PLUMES', ec: 0x1f5a50, tx: '#ffe9b8', store: [0x2a7a6a, 0xfff2d8], vol: 0x2a6a5e });
+  bat('maison6', -369, -144, -360, -135, 'E', { et: 2, mur: JAUNE, toit: 'pente', tc: TUILE, vol: 0xf7f2e8, maison: 1, cotes: 1 });
+  bat('bonbons', -345, -192, -334, -183, 'O', { et: 2, mur: 0xffb8d8, toit: 'pignon', tc: 0x7ad4c0, nom: 'BONBONS BOUM', ec: 0xd23b8a, tx: '#fff27a', store: [0xff6ab0, 0xffffff], vol: 0x5ab8b4 });
+  bat('costumes', -345, -182, -334, -173, 'O', { et: 3, mur: SAUGE, toit: 'pente', tc: ARDOISE, nom: 'MILLE COSTUMES', ec: 0x2f3444, tx: '#ffd34d', store: [0x2f3444, 0xffd34d], vol: 0x4a7a4a, bal: 1 });
+  bat('tourchoops', -345, -170, -332, -157, 'O', { et: 9, mur: BLEU, trim: 0xffffff, toit: 'plat', nom: 'TOUR CHOOPS', ec: 0x24406a, tx: '#bff0ff', bal: 0, vol: 0, cotes: 1, moderne: 1 });
+  bat('pompiers', -345, -154, -331, -142, 'O', { et: 2, mur: 0xc83a2a, trim: 0xffffff, toit: 'plat', nom: 'POMPIERS', ec: 0x7a1a12, tx: '#ffffff', vol: 0, large: 5 });
+  bat('maison7', -344, -139, -335, -130, 'O', { et: 2, mur: ROSE, toit: 'pignon', tc: ARDOISE, vol: 0xf7f2e8, maison: 1, cotes: 1 });
+  // --- et depuis le 31.12, on entre PARTOUT : ce qu'il y a dedans (dans) et dans les étages (haut) ---
+  var DANS = { voiles: 'voiles', marin: 'logis', pharmacie: 'pharmacie', chaussures: 'chaussures', banque: 'banque', bijoux: 'bijoux', hotelplace: 'hotel', restaurant: 'resto', hotelmer: 'hotel', immeuble1: 'hall', immeuble2: 'surf', peintre: 'peintre', brocante: 'brocante', ville1: 'logis', ville2: 'logis', ville3: 'logis', immeuble3: 'logis', maison1: 'logis', maison2: 'logis', maison3: 'logis', maison4: 'logis', maison5: 'logis',
+    musee: 'musee', pizzeria: 'resto', musique: 'musique', immeuble4: 'hall', animalerie: 'animaux', maison6: 'logis', bonbons: 'bonbons', costumes: 'costumes', tourchoops: 'hall', pompiers: 'pompiers', maison7: 'logis' };
+  var HAUT = { banque: 'bureau', mairie: 'bureau', ecole: 'classe', tourchoops: 'bureau', musee: 'musee', garage: 'stock', cinema: 'stock', epicerie: 'stock', brocante: 'stock', librairie: 'stock', poste: 'bureau', arcade: 'jeux', jouets: 'jeux', pompiers: 'dortoir', immeuble2: 'jeux' };
+  BATS.forEach(function (b) { b.neuf = !b.dans; b.dans = b.dans || DANS[b.id] || 'logis'; b.haut = HAUT[b.id] || 'chambre'; });
   var PAR = {}; BATS.forEach(function (b) { PAR[b.id] = b; });
 
   // ---------- le repère d'une façade : u = de gauche à droite (vu de la rue), k = vers l'intérieur (k < 0 = la rue) ----------
@@ -87,7 +105,7 @@
     b.base = S0 + 4 + (b.et - 1) * 4;   // hauteur du dernier plancher (le toit commence à base + 1)
     // la porte : 2 de large (ou plus), un peu décalée d'une maison à l'autre
     var l = b.large || (b.maison ? 1 : 2); b.pl = l; b.pu = b.mairie || b.id === 'ecole' || b.id === 'cinema' ? bas((b.W - l) / 2) : b.maison ? bas(b.W / 2) : (b.x0 + b.z0) % 2 ? 2 : b.W - 2 - l;
-    if (b.id === 'garage') b.pu = 4;
+    if (b.id === 'garage' || b.id === 'pompiers') b.pu = 4; b.lu = b.pu < b.W / 2 && !(b.maison && b.W < 9) ? b.W - 2 : 1;   // lu : la colonne de l'ascenseur, à côté de la porte
     // les colonnes de fenêtres des étages
     var n = bas((b.W - 1) / 3), st = bas((b.W - (n * 3 - 2)) / 2), c = []; if (b.moderne) { n = bas((b.W - 1) / 4); st = bas((b.W - (n * 4 - 2)) / 2); for (var i = 0; i < n; i++) c.push(st + i * 4); } else for (i = 0; i < n; i++) c.push(st + i * 3); b.cols = c; b.lf = b.moderne ? 2 : 1;
     return b;
@@ -119,34 +137,35 @@
     [[-331, -276.6, 3, 0xd23b3b], [-300, -276.6, 3, 0x2f7ad0], [-278, -282.4, 1, 0xffc23b], [-383, -276.6, 3, 0x3f9a5a], [-341, -334.6, 3, 0xf4f4f4], [-316, -334.6, 3, 0x7a4ab8], [-286, -334.6, 3, 0x2ab0b0],
       [-262.6, -300, 0, 0x30343c], [-262.6, -323, 0, 0xe8752a], [-354.4, -310, 2, 0x5aa0e0], [-354.4, -242, 2, 0xd8d8dc], [-333, -218.6, 3, 0x9a3a2a], [-304, -218.6, 3, 0x3a4a8a], [-291, -218.6, 3, 0xf0a0b8]].forEach(function (c) { GAREES.push({ x: c[0], z: c[1], a: c[2] * PI / 2, c: c[3], g: GAREES.length % 3 }); });
   })();
-  function surRue(x, z) { return z >= -283 && z <= -277 && x >= -397 && x <= -263 || z >= -341 && z <= -335 && x >= -376 && x <= -263 || z >= -225 && z <= -219 && x >= -355 && x <= -263 || x >= -269 && x <= -263 && z >= -341 && z <= -196 || x >= -355 && x <= -349 && z >= -341 && z <= -219; }
+  function surRue(x, z) { return z >= -283 && z <= -277 && x >= -397 && x <= -263 || z >= -341 && z <= -335 && x >= -376 && x <= -263 || z >= -225 && z <= -219 && x >= -355 && x <= -263 || x >= -269 && x <= -263 && z >= -341 && z <= -196 || x >= -355 && x <= -349 && z >= -341 && z <= -128; }
 
   // =====================================================================================
   //  2. LE CHANTIER : les vrais blocs
   // =====================================================================================
   OC.chantier(function (C) {
     var t0 = Date.now(), v = C.v, W = C.W, x, z, y, i, set = C.set, get = C.get, rnd = C.hasard(2412);
-    C.poser(-412, -350, -240, -186);
+    C.poser(-412, -350, -240, -186); C.poser(-415, -225, -295, -105);
     // un sol : le bloc du dessus, et rien au-dessus (herbes, cactus et bosses enlevés)
     function sol(x0, z0, x1, z1, id, haut) { for (var a = x0; a <= x1; a++) for (var c = z0; c <= z1; c++) { set(a, 21, c, typeof id === 'function' ? id(a, c) : id); if (!get(a, 20, c)) set(a, 20, c, v.DIRT); if (haut !== 0) for (var h = 22; h <= 31; h++) if (get(a, h, c)) set(a, h, c, 0); } }
     // --- le terrain de la ville : de l'herbe bien plate partout où l'on construit ---
     sol(-392, -334, -238, -262, v.GRASS); sol(-374, -261, -240, -198, v.GRASS); sol(-346, -198, -262, -192, v.GRASS);
+    sol(-376, -216, -328, -128, v.GRASS);
     // --- les trottoirs, puis les rues ---
     var T = v.CONCRETE, R = v.ROAD;
-    sol(-391, -286, -260, -274, T); sol(-376, -334, -260, -332, T); sol(-358, -334, -346, -216, T); sol(-272, -345, -260, -196, T); sol(-358, -228, -260, -216, T);
+    sol(-391, -286, -260, -274, T); sol(-376, -334, -260, -332, T); sol(-358, -334, -346, -216, T); sol(-272, -345, -260, -196, T); sol(-358, -228, -260, -216, T); sol(-358, -216, -346, -126, T);
     sol(-376, -349, -266, -342, function (a, c) { return c >= -345 ? T : v.PLANKS; });      // la promenade du front de mer
-    sol(-397, -283, -263, -277, R); sol(-376, -341, -263, -335, R); sol(-355, -225, -263, -219, R); sol(-269, -341, -263, -196, R); sol(-355, -341, -349, -219, R);
+    sol(-397, -283, -263, -277, R); sol(-376, -341, -263, -335, R); sol(-355, -225, -263, -219, R); sol(-269, -341, -263, -196, R); sol(-355, -341, -349, -128, R);
     for (x = -396; x <= -271; x++) if (abs(x + 352) > 5) set(x, 21, -280, v.LINEX);
     for (x = -375; x <= -271; x++) if (abs(x + 352) > 5) set(x, 21, -338, v.LINEX);
     for (x = -346; x <= -271; x++) set(x, 21, -222, v.LINEX);
     [[-332, -286], [-274, -228], [-216, -200]].forEach(function (s) { for (z = s[0]; z <= s[1]; z++) set(-266, 21, z, v.LINE); });
-    [[-332, -286], [-274, -228]].forEach(function (s) { for (z = s[0]; z <= s[1]; z++) set(-352, 21, z, v.LINE); });
+    [[-332, -286], [-274, -228], [-216, -132]].forEach(function (s) { for (z = s[0]; z <= s[1]; z++) set(-352, 21, z, v.LINE); });
     // les passages piétons : des bandes blanches
     function pietonsX(x0, zc) { for (var a = zc - 3; a <= zc + 3; a++) for (var q = 0; q < 3; q++) set(x0 + q, 21, a, (a - zc + 4) % 2 ? v.MARBLE : R); }
     function pietonsZ(xc, z0) { for (var a = xc - 3; a <= xc + 3; a++) for (var q = 0; q < 3; q++) set(a, 21, z0 + q, (a - xc + 4) % 2 ? v.MARBLE : R); }
     pietonsX(-361, -280); pietonsX(-345, -280); pietonsX(-325, -280); pietonsX(-295, -280); pietonsX(-275, -280);
     pietonsX(-345, -338); pietonsX(-310, -338); pietonsX(-307, -222); pietonsX(-275, -222);
-    pietonsZ(-266, -288); pietonsZ(-266, -273); pietonsZ(-352, -288); pietonsZ(-352, -273); pietonsZ(-352, -230); pietonsZ(-266, -230);
+    pietonsZ(-266, -288); pietonsZ(-266, -273); pietonsZ(-352, -288); pietonsZ(-352, -273); pietonsZ(-352, -230); pietonsZ(-352, -216); pietonsZ(-352, -176); pietonsZ(-266, -230);
 
     // --- la place : grand damier clair, fontaine, kiosque, grand sapin ---
     sol(-326, -316, -292, -284, function (a, c) { var d = hyp(a + 309, c + 300); return d < 8.6 && d > 7.4 ? v.GRAVEL : a === -326 || a === -292 || c === -316 ? v.GRAVEL : (bas((a + 400) / 3) + bas((c + 400) / 3)) % 2 ? v.MARBLE : T; });
@@ -183,6 +202,9 @@
         var nb = bas(min(hToit(b, u, k), hToit(b, u + 1, k), hToit(b, u, k + 1), hToit(b, u + 1, k + 1)) + .001), cote = b.toit === 'pignon' ? k === 0 || k === b.D - 1 : u === 0 || u === b.W - 1;
         for (h = cote || b.toit === 'mansarde' && nb === 3 && min(u, b.W - 1 - u) === 0 ? 1 : max(1, nb); h <= nb; h++) p(u, B + h, k, cote ? M : v.PLANKS);
       }
+      // les planchers des étages, avec une lampe au milieu
+      for (var ee = 2; ee < b.et; ee++) for (u = 1; u < b.W - 1; u++) for (k = 1; k < b.D - 1; k++) p(u, 26 + 4 * (ee - 1), k, u % 5 === 3 && k % 5 === 3 ? v.LAMP : v.PLANKS);
+      if (b.et > 1) for (u = 3; u < b.W - 1; u += 5) for (k = 3; k < b.D - 1; k += 5) p(u, b.base, k, v.LAMP);
       // les lampes du plafond
       if (b.dans) for (u = 2; u < b.W - 1; u += 4) for (k = 3; k < b.D - 1; k += 4) p(u, 26, k, v.LAMP);
       meubler(b, p, v);
@@ -208,6 +230,13 @@
       var b = PAR[id], q = cel(b, b.pu, 0); for (z = -215; z < b.z0; z++) set(q[0], 21, z, v.GRAVEL);
       for (x = b.x0 - 2; x <= b.x1 + 3; x++) for (z = -215; z <= -196; z++) { var lim = x === b.x0 - 2 || z === -215 || z === -196 || x === b.x1 + 3 && n === 4; if (lim && !(z === -215 && abs(x - q[0]) < 2)) set(x, 22, z, n % 2 ? v.JLEAVES : v.LEAVES); else if (z < b.z0 - 0 && abs(x - q[0]) > 1 && !lim && rnd() < .3) set(x, 22, z, [v.FLOWER_R, v.FLOWER_Y, v.FLOWER_B, v.TUFT][bas(rnd() * 4)]); }
     });
+    // --- le quartier du Phare : les allées des portes et le phare rouge et blanc, au bout de la rue ---
+    ['musee', 'pizzeria', 'musique', 'immeuble4', 'animalerie', 'maison6', 'bonbons', 'costumes', 'tourchoops', 'pompiers', 'maison7'].forEach(function (id) { var b = PAR[id]; for (var u = b.pu; u < b.pu + b.pl; u++) for (var k = -1; k > -15; k--) { var q = cel(b, u, k); if (q[0] >= -358 && q[0] <= -346) break; set(q[0], 21, q[1], v.GRAVEL); } });
+    for (y = 21; y <= 46; y++) { var rp = 4.2 - (y - 21) * .05; for (x = -5; x <= 5; x++) for (z = -5; z <= 5; z++) { d = hyp(x, z); if (d > rp + .3) continue; var mur = d > rp - .8; set(-352 + x, y, -118 + z, y === 21 ? v.PLANKS : y === 46 ? v.PLANKS : mur ? (bas((y - 22) / 4) % 2 ? v.CARPET : v.MARBLE) : 0); } }
+    for (y = 22; y <= 24; y++) for (x = -353; x <= -352; x++) for (z = -123; z <= -121; z++) set(x, y, z, 0);
+    for (x = -6; x <= 6; x++) for (z = -6; z <= 6; z++) { d = hyp(x, z); if (d < 5.6 && d > 2.6) set(-352 + x, 46, -118 + z, v.PLANKS); if (d < 5.7 && d > 4.9) set(-352 + x, 47, -118 + z, v.IRON); if (d < 2.2) { set(-352 + x, 51, -118 + z, v.ROOF); if (d < 1.2) set(-352 + x, 52, -118 + z, v.ROOF); } if (d > 1.9 && d < 2.9 && (abs(x) === 2 && abs(z) === 2 || false)) for (y = 47; y <= 50; y++) set(-352 + x, y, -118 + z, v.IRON); }
+    for (y = 47; y <= 49; y++) set(-352, y, -118, v.GOLDLAMP);
+    sol(-354, -127, -350, -123, v.GRAVEL, 0);
     // --- la gare des bus : un grand quai couvert ---
     sol(-259, -247, -242, -230, function (a, c) { return c === -247 || c === -230 || a === -242 ? T : (c + 247) % 6 < 3 && a > -257 ? v.CONCRETE : R; });
     // --- le port : quai, jetées, pontons, halle aux poissons ---
@@ -260,7 +289,7 @@
     var comptoir = function (k, a, c, id) { for (u = a; u <= c; u++) p(u, 22, k, id); };
     if (t === 'boulangerie' || t === 'glacier' || t === 'fleuriste' || t === 'cafe' || t === 'cafeport' || t === 'epicerie' || t === 'jouets' || t === 'librairie' || t === 'poste') comptoir(D - 4, 2, W - 2, v.PLANKS);
     if (t === 'librairie') for (u = 3; u <= 6; u++) { p(1, 22, u, v.BARK); p(1, 23, u, v.BARK); }
-    if (t === 'coiffeur') comptoir(D - 3, 5, W - 2, v.PLANKS);
+    if (t === 'coiffeur') comptoir(D - 3, 5, W - 2, v.PLANKS); if (/^(voiles|pharmacie|chaussures|banque|bijoux|surf|bonbons|costumes|musique|animaux|resto|hotel)$/.test(t)) comptoir(D - 4, 2, W - 2, t === 'banque' ? v.MARBLE : v.PLANKS);
     if (t === 'mairie') comptoir(D - 4, 9, 17, v.WOOD);
     if (t === 'ecole') comptoir(D - 4, 11, 15, v.PLANKS);
     if (t === 'cinema') { comptoir(4, 3, 8, v.CARPET); for (var k = 0; k < 3; k++) { for (u = 4; u <= 20; u++) if (u !== 12) p(u, 22, 9 + k * 2, v.CARPET); } }
@@ -365,7 +394,7 @@
     else if (!b.mairie) { for (i = 1; i < w - 1; i++) { var ouvre = i >= b.pu - (b.dans ? 1 : 0) && i <= b.pu + b.pl - (b.dans ? 0 : 1); if (!ouvre && b.nom && r() < .9) fenetreNuit(b, i, 23, -.03, 1, 2); } if (b.nom) { boite(T, b, b.pu / 2, 22.96, -.1, b.pu - .2, .12, .24, b.trim); boite(T, b, (w + b.pu + b.pl) / 2, 22.96, -.1, w - b.pu - b.pl - .2, .12, .24, b.trim); } }
     var pc = b.pu + b.pl / 2;
     if (!b.dans) { var pc2 = b.vol || b.ec || 0x7a4a2a; boite(T, b, pc, 23.25, -.06, b.pl - .06, 2.5, .1, pc2); boite(T, b, pc, 24.62, -.09, b.pl + .3, .24, .22, b.trim); for (i = 0; i < b.pl; i++) { boite(T, b, b.pu + i + .5, 23.9, -.13, .5, .7, .05, 0xbfe4f4); boite(T, b, b.pu + i + .5, 22.75, -.13, .56, .8, .05, b.trim); boite(T, b, b.pu + i + (i ? .16 : .84), 23.25, -.17, .09, .16, .12, 0xffd34d); } boite(T, b, pc, 22.08, -.5, b.pl + .3, .16, .8, 0xb8b2a8); }
-    else { boite(T, b, pc, 22.03, -.6, b.pl + .2, .05, .9, b.ec || 0x9a2a3a); boite(T, b, b.pu - .06, 23.5, -.1, .16, 3, .2, b.trim); boite(T, b, b.pu + b.pl + .06, 23.5, -.1, .16, 3, .2, b.trim); }
+    else { if (b.neuf) { boite(T, b, pc, 25.02, -.12, b.pl + .5, .14, .3, b.trim); boite(T, b, b.pu + .06, 23.5, .62, .1, 2.9, .98, b.vol || b.ec || 0x7a4a2a); } boite(T, b, pc, 22.03, -.6, b.pl + .2, .05, .9, b.ec || 0x9a2a3a); boite(T, b, b.pu - .06, 23.5, -.1, .16, 3, .2, b.trim); boite(T, b, b.pu + b.pl + .06, 23.5, -.1, .16, 3, .2, b.trim); }
     if (b.store) store(b, T, b.store, .35, w - .35);
     if (b.nom) { var he = b.id === 'cinema' ? 1.7 : b.moderne || b.id === 'ecole' || b.id === 'garage' ? 1.1 : min(.86, (w - .8) / 8), hy = b.id === 'cinema' ? 28.6 : 25.55; boite(T, b, w / 2, hy, -.12, he * 8 + .16, he + .14, .16, b.trim); enseigne(b, w / 2, hy, -.215, he, b.nom, b.ec, b.tx); if (b.store || b.neon) { boite(T, b, w - .3, 27.6, -.55, .08, .08, 1.1, 0x30343c); } }
     toiture(b, T, r);
@@ -504,7 +533,7 @@
   //  6. L'INTÉRIEUR DES COMMERCES (dessiné seulement quand on est tout près)
   // =====================================================================================
   var MURS = { cafe: 0xf2d6a8, cafeport: 0xcfe6f2, boulangerie: 0xffe9c4, glacier: 0xffd8e6, fleuriste: 0xdff0d0, librairie: 0xd8c4a0, jouets: 0xbfe4ff, epicerie: 0xf4eccc, coiffeur: 0xf0d8ea, garage: 0xd4d8de, arcade: 0x2a1c56, poste: 0xffe9a0, mairie: 0xf4ead2, ecole: 0xe4f0d8, cinema: 0x3a1420 };
-  function dedans(b, T, v, r) {
+  function dedans(b, T, v, r) { b.T = T;
     var w = b.W, D = b.D, t = b.dans, c = MURS[t] || 0xf4ead2, i, u, y, k, e = .05, arr = D - 1, C5 = [0xe8453a, 0xffc23b, 0x3f9a5a, 0x2f7ad0, 0xc86ae0, 0xff8a3d];
     quad(T, 0, vers(b, 1, 22, arr - e), vers(b, w - 1, 22, arr - e), vers(b, w - 1, 26, arr - e), vers(b, 1, 26, arr - e), nor(b, 0, 0, -1), c, .85);
     quad(T, 0, vers(b, 1 + e, 22, 1), vers(b, 1 + e, 22, arr), vers(b, 1 + e, 26, arr), vers(b, 1 + e, 26, 1), nor(b, 1, 0, 0), c, .85); quad(T, 0, vers(b, w - 1 - e, 22, 1), vers(b, w - 1 - e, 22, arr), vers(b, w - 1 - e, 26, arr), vers(b, w - 1 - e, 26, 1), nor(b, -1, 0, 0), c, .85);
@@ -550,13 +579,61 @@
       B(w / 2, 24, arr - .2, 17, 3.7, .1, 0x14101c); B(w / 2, 24, arr - .28, 16, 3.2, .04, 0xe4eefc); for (i = 0; i < 9; i++) { B(3.6 + i * 2.2, 22.3, arr - .6, .8, .1, .5, 0xd23b3b); } B(6, 23.06, 4.5, 6.2, .12, 1.2, 0xffd34d); [4.4, 5.4, 6.4].forEach(function (q) { rond3(T, b, q, 23.35, 4.5, .16, .24, .46, 0xffffff, 8); rond3(T, b, q, 23.62, 4.5, .26, .16, .16, 0xffe9a0, 8); });
       for (k = 0; k < 3; k++) for (u = 4; u <= 20; u++) if (u !== 12) B(u + .5, 23.3, 9.95 + k * 2, .84, 1, .2, 0xb82a3a);
     }
-    if (b.nom && t !== 'cinema' && t !== 'arcade' && t !== 'garage') { boite(T, b, w / 2, 22.03, 2.2, 3, .04, 1.6, b.ec); }
+    else dedansPlus(b, t, r, B, etagere, plateau, tab, C5, arr);
+    if (b.nom && t !== 'cinema' && t !== 'arcade' && t !== 'garage' && t !== 'pompiers') { boite(T, b, w / 2, 22.03, 2.2, 3, .04, 1.6, b.ec); }
+    if (b.et > 1 || b.toit === 'plat') cabine(T, b, 22);
+  }
+  // l'ascenseur : une petite cabine dorée à côté de la porte
+  function cabine(T, b, y) { rond3(T, b, b.lu + .5, y + .05, 1.55, .46, .42, .08, 0xffd34d, 12); rond3(T, b, b.lu + .5, y + .1, 1.55, .3, .3, .04, 0x5ae0ff, 12); [-.42, .42].forEach(function (q) { boite(T, b, b.lu + .5 + q, y + 1.3, 1.1, .08, 2.6, .08, 0xd8a83a); }); boite(T, b, b.lu + .5, y + 2.6, 1.3, .94, .1, .5, 0xd8a83a); boite(T, b, b.lu + .5, y + 2.36, 1.14, .5, .3, .05, 0x24406a); boite(T, b, b.lu + .5, y + 2.36, 1.1, .1, .2, .05, 0xffe04a); }
+  var BO = 0x8a5c32, CL = 0xf7f2e8, FO = 0x2f3444;
+  function mLit(B, u, y, k, co) { B(u, y + .25, k, 1.1, .4, 2, BO); B(u, y + .52, k, 1, .2, 1.9, CL); B(u, y + .58, k - .3, 1.04, .2, 1.3, co); B(u, y + .72, k + .7, .7, .16, .36, 0xffffff); B(u, y + .7, k + 1, 1.1, .9, .1, BO); }
+  function mTable(B, u, y, k, co) { B(u, y + .76, k, 1.4, .08, .9, co || 0xd8a060); [[-.6, -.35], [.6, -.35], [-.6, .35], [.6, .35]].forEach(function (q) { B(u + q[0], y + .37, k + q[1], .08, .74, .08, BO); }); }
+  function mSiege(B, u, y, k, co, s) { B(u, y + .45, k, .5, .08, .5, co); B(u, y + .22, k, .1, .44, .1, FO); B(u, y + .8, k + (s || 1) * .22, .5, .66, .06, co); }
+  function mCanape(B, u, y, k, co) { B(u, y + .28, k, 2, .4, .8, co); B(u, y + .7, k + .34, 2, .6, .2, co); [-.95, .95].forEach(function (q) { B(u + q, y + .45, k, .18, .5, .8, co); }); [-.4, .4].forEach(function (q) { B(u + q, y + .54, k - .02, .7, .14, .6, CL); }); }
+  function mPlante(B, u, y, k) { B(u, y + .22, k, .4, .44, .4, 0xc87a4a); B(u, y + .75, k, .5, .6, .5, 0x3f8a4a); B(u, y + 1.15, k, .34, .4, .34, 0x57a85a); }
+  function mTele(B, u, y, k) { B(u, y + .3, k, 1.6, .5, .5, BO); B(u, y + 1.05, k, 1.4, .8, .1, 0x14101c); B(u, y + 1.05, k - .06, 1.26, .66, .02, 0x5ab8e8); }
+  function dedansPlus(b, t, r, B, etagere, plateau, tab, C5, arr) {
+    var w = b.W, D = b.D, i, k, m = w / 2, H = function (u, k0) { return !(abs(u - b.lu - .5) < 1.3 && k0 < 3); };   // H : loin de l'ascenseur
+    if (t === 'logis') { B(m, 22.03, 5, w - 4, .04, 4, b.vol || 0x8a3a5a); mCanape(B, w - 2.4, 22, arr - .7, C5[(b.x0 + 999) % 6]); mTable(B, 2.4, 22, 5.2); mSiege(B, 2.4, 22, 6.1, C5[(b.z0 + 999) % 6]); mSiege(B, 2.4, 22, 4.3, C5[(b.z0 + 999) % 6], -1); B(2.4, 22.95, 5.2, .5, .2, .5, 0xffffff); B(2.4, 23.1, 5.2, .24, .16, .24, 0xd23b3b); for (i = 0; i < 3; i++) B(1.6 + i * .9, 22.5, arr - .45, .86, 1, .8, [0xffffff, 0x9ad8c8, 0xffffff][i]); B(1.6, 23.04, arr - .45, .6, .06, .5, FO); B(2.5, 24.3, arr - .3, 2.6, .8, .5, 0xffffff); mPlante(B, w - 1.6, 22, 5.6); }
+    else if (t === 'hotel' || t === 'hall') { if (t === 'hotel') { plateau(0x7a2a3a); for (i = 0; i < 8; i++) { B(2.6 + i * .6, 24, arr - .12, .4, .5, .06, 0xd8a83a); B(2.6 + i * .6, 23.9, arr - .18, .08, .2, .05, 0xffffff); } } else { for (i = 0; i < 10; i++) B(2 + (i % 5) * .7, 23.4 + bas(i / 5) * .5, arr - .15, .6, .42, .12, 0xc8ccd4); mCanape(B, w - 3, 22, arr - .8, 0x2a7a6a); } B(m, 22.04, D / 2, 2.4, .05, D - 3, 0xb83040); mPlante(B, w - 1.6, 22, D - 6); mPlante(B, 1.6, 22, D - 6); if (w > 11) { mCanape(B, m + 3, 22, 5, 0xd8a83a); B(m + 3, 22.4, 3.8, 1, .08, .6, 0xffffff); } }
+    else if (t === 'resto') { plateau(0xd8a060); etagere(2, w - 2, arr - .4, 2, function (q, y, k0) { B(q, y + .14, k0, .3, .24, .3, 0xffffff); }); tab(2.8, 5.2, 0xd23b3b); tab(w - 2.8, 5.2, 0xd23b3b); if (D > 11) { tab(2.8, 7.6, 0x2f7a3a); tab(w - 2.8, 7.6, 0x2f7a3a); } for (i = 0; i < 4; i++) { B(3 + i * 1.3, 23.14, D - 3.5, .8, .06, .8, 0xffffff); B(3 + i * 1.3, 23.2, D - 3.5, .64, .08, .64, i % 2 ? 0xffb02a : 0xe8453a); } }
+    else if (t === 'pharmacie') { plateau(0xffffff); etagere(2, w - 2, arr - .4, 3, function (q, y, k0) { B(q, y + .16, k0, .2, .3, .2, C5[bas(r() * 6)]); B(q, y + .34, k0, .12, .06, .12, 0xffffff); }); B(1.12, 24.6, 5, .06, 1.2, .4, 0x2fa85a); B(1.12, 24.6, 5, .07, .4, 1.2, 0x2fa85a); [4, 5.4, 6.8].forEach(function (q) { mSiege(B, w - 1.6, 22, q, 0x9ad8c8); }); }
+    else if (t === 'chaussures') { plateau(0x7a5ab8); etagere(2, w - 2, arr - .4, 3, function (q, y, k0) { var c = C5[bas(r() * 6)]; B(q, y + .1, k0, .16, .14, .34, c); B(q, y + .22, k0 + .1, .16, .16, .14, c); }); [3.4, 5, 6.6].forEach(function (k0, n) { B(w / 2, 22.3, k0, 2.4, .5, .6, 0xf0e6ff); B(w / 2 - .5, 22.64, k0, .24, .2, .44, C5[n]); B(w / 2 + .5, 22.64, k0, .24, .2, .44, C5[n + 2]); }); }
+    else if (t === 'banque') { plateau(0xd8b04a); for (i = 1; i < w - 3; i += 2) { B(1.5 + i, 24.2, D - 3.9, .06, 2.2, .06, 0xd8b04a); } B(m, 23.6, arr - .3, 2.8, 3, .4, 0xa8b0bc); B(m, 23.6, arr - .56, 2.2, 2.4, .2, 0xc8d0dc); B(m, 23.6, arr - .72, 1, .16, .1, 0xffd34d); B(m, 23.6, arr - .72, .16, 1, .1, 0xffd34d); for (i = 0; i < 14; i++) B(1.4 + (i % 4) * .28, 22.1 + bas(i / 4) * .14, arr - .5, .26, .12, .4, 0xffc93c); B(m, 22.04, 4.5, 2, .05, 6, 0x2a4a8a); }
+    else if (t === 'bijoux') { plateau(0xdff0ff); [[1.6, 4], [1.6, 5.6], [w - 1.6, 4], [w - 1.6, 5.6]].forEach(function (q, n) { B(q[0], 22.45, q[1], .9, .9, 1.1, 0x3a5a8a); B(q[0], 23, q[1], .84, .2, 1, 0xcfefff); B(q[0], 23.2, q[1], .24, .3, .24, [0xff5a8a, 0x5ae0ff, 0x7aff9a, 0xffd34d][n]); }); etagere(2, w - 2, arr - .4, 2, function (q, y, k0) { B(q, y + .1, k0, .22, .16, .22, FO); B(q, y + .24, k0, .12, .14, .12, C5[bas(r() * 6)]); }); }
+    else if (t === 'surf' || t === 'voiles') { plateau(0x2f8ab8); for (i = 0; i < 6; i++) { B(1.4, 23.4, 3.2 + i * 1.05, .12, 2.6, .6, C5[i]); B(1.36, 23.4, 3.2 + i * 1.05, .14, .3, .62, 0xffffff); } if (t === 'voiles') { for (i = 0; i < 5; i++) for (k = 0; k < 2; k++) { B(w - 1.8, 22.3 + k * .4, 3.2 + i * 1.1, .7, .34, .7, k ? 0xe8d0a0 : 0xc8a870); } B(m, 24.8, 5.5, 4, .1, 1.6, 0xffffff); } else for (i = 0; i < 3; i++) { B(m - 3 + i * 3, 25, 5, 1.2, .06, 1.2, C5[i], 0); B(m - 3 + i * 3, 24.4, 5, .06, 1, .06, 0xffffff); } etagere(2, w - 2, arr - .4, 2, function (q, y, k0) { B(q, y + .14, k0, .34, .2, .3, C5[bas(r() * 6)]); }); }
+    else if (t === 'peintre' || t === 'brocante') { if (t === 'peintre') { for (i = 0; i < 4; i++) { k = 3 + i * 1.5; B(w - 1.2, 24, k, .06, 1, 1.2, 0xd8b04a); B(w - 1.24, 24, k, .06, .84, 1, C5[i]); B(w - 1.28, 24, k + .2, .06, .4, .3, C5[i + 2]); } B(m, 23.3, 5, 1.6, 1.4, .08, 0xffffff); B(m, 23.4, 4.94, .8, .7, .04, 0xffa0c0); B(m - .5, 22.6, 5.2, .08, 1.4, .08, BO); B(m + .5, 22.6, 5.2, .08, 1.4, .08, BO); mTable(B, 2, 22, D - 2.4); for (i = 0; i < 5; i++) B(1.6 + i * .22, 22.95, D - 2.4, .16, .22, .16, C5[i]); } else { etagere(1.6, w - 1.6, arr - .4, 3, function (q, y, k0) { B(q, y + .06 + r() * .1, k0, .2 + r() * .16, .2 + r() * .2, .2, [0xa8703a, 0xd8b04a, 0x7a8a9a, 0x9a4a3a][bas(r() * 4)]); }); B(1.6, 23, 4.4, .7, 2, .7, 0x6a4424); B(1.6, 23.5, 4.02, .5, .5, .05, 0xfff4d8); mCanape(B, w - 2.6, 22, 5.4, 0x9a4a3a); B(m, 22.5, 4, .6, 1, .6, 0x7a8a9a); B(m, 23.2, 4, .44, .44, .44, 0x9aa6b8); } }
+    else if (t === 'musee') { for (i = 0; i < 6; i++) { var mu = i % 2 ? w - 2.6 : 2.6, mk = 4 + (i >> 1) * 4; if (!H(mu, mk)) continue; B(mu, 22.5, mk, 1.2, 1, 1.2, CL); B(mu, 23.5, mk, 1, 1, 1, 0xcfefff, 0); B(mu, 23.3, mk, .5, .6, .5, [0xffd34d, 0xc8503a, 0x5ae0ff, 0x9aa6b8, 0xff8ad0, 0x7aff9a][i]); } B(m, 22.04, D / 2, 2, .05, D - 3, 0xb83040); var osb = 0xf4ecd8; B(m, 22.4, arr - 2.4, 5, .5, 2, 0x8a8278); for (i = 0; i < 6; i++) { B(m - 1.6 + i * .5, 23.6, arr - 2.4, .14, 1, .9, osb); } B(m, 24.1, arr - 2.4, 4.2, .2, .2, osb); B(m + 2.2, 24.5, arr - 2.4, 1, .7, .7, osb); B(m + 2.8, 24.2, arr - 2.4, .6, .2, .5, osb); [-1.4, 1].forEach(function (q) { B(m + q, 22.9, arr - 2.2, .16, .9, .16, osb); }); }
+    else if (t === 'musique') { plateau(0x5a3a8a); B(2, 22.6, 5.4, 1.2, 1.2, 2.2, 0x1a1420); B(2.8, 22.8, 5.4, .5, .12, 2, 0xffffff); for (i = 0; i < 7; i++) B(2.7, 22.88, 4.55 + i * .28, .3, .06, .1, 0x14101c); for (i = 0; i < 4; i++) { B(w - 1.2, 24, 3.6 + i * 1.1, .14, .7, .5, C5[i]); B(w - 1.2, 24.7, 3.6 + i * 1.1, .1, .9, .12, BO); } B(m, 22.5, 4.4, 1, .8, 1, 0xd23b3b); B(m, 22.94, 4.4, .96, .06, .96, 0xffffff); B(m + .9, 23.1, 4.6, .7, .04, .7, 0xffd34d); etagere(2, w - 2, arr - .4, 2, function (q, y, k0) { B(q, y + .2, k0, .3, .36, .1, C5[bas(r() * 6)]); }); }
+    else if (t === 'animaux') { plateau(0x2a7a6a); for (i = 0; i < 3; i++) { k = 3.6 + i * 1.6; B(1.5, 22.5, k, .9, 1, 1.3, 0xa8703a); B(1.5, 23.4, k, .8, .8, 1.2, 0x8adcf4, 0); B(1.96, 23.3, k - .2, .06, .16, .3, 0xff8a3d); B(1.96, 23.6, k + .2, .06, .14, .26, 0xffd34d); B(w - 1.5, 22.4, k, .9, .7, 1.2, 0xd8c8a0); B(w - 1.5, 22.8, k, .5, .3, .6, [0xf4f0e8, 0xc8864a, 0x8a8a94][i]); B(w - 1.5, 23, k - .3, .3, .3, .3, [0xf4f0e8, 0xc8864a, 0x8a8a94][i]); } etagere(2, w - 2, arr - .4, 2, function (q, y, k0) { B(q, y + .18, k0, .32, .34, .24, C5[bas(r() * 6)]); }); }
+    else if (t === 'bonbons') { plateau(0xff6ab0); etagere(2, w - 2, arr - .4, 3, function (q, y, k0) { B(q, y + .2, k0, .3, .36, .3, 0xe8f8ff); B(q, y + .14, k0, .26, .24, .26, C5[bas(r() * 6)]); }); [[2, 4.6], [w - 2, 4.6]].forEach(function (q, n) { B(q[0], 22.9, q[1], .12, 1.8, .12, 0xffffff); B(q[0], 24.2, q[1], 1.1, 1.1, .2, C5[n * 3]); B(q[0], 24.2, q[1], .6, .6, .24, 0xffffff); B(q[0], 24.2, q[1], .3, .3, .28, C5[n * 3 + 1]); }); }
+    else if (t === 'costumes') { plateau(0x2f3444); [2.2, m, w - 2.2].forEach(function (q, n) { k = 5; B(q, 22.8, k, .1, 1.6, .1, BO); B(q, 23.5, k, .7, .9, .4, C5[n]); B(q, 24.2, k, .4, .4, .4, 0xe8c8a0); B(q, 24.5, k, .7, .1, .7, C5[n + 2]); B(q, 24.7, k, .4, .3, .4, C5[n + 2]); }); etagere(2, w - 2, arr - .4, 2, function (q, y, k0) { B(q, y + .12, k0, .36, .2, .36, C5[bas(r() * 6)]); }); }
+    else if (t === 'pompiers') { voiture(b.T, vb(b, 8.2, 6.4, 0), 0xd23b3b, 0); B(12.8, 24, 6, .24, 8, .24, 0xffd34d); for (i = 0; i < 5; i++) { B(1.3, 24, 3 + i * 1.3, .3, .9, .5, 0xffb02a); B(1.3, 24.7, 3 + i * 1.3, .4, .3, .4, 0xd23b3b); } B(3, 22.6, arr - .7, 1, 1, .5, 0xd23b3b); }
+  }
+  // les étages : construits la première fois qu'on s'approche
+  var PAP = [0xffe4c4, 0xd8ecff, 0xe4f4d8, 0xffdce8, 0xf0e4ff, 0xfff4cc];
+  function etages(b, T, r) {
+    var w = b.W, D = b.D, arr = D - 1, e, i, m = w / 2, C5 = [0xe8453a, 0xffc23b, 0x3f9a5a, 0x2f7ad0, 0xc86ae0, 0xff8a3d], B = function (u, y, k, a, h, d, c, q) { boite(T, b, u, y, k, a, h, d, c, q); };
+    for (e = 1; e < b.et; e++) {
+      var y = 27 + (e - 1) * 4, c = PAP[(e + b.x0 + 999) % 6], s = .04, co = C5[(e * 2 + b.z0 + 999) % 6], h = b.haut, dr = b.lu > m;   // dr : l'ascenseur est à droite, on meuble l'autre côté
+      var X = function (q) { return dr ? q : w - q; };
+      B(1 + s, y + 2.5, D / 2, .06, 1, D - 2, c); B(w - 1 - s, y + 2.5, D / 2, .06, 1, D - 2, c); B(m, y + 2.5, arr - s, w - 2, 1, .06, c); B(m, y + .03, D / 2 + .3, w * .45, .05, D * .34, [0xb8584a, 0xc89a4a, 0x5a8a6a, 0x4a72a0, 0x8a6aa0, 0xc07a4a][C5.indexOf(co)]); B(m, y + .035, D / 2 + .3, w * .45 - .5, .05, D * .34 - .5, 0xf4ead2);
+      cabine(T, b, y);
+      if (h === 'chambre') { mLit(B, X(1.9), y, arr - 1.5, co); if (w > 9) mLit(B, X(w - 2), y, arr - 1.5, C5[(e + 1) % 6]); B(X(3), y + .3, arr - .5, .6, .6, .6, BO); B(X(3), y + .75, arr - .5, .2, .3, .2, 0xfff2a0); B(X(1.5), y + 1.1, 4.4, .7, 2.2, 1.4, BO); B(X(1.9), y + 1.1, 4.4, .04, 1.9, .04, 0xffd34d); if (D > 9) { mTable(B, X(w - 2.2), y, 4.6, 0xd8a060); mSiege(B, X(w - 2.2), y, 5.5, co); } if (w > 11) { mCanape(B, m, y, 5.6, co); } if (e % 2) mPlante(B, m, y, arr - .7); else mTele(B, m, y, arr - .5); }
+      else if (h === 'bureau') { for (i = 0; i < (w > 11 ? 4 : 2); i++) { var u = i % 2 ? w - 2.8 : 2.8, k = i > 1 ? arr - 1.8 : 4.8; mTable(B, u, y, k, 0xf4f0e6); mSiege(B, u, y, k + .9, co); B(u, y + 1.1, k + .1, .7, .5, .06, FO); B(u, y + 1.1, k + .06, .6, .4, .04, 0x9fe8ff); B(u + .5, y + .86, k - .1, .3, .12, .4, 0xffffff); } mPlante(B, m, y, arr - .7); B(m, y + 1.6, arr - .1, 2, 1, .06, 0xffffff); for (i = 0; i < 4; i++) B(m - .7 + i * .45, y + 1.3 + i * .12, arr - .15, .26, .3 + i * .22, .04, C5[i]); }
+      else if (h === 'classe') { for (i = 0; i < 6; i++) { mTable(B, 4 + (i % 3) * 7, y, i < 3 ? 4.6 : 7, 0xd8a060); mSiege(B, 4 + (i % 3) * 7, y, (i < 3 ? 4.6 : 7) + .8, C5[i]); } B(m, y + 1.7, arr - .1, 6, 1.4, .06, 0x2a5a44); }
+      else if (h === 'stock') { for (i = 0; i < 12; i++) { var q = 1.8 + (i % 4) * .95, z = arr - .9 - bas(i / 8) * 1.1; B(X(q), y + .42 + (bas(i / 4) % 2) * .84, z, .8, .8, .8, i % 3 ? 0xc89a5a : 0xa8703a); B(X(q), y + .42 + (bas(i / 4) % 2) * .84, z - .41, .1, .8, .02, 0xf4e8c8); } B(X(w - 2), y + .9, arr - .6, 1.4, 1.8, .6, BO); }
+      else if (h === 'jeux') { mTele(B, m, y, arr - .5); mCanape(B, m, y, arr - 3.4, co); B(X(2.4), y + .8, 5, 1.6, .16, 2.4, 0x2f8a4a); [[-.6, -1], [.6, -1], [-.6, 1], [.6, 1]].forEach(function (q2) { B(X(2.4) + q2[0], y + .36, 5 + q2[1], .14, .72, .14, BO); }); for (i = 0; i < 5; i++) B(X(2.4) - .4 + i * .2, y + .94, 4.4 + (i % 3) * .5, .13, .13, .13, C5[i]); }
+      else if (h === 'dortoir') { for (i = 0; i < 4; i++) mLit(B, 2 + i * 3, y, arr - 1.5, 0xd23b3b); mTable(B, 4, y, 4.6); }
+      else if (h === 'musee') { for (i = 0; i < 5; i++) { B(1.12, y + 1.6, 3.6 + i * 2.3, .08, 1.3, 1.7, 0xd8b04a); B(1.17, y + 1.6, 3.6 + i * 2.3, .06, 1.1, 1.5, C5[i]); B(1.21, y + 1.4, 3.6 + i * 2.3, .05, .5, .8, C5[(i + 2) % 6]); } B(m, y + .5, D / 2, 2, 1, 2, CL); B(m, y + 1.5, D / 2, .3, 1, .3, 0xffd34d); B(m, y + 2.2, D / 2, 1, .5, 1, 0xffd34d); }
+    }
   }
   function vb(b, u, k, a) { var p = pt(b, u, k), y = cap(b) + a; return ici(p.x, p.z, y); }
 
   // =====================================================================================
   //  7. LES HABITANTS, LEURS PHRASES ET LES MISSIONS
   // =====================================================================================
+  OC.villePlan = { PAR: PAR, BATS: BATS, pt: pt, cap: cap, S0: S0 };
   var PRIX = REG.PRIX, GAINS = REG.GAINS;
   var BLAGUES = ["Pourquoi les plongeurs plongent-ils en arrière ? Parce que sinon, ils tomberaient dans le bateau !", "Que dit un escargot sur le dos d'une tortue ? Youhouuu, ça va trop vite !", "Quel est le comble pour un électricien ? De ne pas être au courant !", "Que fait une fraise sur un cheval ? Tagada, tagada !", "Pourquoi le livre de maths est triste ? Il a trop de problèmes !"];
   var INDICES = [['soleil', "Page 12 : « Le Soleil de Sable dort dans la Grande Pyramide, au nord-est, gardé par une momie très grognon qui aime les chatouilles. »"], ['boussole', "Page 34 : « La Boussole des Pirates ? Le capitaine Barbe-Corail la garde sur le Requin Noir. Il ne la donne qu'à ses amis. »"], ['perle', "Page 56 : « La Perle d'Atlantis a été volée par Krakoss. Il faut d'abord trouver la cité, très au sud, sous la mer. »"], ['etoile', "Page 78 : « L'Étoile des Profondeurs est dans le coffre du Titanic, tout au fond de la Grande Fosse. N'y va pas sans air ! »"]];
@@ -666,7 +743,7 @@
     var tas = {}, prend = function (x, z) { var k = bas((x + 460) / 52) + ',' + bas((z + 400) / 52); return tas[k] || (tas[k] = new Tas()); };
     BATS.forEach(function (b) { habiller(b, prend((b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2), W, v, r); });
     mobilier(prend, W);
-    M.mi = MATS.map(function (q) { return new K.Basic({ map: q.map, vertexColors: true, side: 2 }); }); M.dedans = []; BATS.forEach(function (b) { if (!b.dans) return; var T = new Tas(), gr = new K.Group(); dedans(b, T, v, r); T.m.forEach(function (q) { for (var j = 0; j < q.v; j++) { var ny = q.n[j * 3 + 1], ff = ny > .5 ? 1 : ny < -.5 ? .5 : abs(q.n[j * 3]) > .5 ? .74 : .86; q.c[j * 3] *= ff; q.c[j * 3 + 1] *= ff * .97; q.c[j * 3 + 2] *= ff * .9; } }); maille(T, gr, M.mi); gr.visible = false; g.add(gr); M.dedans.push({ g: gr, b: b, x: (b.x0 + b.x1) / 2, z: (b.z0 + b.z1) / 2 }); });
+    M.mi = MATS.map(function (q) { return new K.Basic({ map: q.map, vertexColors: true, side: 2 }); }); M.dedans = []; M.peindre = function (T) { T.m.forEach(function (q) { for (var j = 0; j < q.v; j++) { var ny = q.n[j * 3 + 1], ff = ny > .5 ? 1 : ny < -.5 ? .5 : abs(q.n[j * 3]) > .5 ? .74 : .86; q.c[j * 3] *= ff; q.c[j * 3 + 1] *= ff * .97; q.c[j * 3 + 2] *= ff * .9; } }); }; BATS.forEach(function (b) { var T = new Tas(), gr = new K.Group(); if (!b.neuf) { dedans(b, T, v, r); M.peindre(T); maille(T, gr, M.mi); } gr.visible = false; g.add(gr); M.dedans.push({ g: gr, b: b, x: (b.x0 + b.x1) / 2, z: (b.z0 + b.z1) / 2 }); });
     M.decor = new K.Group(); g.add(M.decor); for (var k in tas) maille(tas[k], M.decor); mailleEnseignes(M.decor);
     // les lampes (toujours là), les fenêtres éclairées et les halos (seulement la nuit)
     var geo = function (q, col, idx) { var e = new K.Geo(); e.setAttribute('position', new K.Attr(new Float32Array(q.p), 3)); if (q.u) e.setAttribute('uv', new K.Attr(new Float32Array(q.u), 2)); if (col) { e.setAttribute('color', new K.Attr(new Float32Array(q.c), 3)); e.setIndex(q.i); } e.computeBoundingSphere(); return e; };
@@ -725,9 +802,11 @@
       if (!pres) { if (!M.loin) { M.loin = true; M.gens.forEach(function (n) { n.visible = false; }); if (M.jeu) { M.jeu = null; O.bandeau(''); } } return; } M.loin = false;
       var tic = M.tic = (M.tic || 0) + 1, W = O.W;
       // la nuit : fenêtres et halos
-      if (tic % 15 === 1) { var di = 0, n = g.night || 0, nu = n > .3; M.fen.visible = nu; M.hal.visible = nu; if (nu) { M.fen.material.opacity = min(1, n * 1.3) * .92; M.hal.material.opacity = min(1, n); } M.lum.material.color.setScalar(.95 + n * .9);
-        M.dedans.forEach(function (d) { d.g.visible = hyp(p.x - d.x, p.z - d.z) < REG.DEDANS; if (p.y < 26 && p.x > d.b.x0 - 1 && p.x < d.b.x1 + 2 && p.z > d.b.z0 - 1 && p.z < d.b.z1 + 2) { M.lampe.position.set(d.x + .5, 25.2, d.z + .5); di = d.b.D > 14 || d.b.W > 14 ? 12 : 7; } }); M.lampe.intensity = di; M.gens.forEach(function (q) { q.visible = hyp(p.x - q.x, p.z - q.z) < (q === M.loup || q === M.gaston ? 80 : 38) || q === M.gaston && s.enq === 2 && dc < 180; });
+      if (tic % 15 === 1) { var d1 = 0, W0 = O.v, di = 0, n = g.night || 0, nu = n > .3; M.fen.visible = nu; M.hal.visible = nu; if (nu) { M.fen.material.opacity = min(1, n * 1.3) * .92; M.hal.material.opacity = min(1, n); } M.lum.material.color.setScalar(.95 + n * .9);
+        M.dedans.forEach(function (d) { d.g.visible = hyp(p.x - d.x, p.z - d.z) < REG.DEDANS; if (d.g.visible && !d.fait && !d1) { d1 = d.fait = 1; var Th = new Tas(), rh = OC.outils.hasard(d.b.x0 * 7 + d.b.z0 + 9999); if (d.b.neuf) dedans(d.b, Th, W0, rh); etages(d.b, Th, rh); M.peindre(Th); maille(Th, d.g, M.mi); } if (p.y < 26 && p.x > d.b.x0 - 1 && p.x < d.b.x1 + 2 && p.z > d.b.z0 - 1 && p.z < d.b.z1 + 2) { M.lampe.position.set(d.x + .5, 25.2, d.z + .5); di = d.b.D > 14 || d.b.W > 14 ? 12 : 7; } }); M.lampe.intensity = di; M.gens.forEach(function (q) { q.visible = hyp(p.x - q.x, p.z - q.z) < (q === M.loup || q === M.gaston ? 80 : 38) || q === M.gaston && s.enq === 2 && dc < 180; });
         var h = (O.I.dayT == null ? .3 : O.I.dayT) * 24; M.h1.rotation.z = -h / 12 * TAU; M.h2.rotation.z = -(h % 1) * TAU; }
+      // l'ascenseur : E pour monter, E en regardant par terre pour descendre
+      if (!pl.vehicle && p.y < 90) for (var ia = 0; ia < BATS.length; ia++) { var ba = BATS[ia]; if (p.x < ba.x0 || p.x > ba.x1 + 1 || p.z < ba.z0 || p.z > ba.z1 + 1) continue; var np = ba.et + (ba.toit === 'plat' ? 1 : 0), pa = pt(ba, ba.lu + .5, 1.55); if (np < 2 || hyp(p.x - pa.x, p.z - pa.z) > 1.15) break; var et = p.y < 25 ? 0 : min(np - 1, rond((p.y - 27) / 4) + 1), desc = et === np - 1 || et > 0 && pl.pitch < -.55, vers2 = desc ? et - 1 : et + 1; if (et === np - 1 && et > 1 && pl.pitch > -.55) { vers2 = 0; } var nomE = vers2 === 0 ? 'au rez-de-chaussée' : vers2 >= ba.et ? 'sur le toit' : 'à l\'étage ' + vers2; if (O.pressE((ba.maison ? 'aller ' : 'ascenseur : ') + nomE + (et > 0 && et < np - 1 && !desc ? ' (regarde par terre pour descendre)' : ''))) { O.son('gate', { vol: .35, pitch: 1.5 }); (function (yy, qa) { O.fondu(function () { O.tp(qa.x, yy, qa.z, pl.yaw); }); })((vers2 === 0 ? 22 : 27 + (vers2 - 1) * 4) + .05, pa); } break; }
       // l'annonce de la première visite
       if (!s.visite && dc < 100 && p.y < 70 && O.I.mode === 'playing') { s.visite = 1; O.popup({ title: 'CHOOPS-SUR-MER', text: '🏘️ Une vraie petite ville au bord de la mer ! Entre dans les magasins, parle aux habitants', sub: 'Le maire, le facteur, la boulangère et un inspecteur ont besoin de toi', color: '#7fe0ff', legendary: true }); O.son('victory'); O.sauver(); }
       if (M.jeu || hyp(p.x + 279, p.z + 267) < 12) majArcade(dt, O);

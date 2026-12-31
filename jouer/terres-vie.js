@@ -128,7 +128,7 @@
   var AILES = { sud: [-320, 22, -692], tour: [-345, 23, -945], arene: [-130, 22, -800] }, voile = null;
   function moulin() {
     var A = [[.3, 5.6, .12, 0, 2.8, 0, 0x8a5c32], [1.5, 4.4, .06, .7, 3.2, 0, 0xfff4e0], [1.5, .1, .1, .7, 1.4, 0, 0x8a5c32], [1.5, .1, .1, .7, 3.2, 0, 0x8a5c32], [1.5, .1, .1, .7, 5, 0, 0x8a5c32]];
-    voile = new K.Group(); K.Ln(voile, [[.7, .7, 1.4, 0, 0, .4, 0x6a4526]]); voile.b = []; for (var i = 0; i < 4; i++) { var b = K.Ln(voile, A); b.rotation.z = i * PI / 2; voile.b.push(b); } voile.position.set(-262, 34, -795.4); voile.rotation.y = PI; voile.scale.setScalar(1.35); O.racine.add(voile); DECOR.push({ g: voile, x: -262, z: -795, r: 240 });
+    voile = new K.Group(); K.Ln(voile, [[.7, .7, 1.4, 0, 0, .4, 0x6a4526]]); voile.b = []; for (var i = 0; i < 4; i++) { var b = K.Ln(voile, A); b.rotation.z = i * PI / 2; voile.b.push(b); } voile.position.set(-262, 33, -784.2); voile.rotation.y = PI; voile.scale.setScalar(1.35); O.racine.add(voile); DECOR.push({ g: voile, x: -262, z: -795, r: 240 });
     Object.keys(AILES).forEach(function (id) { var q = AILES[id]; O.objet({ boites: A.map(function (b) { b = b.slice(); return [b[0] * .4, b[1] * .4, .12, b[3] * .4, b[4] * .4 - .4, 0, b[6]]; }), x: q[0] + .5, y: q[1], z: q[2] + .5, rayon: 2.2, couleur: 0xfff4e0, visible: function () { return !S().ailes[id] && !S().moulin; }, unique: false, pris: function () { S().ailes[id] = 1; O.toast('🌾 Une aile de moulin ! ' + nb(S().ailes) + ' / 3', '#ffe9a8', true); O.sauver(); } });
       OU.groupe({ x: q[0], z: q[2], r: 34, n: 2, si: function () { return !S().ailes[id] && !S().moulin; }, f: function (i) { return corbeau(q[0], q[2], q[1] + 7, i); } }); });
   }
