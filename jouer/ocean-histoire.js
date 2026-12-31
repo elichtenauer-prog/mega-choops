@@ -48,6 +48,7 @@
     { id: 'fosse', ico: '⚓', nom: 'La Plateforme de la Fosse', x: -520, z: -582, r: 24 },
     { id: 'ile1', ico: '🐒', r: 42 }, { id: 'ile2', ico: '🐢', r: 40 }, { id: 'ile3', ico: '✨', r: 42 }, { id: 'ile4', ico: '🌋', r: 46 }, { id: 'ile5', ico: '🗿', r: 40 }
   ];
+  LIEUX.push.apply(LIEUX, OC.voyagesPlus || []);   // les Terres Vivantes (terres-vie.js)
   function lieu(id) { for (var i = 0; i < LIEUX.length; i++) if (LIEUX[i].id === id) return LIEUX[i]; return null; }
   var HEROS = ['Léo', 'Maya', 'Nao', 'Zoé'];
 
