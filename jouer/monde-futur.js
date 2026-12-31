@@ -11,7 +11,7 @@
     usine: [-242, 154, 32], ordo: [242, -198, 42], cloche: [-286, -66, 50], serre: [222, 220, 30], bureau: [154, 22, 4], jeux: [-66, 154, 15], metro: [44, -154, 12], lacN: [-400, -270, 60], lacS: [-350, 380, 70], lacE: [330, 400, 58]
   };
   var CLES = Object.keys(L), RT = 212;   // rayon du tram
-  var MF = F.Neo = { L: L, S: S, RT: RT, SERRE: 90, ORDO: 104, tour: tour, tours: [] };
+  var MF = F.Neo = { hTour: hTour, L: L, S: S, RT: RT, SERRE: 90, ORDO: 104, tour: tour, tours: [] };
   var cache = {};
   // la tour du terrain (i, j), ou null
   function tour(i, j) {
