@@ -144,6 +144,7 @@
 
   window.MCBlocsHD = function (g, K) {
     if (g.low) return;
+    var AV = window.MCAventure && window.MCAventure.actif ? window.MCAventure : null; // style Aventure (graphismes-aventure.js)
     var tactile = document.documentElement.classList.contains('touch');
     var Q = QUALITES[tactile ? 'tel' : 'ordi'];
     var R = g.renderer, S = g.scene, W = g.world, cam = g.camera, M = g.mats, V = K.blocs;
@@ -179,7 +180,7 @@
       var mat = new K.Shader({
         depthTest: false, depthWrite: false, uniforms: { ov: { value: ovT }, passe: { value: 0 } },
         vertexShader: 'varying vec2 vU;void main(){vU=uv*2.;gl_Position=vec4(position.xy,0.,1.);}',
-        fragmentShader: OUTILS + '\nvoid surf(vec2 u){c=vec3(.5);h=0.;r=.9;m=0.;e=0.;' + (T[noms[i]] || (PLUS && PLUS.dessins[noms[i]]) || T.stone) + '}\n' +
+        fragmentShader: OUTILS + (AV ? '\n' + AV.outils : '') + '\nvoid surf(vec2 u){c=vec3(.5);h=0.;r=.9;m=0.;e=0.;' + ((AV && AV.dessins[noms[i]]) || T[noms[i]] || (PLUS && PLUS.dessins[noms[i]]) || T.stone) + '}\n' +
           'void main(){surf(vU);if(passe==0){c=clamp(c,0.,1.);gl_FragColor=vec4(mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c)),clamp(e,0.,1.));}' +
           'else{float R0=r,M0=m,H0=h;const float d=' + (2 / N).toFixed(6) + ';surf(vU+vec2(d,0.));float hx=h;surf(vU+vec2(0.,d));float hy=h;vec2 q=clamp(vec2(H0-hx,H0-hy)/d*.62,-1.6,1.6);vec3 k=normalize(vec3(q,1.));gl_FragColor=vec4(k.xy*.5+.5,clamp(R0,0.,1.),clamp(M0,0.,1.));}}'
       });
@@ -235,13 +236,14 @@
         m.map = m.emissiveMap = null;
         m.onBeforeCompile = function (s) {
           var couleur = PIXEL_COULEUR; if (mini.n > 1) couleur = pixelMini(mini.n, K.tuiles);
+          if (AV) { couleur = couleur.replace('diffuseColor.rgb*=al;', AV.couleur(K.tuiles) + 'diffuseColor.rgb*=al;'); Object.assign(s.uniforms, AV.uniformes); s.fragmentShader = 'uniform float uAvF;\n' + s.fragmentShader.replace('#include <fog_fragment>', AV.brume); }
           Object.assign(s.uniforms, U);
           s.vertexShader = SOMMET + s.vertexShader.replace('#include <begin_vertex>', SOMMET2);
           s.fragmentShader = PIXEL + s.fragmentShader.replace('#include <map_fragment>', couleur)
             .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=normalize((viewMatrix*vec4(gNw,0.)).xyz);')
             .replace('#include <opaque_fragment>', PIXEL_REFLET + '#include <opaque_fragment>');
         };
-        m.customProgramCacheKey = function () { return 'blocsHD' + mini.n; };
+        m.customProgramCacheKey = function () { return 'blocsHD' + mini.n + (AV ? 'av' : ''); };
         griser(m);
       } else {
         m.map = c.map; m.emissiveMap = c.emissiveMap; m.onBeforeCompile = c.avant; m.customProgramCacheKey = c.cle;
@@ -499,20 +501,29 @@
       [c.h, c.f].forEach(function (o) { o.receiveShadow = true; o.castShadow = false; o.setColorAt(0, col); o.boundingSphere = new K.Sphere(new K.V3(), 1); decor.add(o); });
       return c;
     }
-    var VERTS = [[0.115, 0.275, 0.022], [0.235, 0.410, 0.052], [0.390, 0.500, 0.100]], teinte = [0, 0, 0];
+    var VERTS = AV ? AV.verts : [[0.115, 0.275, 0.022], [0.235, 0.410, 0.052], [0.390, 0.500, 0.100]], teinte = [0, 0, 0];
     function remplir(c) {
       var a = hasard((Math.abs(c.x * 7919 + c.z * 104729) % 2147483000) + 7), nh = 0, nf = 0, yh0 = 1e9, yh1 = -1e9, yf0 = 1e9, yf1 = -1e9;
       var X = c.x * CASE, Z = c.z * CASE, Y = c.b * 16, bas = Math.max(0, Y - 30), haut = Math.min(255, Y + 34), i, j, k, y;
       var ch = null; // lecture directe des morceaux du monde
       function lire(x, yy, z) { return W.get(x, yy, z); }
       var herbes = [], faces = [];
+      function lierre(x, yy, z, i, j, v) { // le lierre descend des bords de falaise
+        for (var k = 0; k < 6; k++) {
+          if (k === 2 || k === 3) continue; var sg = k & 1 ? 1 : -1, dx = k < 2 ? sg : 0, dz = k > 3 ? sg : 0;
+          if (solide(lire(x + dx, yy, z + dz)) || solide(lire(x + dx, yy - 1, z + dz))) continue;
+          if (v !== V.GRASS && W.edits.has(x + ',' + yy + ',' + z)) return; var h = Math.sin(x * 12.9898 + z * 78.233 + k * 3.7) * 43758.5453; h -= Math.floor(h); if (v !== V.GRASS) h -= 0.42; var l = h < 0.35 ? 0 : 1 + Math.floor((h - 0.35) * 8);
+          for (var n = 0; n < l && solide(lire(x, yy - n, z)) && !solide(lire(x + dx, yy - n, z + dz)); n++) faces.push(i, yy - n, j, k, -1, i, yy - n, j, k, -1, i, yy - n, j, k, -1);
+        }
+      }
       for (i = 0; i < CASE; i++) for (j = 0; j < CASE; j++) {
         var x = X + i, z = Z + j, dessus = 0, D = null, cy = -1;
         for (y = haut; y >= bas; y--) {
           if (y >> 5 !== cy) { cy = y >> 5; ch = W.chunk(x >> 5, cy, z >> 5); D = ch ? ch.data : null; }
           if (!D) { y = cy << 5; dessus = 0; continue; }
           var v = D[((y & 31) * 32 + (z & 31)) * 32 + (x & 31)];
-          if (v === V.GRASS && (dessus === 0 || dessus >= 100 && dessus !== V.WATER)) herbes.push(x, y + 1, z);
+          if (v === V.GRASS && (dessus === 0 || dessus >= 100 && dessus !== V.WATER)) { herbes.push(x, y + 1, z); if (AV) lierre(x, y, z, i, j, v); }
+          else if (AV && dessus === 0 && (v === V.STONE || v === V.CONCRETE || v === V.BRICK || v === V.ROOF || v === V.MOSS)) lierre(x, y, z, i, j, v);
           else if (v === V.LEAVES || v === V.JLEAVES) {
             for (k = 0; k < 6; k++) {
               var ax = k >> 1, sg = k & 1 ? 1 : -1; if (solide(lire(x + (ax === 0 ? sg : 0), y + (ax === 1 ? sg : 0), z + (ax === 2 ? sg : 0)))) continue;
@@ -525,11 +536,16 @@
       var pf0 = Math.min(Q.feuilles, MAXF / Math.max(1, faces.length / 5)), n, q, f;
       for (n = 0; n < Math.floor(faces.length / 5 * pf0); n++) {
         f = (a() * faces.length / 5 | 0) * 5; i = faces[f]; y = faces[f + 1]; j = faces[f + 2]; ax = faces[f + 3] >> 1; sg = faces[f + 3] & 1 ? 1 : -1; v = faces[f + 4];
-        var p = [a(), a(), a()]; p[ax] = sg > 0 ? 1.04 : -0.04;
-        var s = Q.taille * (0.72 + a() * 0.62), r1 = a() * 6.283, r2 = a() * 6.283, c1 = Math.cos(r1), s1 = Math.sin(r1), c2 = Math.cos(r2), s2 = Math.sin(r2);
+        var p = [a(), a(), a()]; p[ax] = v < 0 ? (sg > 0 ? 1.05 + a() * 0.12 : -0.05 - a() * 0.12) : sg > 0 ? 1.04 : -0.04;
+        var s = Q.taille * (0.72 + a() * 0.62) * (v < 0 ? 0.68 : 1), r1 = a() * 6.283, r2 = a() * 6.283, c1 = Math.cos(r1), s1 = Math.sin(r1), c2 = Math.cos(r2), s2 = Math.sin(r2);
         e16[0] = c1 * s; e16[1] = s1 * c2 * s; e16[2] = s1 * s2 * s; e16[4] = -s1 * s; e16[5] = c1 * c2 * s; e16[6] = c1 * s2 * s; e16[8] = 0; e16[9] = -s2 * s; e16[10] = c2 * s; e16[12] = i + p[0]; e16[13] = y - Y + p[1]; e16[14] = j + p[2];
+        if (v < 0) { // le lierre est à plat contre le mur, à peine penché
+          var tx = (a() - 0.5) * 0.9, ty = (a() - 0.5) * 0.9, U1 = ax === 0 ? [0, ty, 1] : [1, ty, 0], N1 = ax === 0 ? [sg, tx, -ty * 0.5] : [-ty * 0.5, tx, sg], lg = Math.hypot(1, ty), rr = a() * 6.283, cr = Math.cos(rr) * s, sr = Math.sin(rr) * s;
+          var W1 = [N1[1] * U1[2] - N1[2] * U1[1], N1[2] * U1[0] - N1[0] * U1[2], N1[0] * U1[1] - N1[1] * U1[0]], lw = Math.hypot(W1[0], W1[1], W1[2]);
+          for (k = 0; k < 3; k++) { e16[k] = (U1[k] / lg * cr + W1[k] / lw * sr); e16[4 + k] = (-U1[k] / lg * sr + W1[k] / lw * cr); e16[8 + k] = N1[k] * s; }
+        }
         c.f.setMatrixAt(nf, Mx); q = a(); var lu = 0.55 + a() * 0.75;
-        if (v === V.JLEAVES) col.setRGB((0.07 + 0.13 * q) * lu, (0.26 + 0.20 * q) * lu, 0.050 * lu); else col.setRGB((0.12 + 0.23 * q) * lu, (0.28 + 0.20 * q) * lu, (0.034 + 0.034 * q) * lu);
+        if (AV && v !== V.JLEAVES) { var tf = v < 0 ? AV.lierre(q, lu) : AV.feuille(q, lu); col.setRGB(tf[0], tf[1], tf[2]); } else if (v === V.JLEAVES) col.setRGB((0.07 + 0.13 * q) * lu, (0.26 + 0.20 * q) * lu, 0.050 * lu); else col.setRGB((0.12 + 0.23 * q) * lu, (0.28 + 0.20 * q) * lu, (0.034 + 0.034 * q) * lu);
         c.f.setColorAt(nf++, col); yf0 = Math.min(yf0, y); yf1 = Math.max(yf1, y);
       }
       var tailles = new Map(), nb = Math.min(PLACE, herbes.length / 3 * Q.herbe | 0);
@@ -579,7 +595,7 @@
       '{float ho=exp(-max(vP.y,0.)*8.5);c=mix(vP.y<0.?bottom:c,vec3(1.,.70,.40),ho*.58*uNua*(1.-moon));}\n' +
       'if(uNua>.01&&vP.y>.015){vec2 q=vP.xz/(vP.y+.16);vec3 a=texture(uHA,vec3(q*.085+uDer,' + BRUIT + '.)).rgb,b=texture(uHA,vec3(q*.27-uDer*1.7,' + BRUIT + '.)).rgb,a2=texture(uHA,vec3(q*.085+uDer+sunDir.xz*.012,' + BRUIT + '.)).rgb;' +
       'float d=sqrt(a.r)*.66+sqrt(b.g)*.34,d2=sqrt(a2.r)*.66+sqrt(b.g)*.34;float k=smoothstep(.465,.66,d);float li=clamp(.62+(d-d2)*7.,0.,1.);vec3 nu=mix(mix(top,bottom,.62)*.92,mix(vec3(1.),sunCol,.4)*1.12,li);nu=mix(nu,c*1.5+.02,moon);c=mix(c,nu,k*uNua*smoothstep(.015,.16,vP.y)*.92);}\n gl_FragColor = vec4(c, 1.0);');
-    skM.uniforms.uDer = uniforme(0); ciel1 = 'uniform float uDer;\n' + ciel1;
+    skM.uniforms.uDer = uniforme(0); ciel1 = 'uniform float uDer;\n' + ciel1; if (AV) { Object.assign(skM.uniforms, AV.uniformes); ciel1 = AV.ciel(ciel1); }
     var nu0 = g.clouds.geometry, nu1 = null, nbNua = g.clouds.count;
     function geoNuage() { // une boule irrégulière et lisse à la place de la boîte
       var G = new K.Boule(tactile ? 0.68 : 0.62, tactile ? 0 : 2), p = G.attributes.position, i, m = new Map();
