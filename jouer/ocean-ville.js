@@ -90,10 +90,12 @@
   bat('tourchoops', -345, -170, -332, -157, 'O', { et: 9, mur: BLEU, trim: 0xffffff, toit: 'plat', nom: 'TOUR CHOOPS', ec: 0x24406a, tx: '#bff0ff', bal: 0, vol: 0, cotes: 1, moderne: 1 });
   bat('pompiers', -345, -154, -331, -142, 'O', { et: 2, mur: 0xc83a2a, trim: 0xffffff, toit: 'plat', nom: 'POMPIERS', ec: 0x7a1a12, tx: '#ffffff', vol: 0, large: 5 });
   bat('maison7', -344, -139, -335, -130, 'O', { et: 2, mur: ROSE, toit: 'pignon', tc: ARDOISE, vol: 0xf7f2e8, maison: 1, cotes: 1 });
+  // --- le commissariat (commissariat.js), à l'entrée de la ville, sur l'avenue de la Gare ---
+  bat('commissariat', -259, -227, -244, -207, 'O', { et: 3, mur: 0xe8eef6, trim: 0x2a5ab8, toit: 'plat', nom: 'COMMISSARIAT', ec: 0x1c3f8a, tx: '#ffffff', store: [0x2a5ab8, 0xffffff], vol: 0, cotes: 1, dans: 'police' });
   // --- et depuis le 31.12, on entre PARTOUT : ce qu'il y a dedans (dans) et dans les étages (haut) ---
   var DANS = { voiles: 'voiles', marin: 'logis', pharmacie: 'pharmacie', chaussures: 'chaussures', banque: 'banque', bijoux: 'bijoux', hotelplace: 'hotel', restaurant: 'resto', hotelmer: 'hotel', immeuble1: 'hall', immeuble2: 'surf', peintre: 'peintre', brocante: 'brocante', ville1: 'logis', ville2: 'logis', ville3: 'logis', immeuble3: 'logis', maison1: 'logis', maison2: 'logis', maison3: 'logis', maison4: 'logis', maison5: 'logis',
     musee: 'musee', pizzeria: 'resto', musique: 'musique', immeuble4: 'hall', animalerie: 'animaux', maison6: 'logis', bonbons: 'bonbons', costumes: 'costumes', tourchoops: 'hall', pompiers: 'pompiers', maison7: 'logis' };
-  var HAUT = { banque: 'bureau', mairie: 'bureau', ecole: 'classe', tourchoops: 'bureau', musee: 'musee', garage: 'stock', cinema: 'stock', epicerie: 'stock', brocante: 'stock', librairie: 'stock', poste: 'bureau', arcade: 'jeux', jouets: 'jeux', pompiers: 'dortoir', immeuble2: 'jeux' };
+  var HAUT = { banque: 'bureau', mairie: 'bureau', ecole: 'classe', tourchoops: 'bureau', musee: 'musee', garage: 'stock', cinema: 'stock', epicerie: 'stock', brocante: 'stock', librairie: 'stock', poste: 'bureau', arcade: 'jeux', jouets: 'jeux', pompiers: 'dortoir', commissariat: 'police', immeuble2: 'jeux' };
   BATS.forEach(function (b) { b.neuf = !b.dans; b.dans = b.dans || DANS[b.id] || 'logis'; b.haut = HAUT[b.id] || 'chambre'; });
   var PAR = {}; BATS.forEach(function (b) { PAR[b.id] = b; });
 
@@ -105,7 +107,7 @@
     b.base = S0 + 4 + (b.et - 1) * 4;   // hauteur du dernier plancher (le toit commence à base + 1)
     // la porte : 2 de large (ou plus), un peu décalée d'une maison à l'autre
     var l = b.large || (b.maison ? 1 : 2); b.pl = l; b.pu = b.mairie || b.id === 'ecole' || b.id === 'cinema' ? bas((b.W - l) / 2) : b.maison ? bas(b.W / 2) : (b.x0 + b.z0) % 2 ? 2 : b.W - 2 - l;
-    if (b.id === 'garage' || b.id === 'pompiers') b.pu = 4; b.lu = b.pu < b.W / 2 && !(b.maison && b.W < 9) ? b.W - 2 : 1;   // lu : la colonne de l'ascenseur, à côté de la porte
+    if (b.id === 'garage' || b.id === 'pompiers') b.pu = 4; if (b.id === 'commissariat') b.pu = 9; b.lu = b.pu < b.W / 2 && !(b.maison && b.W < 9) ? b.W - 2 : 1;   // lu : la colonne de l'ascenseur, à côté de la porte
     // les colonnes de fenêtres des étages
     var n = bas((b.W - 1) / 3), st = bas((b.W - (n * 3 - 2)) / 2), c = []; if (b.moderne) { n = bas((b.W - 1) / 4); st = bas((b.W - (n * 4 - 2)) / 2); for (var i = 0; i < n; i++) c.push(st + i * 4); } else for (i = 0; i < n; i++) c.push(st + i * 3); b.cols = c; b.lf = b.moderne ? 2 : 1;
     return b;
@@ -149,7 +151,7 @@
     function sol(x0, z0, x1, z1, id, haut) { for (var a = x0; a <= x1; a++) for (var c = z0; c <= z1; c++) { set(a, 21, c, typeof id === 'function' ? id(a, c) : id); if (!get(a, 20, c)) set(a, 20, c, v.DIRT); if (haut !== 0) for (var h = 22; h <= 31; h++) if (get(a, h, c)) set(a, h, c, 0); } }
     // --- le terrain de la ville : de l'herbe bien plate partout où l'on construit ---
     sol(-392, -334, -238, -262, v.GRASS); sol(-374, -261, -240, -198, v.GRASS); sol(-346, -198, -262, -192, v.GRASS);
-    sol(-376, -216, -328, -128, v.GRASS);
+    sol(-376, -216, -328, -128, v.GRASS); sol(-260, -229, -240, -197, v.GRASS); sol(-259, -205, -246, -198, v.GRAVEL);   // le commissariat et son parking
     // --- les trottoirs, puis les rues ---
     var T = v.CONCRETE, R = v.ROAD;
     sol(-391, -286, -260, -274, T); sol(-376, -334, -260, -332, T); sol(-358, -334, -346, -216, T); sol(-272, -345, -260, -196, T); sol(-358, -228, -260, -216, T); sol(-358, -216, -346, -126, T);
@@ -261,7 +263,7 @@
       for (var dx = -2; dx <= 2; dx++) for (var dz = -2; dz <= 2; dz++) for (var dy = -1; dy <= 2; dy++) { var dd = dx * dx + dz * dz + (dy - .4) * (dy - .4) * 1.5; if (dd > (fin ? 4.3 : 5.2)) continue; var X = ax + dx, Y = 22 + h + dy, Z = az + dz; if (!get(X, Y, Z)) set(X, Y, Z, feuilles); }
     }
     ARBRES.forEach(function (q, n) { arbre(q[0], q[1], 5, n % 4 === 3 ? v.JLEAVES : v.LEAVES, true); });
-    [[-344, -247], [-337, -242], [-343, -237], [-336, -233], [-326, -259], [-321, -250], [-326, -240], [-320, -236], [-314, -240], [-311, -248], [-293, -257], [-284, -259], [-277, -255], [-385, -304], [-376, -310], [-384, -318], [-388, -328], [-378, -326], [-379, -256], [-376, -244], [-247, -322], [-252, -296], [-330, -198], [-315, -198], [-300, -198], [-285, -198], [-270 - 4, -194], [-252, -224], [-246, -214], [-255, -206]].forEach(function (q, n) { arbre(q[0], q[1], 4 + n % 3, n % 3 === 1 ? v.JLEAVES : v.LEAVES); });
+    [[-344, -247], [-337, -242], [-343, -237], [-336, -233], [-326, -259], [-321, -250], [-326, -240], [-320, -236], [-314, -240], [-311, -248], [-293, -257], [-284, -259], [-277, -255], [-385, -304], [-376, -310], [-384, -318], [-388, -328], [-378, -326], [-379, -256], [-376, -244], [-247, -322], [-252, -296], [-330, -198], [-315, -198], [-300, -198], [-285, -198], [-270 - 4, -194], [-241, -224], [-241, -214]].forEach(function (q, n) { arbre(q[0], q[1], 4 + n % 3, n % 3 === 1 ? v.JLEAVES : v.LEAVES); });
     // les palmiers de la promenade
     for (x = -372; x <= -272; x += 11) { if (get(x, 22, -347)) continue; for (y = 22; y < 28; y++) set(x, y, -347, v.BARK); [[0, 0], [1, 0], [2, 0], [-1, 0], [-2, 0], [0, 1], [0, 2], [0, -1], [0, -2], [1, 1], [-1, -1], [1, -1], [-1, 1]].forEach(function (q) { set(x + q[0], 28, -347 + q[1], v.JLEAVES); }); [[3, 0], [-3, 0], [0, 3], [0, -3], [2, 2], [-2, -2], [2, -2], [-2, 2]].forEach(function (q) { set(x + q[0], 27, -347 + q[1], v.JLEAVES); }); }
 
@@ -290,6 +292,10 @@
     if (t === 'boulangerie' || t === 'glacier' || t === 'fleuriste' || t === 'cafe' || t === 'cafeport' || t === 'epicerie' || t === 'jouets' || t === 'librairie' || t === 'poste') comptoir(D - 4, 2, W - 2, v.PLANKS);
     if (t === 'librairie') for (u = 3; u <= 6; u++) { p(1, 22, u, v.BARK); p(1, 23, u, v.BARK); }
     if (t === 'coiffeur') comptoir(D - 3, 5, W - 2, v.PLANKS); if (/^(voiles|pharmacie|chaussures|banque|bijoux|surf|bonbons|costumes|musique|animaux|resto|hotel)$/.test(t)) comptoir(D - 4, 2, W - 2, t === 'banque' ? v.MARBLE : v.PLANKS);
+    if (t === 'police') {   // l'accueil, puis 3 cellules à barreaux au fond (commissariat.js empêche de passer entre les barreaux)
+      comptoir(6, 5, 12, v.PLANKS); for (var y = 22; y <= 25; y++) for (u = 1; u <= W - 2; u++) p(u, y, 10, u === 6 || u === 13 ? v.MARBLE : y === 25 ? v.IRON : v.AIR || 0);
+      for (y = 22; y <= 25; y++) for (var c = 11; c < D - 1; c++) { p(6, y, c, v.MARBLE); p(13, y, c, v.MARBLE); }
+    }
     if (t === 'mairie') comptoir(D - 4, 9, 17, v.WOOD);
     if (t === 'ecole') comptoir(D - 4, 11, 15, v.PLANKS);
     if (t === 'cinema') { comptoir(4, 3, 8, v.CARPET); for (var k = 0; k < 3; k++) { for (u = 4; u <= 20; u++) if (u !== 12) p(u, 22, 9 + k * 2, v.CARPET); } }
@@ -608,6 +614,14 @@
     else if (t === 'animaux') { plateau(0x2a7a6a); for (i = 0; i < 3; i++) { k = 3.6 + i * 1.6; B(1.5, 22.5, k, .9, 1, 1.3, 0xa8703a); B(1.5, 23.4, k, .8, .8, 1.2, 0x8adcf4, 0); B(1.96, 23.3, k - .2, .06, .16, .3, 0xff8a3d); B(1.96, 23.6, k + .2, .06, .14, .26, 0xffd34d); B(w - 1.5, 22.4, k, .9, .7, 1.2, 0xd8c8a0); B(w - 1.5, 22.8, k, .5, .3, .6, [0xf4f0e8, 0xc8864a, 0x8a8a94][i]); B(w - 1.5, 23, k - .3, .3, .3, .3, [0xf4f0e8, 0xc8864a, 0x8a8a94][i]); } etagere(2, w - 2, arr - .4, 2, function (q, y, k0) { B(q, y + .18, k0, .32, .34, .24, C5[bas(r() * 6)]); }); }
     else if (t === 'bonbons') { plateau(0xff6ab0); etagere(2, w - 2, arr - .4, 3, function (q, y, k0) { B(q, y + .2, k0, .3, .36, .3, 0xe8f8ff); B(q, y + .14, k0, .26, .24, .26, C5[bas(r() * 6)]); }); [[2, 4.6], [w - 2, 4.6]].forEach(function (q, n) { B(q[0], 22.9, q[1], .12, 1.8, .12, 0xffffff); B(q[0], 24.2, q[1], 1.1, 1.1, .2, C5[n * 3]); B(q[0], 24.2, q[1], .6, .6, .24, 0xffffff); B(q[0], 24.2, q[1], .3, .3, .28, C5[n * 3 + 1]); }); }
     else if (t === 'costumes') { plateau(0x2f3444); [2.2, m, w - 2.2].forEach(function (q, n) { k = 5; B(q, 22.8, k, .1, 1.6, .1, BO); B(q, 23.5, k, .7, .9, .4, C5[n]); B(q, 24.2, k, .4, .4, .4, 0xe8c8a0); B(q, 24.5, k, .7, .1, .7, C5[n + 2]); B(q, 24.7, k, .4, .3, .4, C5[n + 2]); }); etagere(2, w - 2, arr - .4, 2, function (q, y, k0) { B(q, y + .12, k0, .36, .2, .36, C5[bas(r() * 6)]); }); }
+    else if (t === 'police') {
+      B(9, 23.04, 6.5, 8.2, .1, 1.2, 0x2a5ab8); B(9, 22.5, 5.96, 8, 1, .06, 0x1c3f8a); B(9, 22.6, 5.9, .7, .7, .06, 0xffd34d); B(9, 22.6, 5.88, .7, .7, .05, 0xffd34d); B(6.4, 23.4, 6.5, .8, .56, .08, FO); B(6.4, 23.4, 6.55, .7, .46, .06, 0x9fe8ff); B(11.6, 23.2, 6.5, .3, .2, .5, 0xd23b3b); B(10.6, 23.14, 6.5, .5, .1, .6, 0xffffff);
+      B(10, 22.04, 3.6, 3, .05, 4.6, 0x2a5ab8); for (i = 0; i < 3; i++) { B(4 + i * 1.1, 22.45, 1.6, .9, .1, .6, 0x2a5ab8); B(4 + i * 1.1, 22.8, 1.3, .9, .6, .08, 0x2a5ab8); B(4 + i * 1.1, 22.2, 1.6, .1, .4, .1, FO); }
+      for (i = 1.3; i < w - 1; i += .55) if (abs(i - 6.5) > .5 && abs(i - 13.5) > .5) B(i, 23.5, 9.93, .09, 3, .09, 0x3a4254); [22.25, 24.85].forEach(function (y) { B(m, y, 9.93, w - 2, .1, .1, 0x3a4254); });
+      [3.5, 10, 17].forEach(function (q, n) { B(q, 22.45, arr - .7, 2.4, .2, 1, C5[n]); B(q, 22.2, arr - .7, 2.2, .3, .9, BO); B(q - .9, 22.66, arr - .7, .5, .2, .8, 0xffffff); B(q, 25.4, 9.86, 1, .6, .08, 0x1c3f8a); for (k = 0; k <= n; k++) B(q - .25 * n + k * .5 - 0, 25.4, 9.8, .14, .4, .04, 0xffffff); });
+      B(w - 1.12, 24.1, 6.6, .06, 2, 3.4, BO); for (i = 0; i < 6; i++) { var pz = 5.4 + (i % 3) * 1.2, py = i < 3 ? 24.6 : 23.65; B(w - 1.17, py, pz, .04, .82, .9, 0xfff4d8); B(w - 1.2, py + .02, pz, .04, .4, .5, 0x9a9aa6); B(w - 1.22, py + .08, pz, .04, .14, .5, 0x14101c); [-.12, .12].forEach(function (q) { B(w - 1.24, py + .08, pz + q, .04, .07, .08, 0xffffff); }); [-.2, .2].forEach(function (q) { B(w - 1.2, py + .26, pz + q, .04, .12, .12, 0x6a6a76); }); }
+      B(3, 22.12, 4.4, 1.3, .24, 1, 0xa8703a); B(3, 22.24, 4.4, 1.1, .1, .8, 0xd23b3b); mPlante(B, 1.6, 22, 2); for (i = 0; i < 4; i++) { B(1.4, 23.1, 6 + i * .8, .6, 2.1, .74, i % 2 ? 0x5a7ab8 : 0x4a6aa8); B(1.72, 23.2, 6.2 + i * .8, .04, .2, .06, 0xffd34d); }
+    }
     else if (t === 'pompiers') { voiture(b.T, vb(b, 8.2, 6.4, 0), 0xd23b3b, 0); B(12.8, 24, 6, .24, 8, .24, 0xffd34d); for (i = 0; i < 5; i++) { B(1.3, 24, 3 + i * 1.3, .3, .9, .5, 0xffb02a); B(1.3, 24.7, 3 + i * 1.3, .4, .3, .4, 0xd23b3b); } B(3, 22.6, arr - .7, 1, 1, .5, 0xd23b3b); }
   }
   // les étages : construits la première fois qu'on s'approche
@@ -624,6 +638,13 @@
       else if (h === 'classe') { for (i = 0; i < 6; i++) { mTable(B, 4 + (i % 3) * 7, y, i < 3 ? 4.6 : 7, 0xd8a060); mSiege(B, 4 + (i % 3) * 7, y, (i < 3 ? 4.6 : 7) + .8, C5[i]); } B(m, y + 1.7, arr - .1, 6, 1.4, .06, 0x2a5a44); }
       else if (h === 'stock') { for (i = 0; i < 12; i++) { var q = 1.8 + (i % 4) * .95, z = arr - .9 - bas(i / 8) * 1.1; B(X(q), y + .42 + (bas(i / 4) % 2) * .84, z, .8, .8, .8, i % 3 ? 0xc89a5a : 0xa8703a); B(X(q), y + .42 + (bas(i / 4) % 2) * .84, z - .41, .1, .8, .02, 0xf4e8c8); } B(X(w - 2), y + .9, arr - .6, 1.4, 1.8, .6, BO); }
       else if (h === 'jeux') { mTele(B, m, y, arr - .5); mCanape(B, m, y, arr - 3.4, co); B(X(2.4), y + .8, 5, 1.6, .16, 2.4, 0x2f8a4a); [[-.6, -1], [.6, -1], [-.6, 1], [.6, 1]].forEach(function (q2) { B(X(2.4) + q2[0], y + .36, 5 + q2[1], .14, .72, .14, BO); }); for (i = 0; i < 5; i++) B(X(2.4) - .4 + i * .2, y + .94, 4.4 + (i % 3) * .5, .13, .13, .13, C5[i]); }
+      else if (h === 'police' && e === 1) {   // la salle d'enquête : les bureaux et le grand tableau aux fils rouges
+        for (i = 0; i < 4; i++) { var pu = [4, 9, 14, 17][i], pk = [5, 8, 5, 9][i]; mTable(B, pu, y, pk, 0xf4f0e6); mSiege(B, pu, y, pk + .9, 0x2a5ab8); B(pu, y + 1.1, pk + .1, .7, .5, .06, FO); B(pu, y + 1.1, pk + .06, .6, .4, .04, 0x9fe8ff); }
+        B(m, y + 1.7, arr - .1, 9, 2.2, .08, 0xb8854a); for (i = 0; i < 7; i++) { B(m - 3.8 + i * 1.27, y + 1.5 + (i % 2) * .6, arr - .18, .8, .7, .04, i % 3 ? 0xfff4d8 : 0x9fd8ff); B(m - 3.8 + i * 1.27, y + 1.55 + (i % 2) * .6, arr - .21, .4, .3, .03, i % 3 ? 0x8a8a96 : 0x3a8a5a); if (i < 6) boite(T, b, m - 3.16 + i * 1.27, y + 1.9, arr - .23, 1, .05, .03, 0xe8323a); } mPlante(B, 2, y, arr - .8);
+      }
+      else if (h === 'police') {   // la salle de repos et d'entraînement
+        for (i = 0; i < 3; i++) mLit(B, 2.2 + i * 2.6, y, arr - 1.5, 0x2a5ab8); mTable(B, 10.5, y, 6, 0xd8a060); [9.9, 11.1].forEach(function (q) { rond3(T, b, q, y + .95, 6, .3, .3, .12, 0xf0a84a, 10); }); mCanape(B, 10.5, y, arr - 1, 0x2a5ab8); B(16.5, y + .06, 9, 4, .1, 4, 0x3a6ad0); B(16.5, y + 1.6, 11.6, .8, 1.6, .8, 0xd23b3b); B(16.5, y + 3, 11.6, .06, 1.4, .06, FO); [14.8, 18.2].forEach(function (q) { rond3(T, b, q, y + .3, 6, .3, .3, .16, FO, 8); }); B(16.5, y + .3, 6, 3.4, .08, .08, 0xc8ccd4);
+      }
       else if (h === 'dortoir') { for (i = 0; i < 4; i++) mLit(B, 2 + i * 3, y, arr - 1.5, 0xd23b3b); mTable(B, 4, y, 4.6); }
       else if (h === 'musee') { for (i = 0; i < 5; i++) { B(1.12, y + 1.6, 3.6 + i * 2.3, .08, 1.3, 1.7, 0xd8b04a); B(1.17, y + 1.6, 3.6 + i * 2.3, .06, 1.1, 1.5, C5[i]); B(1.21, y + 1.4, 3.6 + i * 2.3, .05, .5, .8, C5[(i + 2) % 6]); } B(m, y + .5, D / 2, 2, 1, 2, CL); B(m, y + 1.5, D / 2, .3, 1, .3, 0xffd34d); B(m, y + 2.2, D / 2, 1, .5, 1, 0xffd34d); }
     }
