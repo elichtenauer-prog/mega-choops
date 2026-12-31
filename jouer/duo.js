@@ -14,7 +14,7 @@
     ['🐙', 'pieuvre'], ['🌈', 'arc-en-ciel'], ['🎸', 'guitare'], ['🍩', 'donut'], ['🦖', 'dino'], ['⚽', 'ballon'], ['🐧', 'pingouin'], ['🔥', 'feu']];
   var HEROS = ['Léo', 'Maya', 'Nao', 'Zoé'];
   var SIGNES = [['👋', 'Coucou !'], ['😂', 'Ha ha !'], ['👍', 'Bravo !'], ['❤️', 'Merci !'], ['🆘', 'À l\'aide !'], ['🎉', 'Youpi !']];
-  var MONDES = { iles: 'les îles', neant: 'le Monde du Néant', palais: 'la Caverne d\'Or', chaos: 'l\'Arène du Chaos', grisaille: 'le Royaume Grisaille' };
+  var MONDES = { iles: 'les îles', neant: 'le Monde du Néant', palais: 'la Caverne d\'Or', chaos: 'l\'Arène du Chaos', grisaille: 'le Royaume Grisaille', chevaliers: 'l\'époque des Chevaliers', romains: 'l\'époque des Romains', dinos: 'l\'époque des Dinosaures' };
 
   /* ---------- réglages ---------- */
   var ENVOI = 5;             // ma position part tous les 5 calculs (12 fois par seconde)
@@ -837,6 +837,7 @@
       else if (t === 'g' && nb(m[1]) && nb(m[2]) && nb(m[3])) { if (m[4] === I.world) { repere(m[1], m[2], m[3], false); dire('📍 ' + nomAmi() + ' te montre un endroit : suis le rayon bleu !', '#7fe6ff'); son('coin', .5); } }
       else if (t === 't') { if (ami.visible && ami.dist < 60 && typeof m[1] === 'string' && K.armes[m[1]]) { try { tmp.set(ami.x - Math.sin(ami.yaw) * .9, ami.y + 1.35, ami.z - Math.cos(ami.yaw) * .9); g.effects.muzzle(tmp); g.audio.play('shot', { weapon: m[1], vol: Math.max(.08, .6 * (1 - ami.dist / 60)) }); } catch (e) { } } }
       else if (t === 'j' && nb(m[1])) { if (D.role === 'i') I.dayT = m[1]; }
+      else if (t === 'q' && typeof m[1] === 'string' && /^[a-z0-9_]{1,20}$/.test(m[1]) && window.MCEpoques && MCEpoques.recu) MCEpoques.recu(m[1], m[2], D.role);   // l'avancement d'une époque (epoques.js)
       else if (t === 'd') recevoirDefi(m);
     }
 
@@ -1013,6 +1014,7 @@
 
     g.duo = { etat: function () { return { etat: D.etat, role: D.role, mode: D.mode, ami: ami ? { nom: ami.nom, monde: ami.monde, x: ami.x, y: ami.y, z: ami.z, veh: ami.veh, visible: ami.visible, dist: ami.dist, pause: ami.pause } : null, score: score.slice(), defi: defi ? { type: defi.type, phase: defi.phase, role: defi.role || '', pts: defi.pts || null } : null, invite: !!miens, code: D.lien && D.lien.code }; },
       inviter: function () { demarrer('h'); }, rejoindre: function (c) { demarrer('i', c); }, quitter: function () { if (D.etat !== 'off') { envoyer(['b']); arreter('moi'); } },
+      partager: function (id, etat) { if (D.etat === 'jeu') envoyer(['q', id, etat]); },   // l'histoire d'un monde, jouée à deux
       signe: signe, montrer: montrer, retrouver: rejoindre, defi: proposer };
   };
 })();

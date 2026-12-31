@@ -26,7 +26,7 @@
   function biome(x, z) {
     var a = 40 * U.bruit(x * .01, z * .01); if (hyp(x - 520, z + 640) < 230 + a) return 'noire'; if (z < -470 + a && x < 330) return 'neige'; if (hyp(x + 560, z + 420) < 170 + a) return 'jungle'; if (hyp(x - 340, z + 250) < 170 + a) return 'foret'; if (hyp(x + 520, z - 150) < 130 + a || hyp(x - 250, z - 420) < 160 + a || hyp(x + 150, z - 380) < 120 + a) return 'foret'; return 'pre';
   }
-  var R = E.relief({ R: 960, amp: 10, lieux: LIEUX, routes: ROUTES, biome: biome, neige: 62,
+  var R = E.relief({ haut: function (x, z, h) { return E.piste(x, z, h, 0, 132, 24); }, R: 960, amp: 10, lieux: LIEUX, routes: ROUTES, biome: biome, neige: 62,
     lacs: [{ x: -300, z: -150, r: 70 }, { x: -120, z: 480, r: 44 }, { x: 420, z: 480, r: 50 }, { x: -700, z: -160, r: 46 }, { x: 300, z: -560, r: 34 }, { x: 760, z: -330, r: 42 }], rivieres: [{ l: 7, pts: [[452, 60], [408, 160], [396, 300], [420, 480], [450, 760], [470, 980]] }],
     monts: [{ x: 120, z: -780, r: 260, h: 74 }, { x: -280, z: -830, r: 210, h: 56 }, { x: -470, z: -720, r: 180, h: 62 }, { x: 700, z: -480, r: 170, h: 52 }, { x: 330, z: -760, r: 150, h: 50 }, { x: -760, z: 250, r: 140, h: 42 }, { x: 820, z: 40, r: 130, h: 36 }, { x: -230, z: 720, r: 150, h: 34 }] });
 
@@ -175,7 +175,7 @@
         { de: [128, 70, -676], a: [126, 69.4, -678], vise: [121, 67.5, -690], d: 3, titre: { titre: 'BRAISE', texte: 'Ton dragon à toi', couleur: '#ff8a3a' }, son: 'magie', f: function () { O.racine.remove(d); } }]; } }] },
     { titre: 'Premier vol', ico: '🐉', pieces: 250, duo: ['un dragon ouvre la route', 'chacun ses corbeaux'], etapes: [
       { t: 'monter', id: 'dragon', sur: 'dragon', txt: 'Grimpe sur Braise ! [Espace] monter, [Maj] descendre' },
-      { t: 'course', sur: 'dragon', txt: 'Vole dans les 10 anneaux', r: 8, haut: 0, pts: [[120, -650, 84], [100, -590, 80], [50, -530, 66], [-20, -470, 58], [-40, -390, 56], [20, -320, 60], [80, -260, 66], [60, -180, 74], [0, -140, 80], [-80, -60, 62]] },
+      { t: 'course', sur: 'dragon', txt: 'Vole dans les 10 anneaux', r: 8, haut: 0, pts: [[120, -650, 84], [100, -590, 80], [50, -530, 66], [-20, -470, 58], [-40, -390, 56], [20, -320, 60], [80, -260, 66], [60, -180, 74], [-20, -140, 88], [-120, -60, 72]] },
       { t: 'battre', txt: 'Crache du feu sur les corbeaux espions (clic)', ennemis: [['espion', -40, -40, 1, 0, 56], ['espion', 40, -20, 1, 0, 60], ['espion', 90, 40, 1, 0, 54], ['espion', 0, 60, 1, 0, 62], ['espion', -80, 40, 1, 0, 56], ['espion', -110, -30, 1, 0, 64]], centre: [0, 0], decl: 140 }] },
     { titre: 'Le Temple du Soleil', ico: '🌞', pieces: 250, etapes: [
       { t: 'parler', a: 'ixelle', txt: 'Vole vers l\'ouest jusqu\'au Temple du Soleil', dit: "Bienvenue ! Dans ton époque, ce temple est cassé, n'est-ce pas ?|Le Cœur du Soleil peut repousser les ombres du Baron. Pour ouvrir, tourne les 4 miroirs.|Suis le soleil ! Il se lève à l'EST, passe au SUD, se couche à l'OUEST, et dort au NORD." },
@@ -208,6 +208,7 @@
   ];
 
   var QT = E.quetes(ID, { relief: R, missions: MISSIONS, persos: PERSOS, couleur: '#ffd34d', titre: 'chevalier',
+    retour: [0, 119, 0],   // la voiture du temps attend ici pour rentrer
     montures: { cheval: { des: 'cheval', x: 12, z: -58, yaw: PI, o: { c: 0xd8d0c4, crin: 0x5a4a3a, robe: BLEU, nom: 'Tempête' } }, dragon: { des: 'dragon', x: 120, z: -668, yaw: PI, y: 66, o: { nom: 'Braise' } }, ballon: { des: 'ballon', x: -248, z: -768, y: 54, fixe: 1, o: {} } },
     rodeurs: function (x, z) { var b = biome(x, z), a = Math.random(); return b === 'noire' ? (a < .5 ? ['armure', 1] : ['gargouille', 1]) : b === 'foret' ? (a < .5 ? ['loup', 2] : a < .8 ? ['brigand', 2] : ['araignee', 1]) : b === 'neige' ? ['loup', 2] : b === 'jungle' ? ['araignee', 1] : a < .35 ? ['loup', 1] : a < .5 ? ['armure', 1] : null; },
     init: function (O, Q) {

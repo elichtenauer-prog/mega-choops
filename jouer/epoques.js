@@ -32,6 +32,8 @@
     sable: { arbres: [['palmier', .05]], dessus: 'SAND', dessous: 'SAND', herbe: .02, fleurs: 0 },
     fougere: { arbres: [['jungle', .3], ['palmier', .22], ['fougere', .3]], herbe: .6, fleurs: .02 }
   };
+  // une piste d'élan toute plate, large de 16 : elle part de (x0, z0) et file 125 blocs vers le nord
+  E.piste = function (x, z, h, x0, z0, y) { var d = max(abs(x - x0) - 8, z - z0, z0 - 125 - z); return d >= 14 ? h : d <= 0 ? y : y + (h - y) * lisse(d / 14); };
   E.relief = function (c) {
     var CASES = new Map(), P = 64, EAU = c.eau || 23, R0 = c.R, R = {};
     var segs = []; (c.routes || []).forEach(function (L) { for (var i = 0; i < L.length - 1; i++) segs.push([L[i][0], L[i][1], L[i + 1][0], L[i + 1][1]]); });
@@ -58,6 +60,7 @@
         var dx = pr[2] - pr[0], dz = pr[3] - pr[1], t = max(0, min(1, ((x - pr[0]) * dx + (z - pr[1]) * dz) / (dx * dx + dz * dz || 1))), px = pr[0] + dx * t, pz = pr[1] + dz * t, hr = max(EAU + 1, brut(px, pz, cas(bas(px), bas(pz)))), kk = lisse((route - lr) / 9);
         if (route < lr) h = hr; else if (h > EAU) h = hr + (h - hr) * kk;
       }
+      if (c.haut) h = c.haut(x, z, h);
       for (i = 0; i < q.L.length; i++) { l = q.L[i]; d = hyp(x - l.x, z - l.z); if (d < l.plat + 14) { if (d < l.plat) { h = l.h; lieu = l; } else h = l.h + (h - l.h) * lisse((d - l.plat) / 14); } }
       h = max(4, rond(h)); R.route = route; R.lieu = lieu; R.e = e; if (!T) return h;
       var b = c.biome(x, z), B = E.BIOMES[b] || E.BIOMES.pre, a = h2(x, z), haut = c.neige || 74;
@@ -447,7 +450,18 @@
   E.monture = function (O, d) { var b = new Monture(O, d); if (O.vehicule) O.vehicule(b); else O.game.vehicles.list.push(b); return b; };
   function crea(K, n, o) { return E.creature(K, CR[n](o || {})); }
   E.crea = crea;
+  // LA VOITURE À REMONTER LE TEMPS (dessin à nous) : un petit cabriolet doré et bleu nuit, une grande horloge à l'arrière, deux bobines qui s'allument
+  E.mTempo = function (K, casse) {
+    var g = new K.Group(), b = 0x24418a, o = 0xd9a521, n = 0x23262e, L = [['b', 1.7, .42, 3.5, 0, .72, 0, b], ['b', 1.5, .22, 1.25, 0, 1.02, -1.05, b], ['s', .75, .16, .7, 0, 1.12, -1.1, b], ['b', 1.74, .1, 3.54, 0, .56, 0, o], ['b', 1.6, .5, .9, 0, 1.08, 1.15, b], ['b', 1.3, .12, 1.1, 0, .94, .1, 0x7a2a22], ['b', 1.3, .55, .16, 0, 1.25, .62, 0x7a2a22], ['b', 1.5, .06, .07, 0, 1.62, -.42, o], ['b', .06, .55, .07, -.73, 1.36, -.42, o], ['b', .06, .55, .07, .73, 1.36, -.42, o], ['c', .16, .16, .12, -.56, .86, -1.78, 0xfff2b0, PI / 2], ['c', .16, .16, .12, .56, .86, -1.78, 0xfff2b0, PI / 2], ['b', .7, .26, .06, 0, .82, -1.76, o], ['b', 1.8, .12, .16, 0, .5, -1.84, o], ['b', 1.8, .12, .16, 0, .5, 1.84, o], ['c', .62, .62, .16, 0, 1.55, 1.5, o, PI / 2, 0, 0, 22], ['c', .53, .53, .2, 0, 1.55, 1.5, 0xfdf6e0, PI / 2, 0, 0, 22], ['c', .17, .17, .8, -.62, 1.5, 1.15, 0x8a5c32], ['c', .17, .17, .8, .62, 1.5, 1.15, 0x8a5c32], ['c', .1, .14, .7, -.5, .6, 1.95, n, PI / 2], ['c', .1, .14, .7, .5, .6, 1.95, n, PI / 2], ['c', .2, .2, .04, -.35, 1.3, -.3, n, 1.1]], i;
+    for (i = 0; i < 4; i++) L.push(['c', .21, .21, .05, -.62, 1.22 + i * .18, 1.15, 0xff9a3a], ['c', .21, .21, .05, .62, 1.22 + i * .18, 1.15, 0xff9a3a]); for (i = 0; i < 12; i++) L.push(['b', .05, .1, .03, sin(i / 12 * TAU) * .43, 1.55 + cos(i / 12 * TAU) * .43, 1.62, n]); g.add(E.maille(K, L));
+    var u = g.userData.tempo = { roues: [], aig: [], bob: [] }; [[-.86, -1.12], [.86, -1.12], [-.86, 1.12], [.86, 1.12]].forEach(function (q) { var w = E.maille(K, [['c', .4, .4, .26, 0, 0, 0, n, 0, 0, PI / 2, 18], ['c', .25, .25, .28, 0, 0, 0, o, 0, 0, PI / 2, 14], ['b', .3, .5, .07, 0, 0, 0, 0xf0ece0], ['b', .3, .07, .5, 0, 0, 0, 0xf0ece0]]); w.position.set(q[0], .4, q[1]); if (casse && q[0] < 0 && q[1] < 0) { w.position.set(-1.7, .16, -1.6); w.rotation.z = 1.4; } g.add(w); u.roues.push(w); });
+    if (!casse) [.36, .24].forEach(function (l, k) { var a = new K.Group(); a.add(E.maille(K, [['b', .06, l, .03, 0, l / 2, 0, k ? 0xb0242a : n]])); a.position.set(0, 1.55, 1.64); g.add(a); u.aig.push(a); });
+    [-.62, .62].forEach(function (x) { var m = new K.Mesh(new K.Sphere(.2, 12, 10), new K.Basic({ color: 0x7fe0ff, transparent: true, opacity: .85 })); m.position.set(x, 2, 1.15); g.add(m); u.bob.push(m); }); return g;
+  };
+  function animTempo(b, dt) { var u = b.model.userData.tempo, k = min(1, abs(b.v) / 30); u.roues.forEach(function (w) { w.rotation.x -= b.v * dt / .4; }); u.aig.forEach(function (a, i) { a.rotation.z -= dt * (i ? .4 : 2.4) * (1 + k * 14); }); u.bob.forEach(function (m, i) { m.scale.setScalar(.8 + k * .7 + sin(b.t * (8 + k * 30) + i) * .12); m.material.opacity = .55 + k * .4; }); if (k > .55 && b.O.game.effects.puff && alea() < dt * 40 * k) { var s = alea() < .5 ? -.8 : .8, c = cos(b.yaw), z = sin(b.yaw); b.O.game.effects.puff(new b.O.K.V3(b.pos.x + c * s + z * 2.1, b.pos.y + .25, b.pos.z - z * s + c * 2.1), { n: 1, color: k > .85 ? 0x7fe0ff : 0xff9a2a, size: .35, grow: .7, life: .6, rise: 1, spread: .1, alpha: .9, additive: true }); } }
   E.MONTURES = {
+    tempo: function (O, o) { return E.monture(O, Object.assign({ kind: 'tempo', nom: 'la voiture du temps', modele: E.mTempo(O.K), type: 'sol', moteur: true, vitesse: 37, accel: 13, frein: 16, virage: 1.5, monte: 1.6, siege: { x: 0, y: .82, z: .12 }, cam: { d: 8.5, h: 2.8 }, long: 1.9, rayon: 1.7, enterR: 4.6, exitOff: 2.2, armure: .3, boutons: [null, 'Époque', 'Frein', null], anim: animTempo }, o)); },
+    ptera: function (O, o) { var m = crea(O.K, 'ptera'); m.scale.setScalar(2); return E.monture(O, Object.assign({ kind: 'ptera', nom: 'Flèche', modele: m, type: 'vol', vitesse: 27, accel: 16, virage: 2, montee: 14, siege: { x: 0, y: 2.5, z: 0 }, cam: { d: 11, h: 3.2 }, boutons: [null, 'Monter', 'Descendre', null], enterR: 5.5, exitOff: 2.6, long: 1.6 }, o)); },
     cheval: function (O, o) { return E.monture(O, Object.assign({ kind: 'cheval', nom: 'ton cheval', modele: crea(O.K, 'cheval', o), type: 'sol', vitesse: 15, accel: 10, saut: 9.5, virage: 2.3, siege: { x: 0, y: 1.62, z: .05 }, cam: { d: 8, h: 2.6 }, boutons: [null, 'Sauter', null, null], fidele: true, long: 1.1 }, o)); },
     dragon: function (O, o) { return E.monture(O, Object.assign({ kind: 'dragon', nom: 'ton dragon', modele: crea(O.K, 'dragon', o), type: 'vol', vitesse: 24, accel: 12, virage: 1.7, montee: 11, siege: { x: 0, y: 2.25, z: -.1 }, cam: { d: 12, h: 3.6 }, boutons: ['Feu', 'Monter', 'Descendre', null], fidele: true, enterR: 5.5, exitOff: 3, long: 2, cdTir: .28, tir: function (b, O) { var a = b.aimDir(), p = b.pos; O.tir({ x: p.x - sin(b.yaw) * 3, y: p.y + 2.6, z: p.z - cos(b.yaw) * 3, dx: a.x, dy: a.y + .04, dz: a.z, vitesse: 46, dmg: 34, taille: .5, couleur: 0xff7a2a, zone: 3.4, vie: 2.2 }); O.son('whoosh', { vol: .5 }); } }, o)); },
     aigle: function (O, o) { return E.monture(O, Object.assign({ kind: 'aigle', nom: 'ton aigle géant', modele: crea(O.K, 'aigle', o), type: 'vol', vitesse: 27, accel: 13, virage: 1.9, montee: 12, siege: { x: 0, y: 1.95, z: -.1 }, cam: { d: 10, h: 3 }, boutons: ['Serres', 'Monter', 'Descendre', null], fidele: true, enterR: 5, exitOff: 2.6, long: 1.6, cdTir: .35, tir: function (b, O) { var a = b.aimDir(), p = b.pos; O.tir({ x: p.x, y: p.y + .4, z: p.z, dx: a.x, dy: a.y - .02, dz: a.z, vitesse: 60, dmg: 26, taille: .22, couleur: 0xffffff, vie: 1.6 }); O.son('flap', { vol: .5 }); } }, o)); },
@@ -469,7 +483,7 @@
   E.eclair = function (n) { if (window.MCCine && window.MCCine.flash) window.MCCine.flash(0xffffff, min(1, n || 1), n > 1 ? 1.4 : .5); };
   E.cine = function (O, plans, fin) {
     var CI = window.MCCine, faits = [], moi = ++cineN; function faire(i) { if (faits[i]) return; faits[i] = 1; if (plans[i].f) try { plans[i].f(O); } catch (e) { console.error('cine', e); } }
-    function finir() { plans.forEach(function (q, i) { faire(i); }); if (moi === cineN) E.cineEnCours = false; if (O.monde !== MM._.cour) return; if (fin) try { fin(O); } catch (e) { console.error('cine fin', e); } }
+    function finir() { plans.forEach(function (q, i) { faire(i); }); if (moi === cineN) E.cineEnCours = false; if ((O.monde || null) !== (MM._.cour || null)) return; if (fin) try { fin(O); } catch (e) { console.error('cine fin', e); } }
     if (O.finDire) O.finDire(); if (!CI || !CI.jouer) { finir(); return; } E.cineEnCours = true;
     CI.jouer({ id: 'epoque', priorite: true, monde: 1, fin: finir, plans: plans.map(function (q, i) {
       return { de: { p: q.de, l: q.vise, f: q.fov || 50 }, a: { p: pt(q.a, q.de), l: pt(q.vise2, q.vise), f: q.fov2 || q.fov || 50 }, duree: q.d || 3, doux: q.doux, texte: q.txt, qui: q.qui, titre: q.titre, titreA: q.titreA, effet: q.effet, monde: q.monde, fonduE: q.fonduE, versJeu: i === plans.length - 1 && q.versJeu !== 0 ? min(.8, (q.d || 3) / 3) : 0, image: q.image,
@@ -496,9 +510,9 @@
     Object.defineProperty(Q, 's', { get: function () { return mod.s; } });
 
     mod.init = function (O) {
-      Q.O = O; O.h = R.h; O.Q = Q; O.allies = []; O.troupes = {}; O.passants = []; O.betes = []; O.fuyards = []; O.colonnes = []; O.montures = {}; O.persos = {}; Q.cur = -1; Q.R = null; Q.vivants = []; E.arreterCine();
+      Q.O = O; O.h = R.h; O.Q = Q; O.tempo = null; O.allies = []; O.troupes = {}; O.passants = []; O.betes = []; O.fuyards = []; O.colonnes = []; O.montures = {}; O.persos = {}; Q.cur = -1; Q.R = null; Q.vivants = []; E.arreterCine();
       var K = O.K, n; for (n in def.persos) (function (id2, d) { var p = O.persos[id2] = O.pnj({ id: id2, nom: d.nom, ico: d.ico, col: d.col, look: d.look, modele: d.modele ? d.modele(K) : d.tenue ? E.perso(K, d.tenue) : null, x: d.x, y: d.y == null ? R.h(d.x, d.z) : d.y, z: d.z, yaw: d.yaw || 0, pitch: d.pitch, parler: function (q) { causer(id2, q); }, marque: function () { var e = S[mod.s.k]; return e && e.t === 'parler' && e.a === id2 ? '!' : null; } }); p.base = d; })(n, def.persos[n]);
-      Q.rayon = K.beam(0xffd34d, 60, .5); O.racine.add(Q.rayon); Q.rayon.visible = false; if (def.init) def.init(O, Q);
+      Q.rayon = K.beam(0xffd34d, 60, .5); O.racine.add(Q.rayon); Q.rayon.visible = false; reprendre(O); if (def.init) def.init(O, Q); if (def.retour && E.tempo) O.tempo = E.tempo(O, { x: def.retour[0], z: def.retour[1], yaw: def.retour[2] || 0, epoque: 'iles' });
     };
     mod.sync = function (O) { if (!Q.O || Q.O !== O) return; if (Q.cur !== mod.s.k) { sortir(); entrer(); } portes(O); };
     mod.arrive = function (O, premiere) { if (def.arrive) def.arrive(O, premiere, Q); };
@@ -520,6 +534,18 @@
       if (der) { O.bravo({ title: 'MISSION RÉUSSIE !', text: (m.ico || '⭐') + ' ' + m.titre + (m.bravo ? ' : ' + m.bravo : ''), color: def.couleur }, m.pieces || 150, m.titre); if (m.arme) O.game.later(2.5, function () { E.donner(O, m.arme); }); if (m.gain) m.gain(O, Q); if (e.m === M.length - 1 && def.fin) def.fin(O, Q); }
       else { O.son('correct'); O.eclat(O.game.player.pos.x, O.game.player.pos.y + 1.5, O.game.player.pos.z, [0xffe066, 0xffffff], 12); O.sync(); O.sauver(); }
     }
+    /* À DEUX (Mode Duo) : les deux joueurs avancent dans la même histoire. L'invité prend l'avancement de l'hôte pendant la visite (le sien est gardé dans s.mien
+       et rendu à la fin), puis l'avancement ne fait que grandir : la première étape finie par l'un est finie pour les deux, avec les récompenses, et les coups
+       donnés au boss s'ajoutent. Chacun a ses propres petits ennemis. */
+    function copie(a) { return JSON.parse(JSON.stringify(a)); }
+    function reprendre(O) { var s = mod.s, m = s.mien, d = O.game.duo; if (!m || d && d.etat().etat === 'jeu') return; var k = m.dep <= m.k ? max(m.k, s.k) : m.k; if (k === m.k) { s.n = m.n; } for (var g in m.g) s.g[g] = m.g[g]; s.k = k; delete s.mien; }
+    Q.recu = function (d, role) {
+      var O = Q.O, s = mod.s, n, i; if (!O || !d || typeof d.k !== 'number' || d.k < 0 || d.k > S.length || d.k % 1) return; if (role === 'i' && !s.mien) { s.mien = { k: s.k, n: copie(s.n), g: copie(s.g), dep: d.k }; s.k = d.k; s.n = {}; O.toast('👥 Vous jouez la même histoire ! Ta partie à toi est bien gardée', '#9fe8ff', true); }
+      if (d.g && typeof d.g === 'object') for (n in d.g) if (/^[a-z0-9_-]{1,24}$/i.test(n) && d.g[n]) s.g[n] = s.g[n] || 1; if (d.n && typeof d.n === 'object') for (n in d.n) if (/^[of]\d{1,3}$/.test(n) && Array.isArray(d.n[n]) && +n.slice(1) === s.k && !(S[s.k] || {}).ordre && !(S[s.k] || {}).piege) { var L = s.n[n] = s.n[n] || []; for (i = 0; i < min(40, d.n[n].length); i++) if (typeof d.n[n][i] === 'number' && L.indexOf(d.n[n][i]) < 0) L.push(d.n[n][i]); }
+      if (d.k > s.k) { if (d.k - s.k > 3) s.k = d.k; else while (s.k < d.k) suivant(s.k, true); }
+      else if (d.k === s.k && d.b > 0 && d.b < 1 && Q.R && Q.R.b && !Q.R.b.dead) Q.R.b.hp = min(Q.R.b.hp, max(1, Q.R.b.hpMax * d.b)); O.sync();
+    };
+    function duo(O, dt) { var d = O.game.duo; if (!d || !d.partager) return; Q.dt = (Q.dt || 0) - dt; if (Q.dt > 0) return; Q.dt = .5; var e = d.etat(); if (e.etat !== 'jeu') { if (mod.s.mien) { reprendre(O); O.sync(); O.sauver(); } return; } if (!e.ami || e.ami.monde !== id || e.role === 'i' && !mod.s.mien && !Q.vuHote) { if (e.role === 'i') Q.vuHote = 0; return; } var b = Q.R && Q.R.b, n = {}, c; for (c in mod.s.n) if (+c.slice(1) === mod.s.k) n[c] = mod.s.n[c]; d.partager(id, { k: mod.s.k, n: n, g: mod.s.g, b: b && !b.dead ? b.hp / b.hpMax : 0 }); }
     Q.suivant = suivant; Q.aller = function (k) { mod.s.k = k; Q.O.sync(); };
     function sortir() { var r = Q.R, O = Q.O; Q.R = null; if (!r || !O) return; if (r.sortir) try { r.sortir(); } catch (e) { } O.bandeau(''); r.enn.forEach(function (e) { if (!e.dead) { if (e.u) O.troupes[e.S.id].enleve(e.u); e.die(true); } }); r.allies.forEach(function (a) { E.renvoyer(O, a); }); r.objs.forEach(function (o) { O.racine.remove(o); }); O.objets = O.objets.filter(function (o) { return !o.etape; }); O.K.emit('hud:boss', { hide: true }); if (O.game.enemies.boss && O.game.enemies.boss.camp) O.game.enemies.boss = null; }
     function entrer() {
@@ -592,6 +618,7 @@
     };
 
     mod.update = function (dt, O) {
+      duo(O, dt); if (Q.cur !== mod.s.k) O.sync();
       var r = Q.R; if (Q.cur !== mod.s.k) O.sync(); r = Q.R; if (O.tic % 60 === 0) portes(O);
       if (r && !E.cineEnCours) { r.t += dt; r.dt = dt; if (r.maj) r.maj(dt); }
       // près d'une chose à activer, [E] sert à l'activer, pas à parler au voisin
@@ -608,6 +635,7 @@
     Q.mission = function (O) { var k = mod.s.k, e = S[k], r = Q.R; if (!e) return def.apres ? def.apres(O, Q) : { id: 'fini', icone: '🏆', titre: 'Toutes les missions sont réussies !', aide: 'Promène-toi, ou reprends la voiture pour rentrer', n: M.length, total: M.length }; var m = M[e.m]; return { id: k, icone: m.ico, titre: m.titre, aide: e.txt + (r && r.txt ? ' (' + r.txt + ')' : ''), cible: r && r.cible, n: e.m + 1, total: M.length, couleur: def.couleur }; };
     MM.module(id, mod); return Q;
   };
+  E.recu = function (id, d, role) { var Q = E.mondes[id]; if (Q && Q.O && Q.recu && MM.actuel() === id) try { Q.recu(d, role); } catch (e) { console.error('duo époque', e); } };
 
   /* =====================================================================================
      8. LES ARMES D'ÉPOQUE (de vraies armes du jeu : elles restent dans le sac du joueur)

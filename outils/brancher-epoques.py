@@ -11,4 +11,5 @@ m = list(re.finditer(r'<script src="(?:mondes|monde-[\w-]+)\.js\?v=\d+"></script
 if not m: sys.exit("mondes.js n'est pas branché : lancer d'abord brancher-mondes.py")
 i = m[-1].end()
 s = s[:i] + ''.join(f'<script src="{n}?v={VERSION}"></script>' for n in FICHIERS) + s[i:]
+s = re.sub(r'duo\.js\?v=2"', 'duo.js?v=3"', s)   # duo.js partage aussi l'histoire des époques
 f.write_text(s, encoding='utf-8'); print('branché')
