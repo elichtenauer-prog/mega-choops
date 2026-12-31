@@ -1,0 +1,442 @@
+/* MEGA CHOOPS - ASSAUT (31 décembre 2026) : des zombies plus redoutables.
+   1. Zombies et monstres armés : pistolet, mitraillette, sniper (rayon rouge avant le tir), lance-roquettes (cercle au sol avant l'explosion).
+   2. Pendant une vague (Île Forteresse) ou une attaque (Base Choops), plus personne ne creuse le sol :
+      les zombies restent au-dessus, et celui qui se coince dans un trou ressort tout seul. Les murs, eux, se cassent toujours.
+   3. La Méga-Pile, au centre de la base : les zombies essaient de la voler. Au fort, ils peuvent emporter le Cœur : il faut le rattraper.
+   Rien n'est écrit dans le monde ni dans la sauvegarde, sauf deux compteurs (mods.assaut).
+   Branché dans jouer/index.html par outils/brancher-assaut.py, après les fichiers ocean-*.js. */
+(function () {
+  'use strict';
+  var OC = window.MCOcean; if (!OC) return;
+  var hyp = Math.hypot, min = Math.min, max = Math.max, abs = Math.abs, bas = Math.floor, rnd = Math.random, sin = Math.sin, cos = Math.cos, PI = Math.PI;
+  var tel = false; try { tel = matchMedia('(pointer: coarse)').matches; } catch (e) { }
+
+  // ---------- réglages (tout se change ici) ----------
+  var REG = {
+    ACTIF: true,
+    // portee : distance de tir. garde : distance où il s'arrête pour tirer. cd : secondes entre deux tirs. dmg : dégâts au joueur (100 points de vie)
+    ARMES: {
+      pistol: { nom: 'pistolet', portee: 20, garde: 13, cd: 1.7, dmg: 7, vit: 26, flou: .07, taille: .11, coul: 0xffd34d, son: 'pistol', x: .8 },
+      smg: { nom: 'mitraillette', portee: 22, garde: 14, cd: 2.6, dmg: 4, vit: 30, flou: .1, taille: .09, coul: 0xffa53a, rafale: 4, son: 'smg', x: .85 },
+      sniper: { nom: 'sniper', portee: 46, garde: 34, cd: 4.4, dmg: 24, vit: 85, flou: 0, taille: .12, coul: 0xff4d5e, vise: 1.7, fige: .38, son: 'sniper', x: .9 },
+      rocket: { nom: 'lance-roquettes', portee: 32, garde: 20, cd: 5.2, dmg: 28, vit: 19, flou: 0, taille: .24, coul: 0x5a4a3a, vise: .9, zone: 3.2, son: 'rocket', x: .95 }
+    },
+    MAX: tel ? 8 : 14,            // zombies armés vivants en même temps
+    ECART: .55,                   // secondes au moins entre deux tirs qui visent le joueur (tous zombies réunis)
+    SAUVAGE: .2,                  // part des zombies armés en dehors des batailles
+    SAUVAGE_MISSION: 6,           // jamais avant cette mission (les débuts du jeu restent doux)
+    ROQUETTE_BLOC: 130,           // force d'une roquette contre un mur (seulement pendant une bataille)
+    TROU: .55,                    // secondes dans un trou avant de ressortir
+    BLOQUE: 8,                    // secondes sans avancer avant d'être débloqué
+    PILE: { hp: 900, parSec: 19, repos: 6, soin: 8, voleurs: 8, vitesse: 3, retour: .4, seule: 22 },
+    COEUR: { des: 3, retour: .35, vitesse: 2.7, seul: 18 }
+  };
+
+  var O, K, I, W, G, D, V, A = { t: 0, tirT: 0, armes: 0, rayons: [], cercles: [] }, faits = {};
+
+  // =====================================================================================
+  //  1. LES ARMES EN MAIN
+  // =====================================================================================
+  var BOITES = {
+    pistol: [[.07, .1, .34, 0, .03, -.12, 0x2b2f38], [.06, .18, .09, 0, -.09, .02, 0x4a3a2c]],
+    smg: [[.09, .13, .5, 0, .02, -.16, 0x2b2f38], [.05, .05, .2, 0, .03, -.5, 0x15171c], [.06, .22, .08, 0, -.13, -.12, 0x3c414d], [.06, .16, .08, 0, -.1, .06, 0x4a3a2c]],
+    sniper: [[.08, .12, .7, 0, .02, -.1, 0x4a5a34], [.04, .04, .75, 0, .04, -.8, 0x15171c], [.07, .08, .24, 0, .14, -.12, 0x15171c], [.07, .16, .26, 0, -.03, .34, 0x4a3a2c]],
+    rocket: [[.2, .2, 1.1, 0, .06, -.2, 0x4f5f3a], [.26, .26, .14, 0, .06, -.78, 0x33402a], [.15, .15, .22, 0, .06, -.92, 0xd8452e], [.07, .18, .09, 0, -.13, -.1, 0x2b2f38]]
+  };
+  // le vrai modèle de l'arme du jeu, fondu en une ou deux pièces pour ne pas ralentir
+  function fabrique(id) {
+    if (faits[id]) return faits[id].clone();
+    var g = new K.Group();
+    try {
+      if (tel || !window.MCForge || !MCForge.MODELES[id]) throw 0;
+      var src = MCForge.modele(id), tas = new Map(); src.updateMatrixWorld(true);
+      src.traverse(function (o) { if (!o.isMesh) return; var L = tas.get(o.material); if (!L) tas.set(o.material, L = []); L.push(o.geometry.clone().applyMatrix4(o.matrixWorld)); });
+      tas.forEach(function (L, mat) {
+        var noms = Object.keys(L[0].attributes).filter(function (n) { return L.every(function (q) { return q.attributes[n]; }); }), geo = new K.Geo();
+        noms.forEach(function (n) {
+          var t = L[0].attributes[n].itemSize, a = [], get = ['getX', 'getY', 'getZ', 'getW'];
+          L.forEach(function (q) { var at = q.attributes[n], ix = q.index, c = ix ? ix.count : at.count; for (var i = 0; i < c; i++) { var j = ix ? ix.getX(i) : i; for (var k = 0; k < t; k++) a.push(at[get[k]](j)); } });
+          geo.setAttribute(n, new K.Attr(new Float32Array(a), t));
+        });
+        g.add(new K.Mesh(geo, mat));
+      });
+    } catch (e) { g = new K.Group(); K.Ln(g, BOITES[id]); }
+    faits[id] = g; return g.clone();
+  }
+  // met une arme dans les mains d'un monstre (sert aussi au mode Duo, pour montrer l'arme de l'autre côté)
+  function armer(e, id) {
+    var R = REG.ARMES[id]; if (!R || !e.model || (e.arme && e.arme.id === id)) return null;
+    if (e.arme) e.model.remove(e.arme.g);
+    var gros = e.def.h > 3, g = fabrique(id), P = e.model.userData.parts || {}, k = (gros ? 2.1 : e.kind === 'toilet' ? 1.45 : 1.6) * R.x;
+    g.scale.setScalar(k);
+    var a = e.arme = { id: id, R: R, g: g, cd: 1 + rnd() * R.cd, vise: -1, raf: 0, rafT: 0, vu: 0, los: false, scan: rnd() * .3, tang: 0, yaw: 0, leve: 0, cycle: rnd() * 6, cote: 0, coteT: 0, recul: 0, gros: gros, cible: null };
+    a.x = e.kind === 'toilet' ? 0 : gros ? .95 : .2; a.y = e.kind === 'toilet' ? 1.55 : gros ? 2.35 : 1.32; a.z = e.kind === 'toilet' ? -.1 : gros ? -.9 : -.62;
+    if (id === 'rocket' && !gros) { a.x = .42; a.y = 1.72; a.z = -.2; }
+    g.position.set(a.x, a.y, a.z); e.model.add(g);
+    var an = e.animate;
+    e.animate = function (dt, v) {
+      var tire = a.leve > .05; if (tire && !this.duoCopie) this.yaw = a.yaw;
+      an.call(this, dt, v); a.recul = max(0, a.recul - dt * 5);
+      if (!tire && !this.duoCopie) { g.rotation.set(.35, 0, 0); } else g.rotation.set(a.tang + a.recul * .22, 0, 0);
+      g.position.z = a.z + a.recul * .12;
+      if (P.armR && P.armL && this.kind !== 'toilet' && this.kind !== 'boumeur' && !(this.windup >= 0)) {
+        var t = (gros ? 1.2 : 1.35) + (tire ? a.tang : -.3); if (P.torso) P.torso.rotation.x = -.08; P.armR.rotation.x = P.armL.rotation.x = t; P.armR.rotation.z = gros ? 0 : -.2; P.armL.rotation.z = gros ? .1 : .5;
+      }
+    };
+    return a;
+  }
+
+  // qui reçoit une arme, et laquelle
+  function choisir(e) {
+    var t = e.type, r = rnd(), n;
+    if (e.duoCopie || e.isBoss || e.def.miniboss && t !== 'general') return null;
+    var mut = t === 'mutant', toi = e.kind === 'toilet', col = t === 'colosse'; if (!mut && !toi && !col && t !== 'general') return null;
+    if (e.home === 'wave' && D.wave) n = D.wave.n;
+    else if (e.home === 'base' && D.attack) n = 5 + D.attack.sub * 4 + min(6, (D.basesWon || 0) * 2);
+    else {   // en promenade dans le monde
+      if (e.world !== 'iles' || e.home === 'depart' || !G.missions || G.missions.i < REG.SAUVAGE_MISSION || r > REG.SAUVAGE) return null;
+      if (col) return 'rocket'; r = rnd(); return r < .5 ? 'pistol' : r < .8 ? 'smg' : mut ? 'sniper' : 'smg';
+    }
+    if (n < 3) return null;
+    if (t === 'general') return 'rocket';
+    if (A.armes >= REG.MAX) return null;
+    if (col) return n >= 8 && r < .55 ? 'rocket' : null;
+    if (r > .18 + n * .016) return null;
+    r = rnd();
+    if (toi) return n >= 6 ? 'smg' : 'pistol';
+    if (n >= 11 && r < .16) return 'rocket';
+    if (n >= 8 && r < .42) return 'sniper';
+    if (n >= 5 && r < .7) return 'smg';
+    return 'pistol';
+  }
+
+  // =====================================================================================
+  //  2. VISER ET TIRER
+  // =====================================================================================
+  var v1, v2, v3;
+  function centre(c, out) {
+    if (c === G.player || c.hp != null && c.eye) return c.vehicle ? out.copy(c.vehicle.pos).setY(c.vehicle.pos.y + .8) : out.set(c.pos.x, c.pos.y + 1.05, c.pos.z);
+    if (c.top) return out.copy(c.top); return out.set(c.pos.x, c.pos.y + (c.haut || (c === D.core ? 2 : 1.1)), c.pos.z);
+  }
+  function bouche(e, out) { var a = e.arme, k = a.gros ? 1.9 : .8, s = sin(e.yaw), c = cos(e.yaw), x = a.x, z = a.z - k; return out.set(e.pos.x + x * c + z * s, e.pos.y + a.y, e.pos.z - x * s + z * c); }
+  function libre(de, vers) { v3.copy(vers).sub(de); var d = v3.length(); if (d < .6) return true; v3.multiplyScalar(1 / d); return !W.raycast(de, v3, d - .7); }
+  function viseable(c) { return c && !c.dead && !(c.ko > 0) && !(c === G.player && c.hp <= 0); }
+
+  function chercher(e, joueur) {
+    var a = e.arme, R = a.R, best = null, bd = 1e9, bat = e.mcA && e.mcA.bat, o = bouche(e, v1);
+    function essai(c, poids) { if (!viseable(c)) return; centre(c, v2); var d = v2.distanceTo(o); if (d > R.portee || d < 1.2) return; if (d * poids < bd && libre(o, v2)) { bd = d * poids; best = c; } }
+    essai(joueur, bat ? .6 : 1);
+    if (bat) {
+      var g = e._goal; if (g && g !== joueur && (g.top || g.ko != null || g === D.core)) essai(g, .9);
+      if (e.home === 'base') { if (pile.etat === 'pose' && D.zoneOf(e.pos.x, e.pos.z) === 2) essai(pile.cible, 1); var L = D.soldiers, n = 0; for (var i = bas(rnd() * 4); i < L.length && n < 7; i += 3) { if (hyp(L[i].pos.x - e.pos.x, L[i].pos.z - e.pos.z) < R.portee) { n++; essai(L[i], 1); } } }
+      else if (A.vol && A.vol.quoi === 'coeur') { } else essai(D.core, 1.2);
+    }
+    a.cible = best; a.los = !!best; if (best) a.dist = bd;
+  }
+
+  function tirerSur(e, joueur, dt) {
+    var a = e.arme, R = a.R; if (!a || e.dead) return;
+    a.cd -= dt; a.scan -= dt; a.cycle += dt; a.coteT -= dt;
+    var ok = I.mode === 'playing' && e.model.visible !== false && !(e.slow > 2) && (e.forceEngaged || e.chasing && G.enemies.engaged.has(e)) && e !== A.porteur;
+    if (!ok) { lacher(e); a.leve = max(0, a.leve - dt * 3); return; }
+    if (a.scan <= 0 && a.vise < 0 && a.raf <= 0) { a.scan = .32 + rnd() * .12; chercher(e, joueur); }
+    var c = a.cible; if (!viseable(c)) { a.cible = null; a.los = false; if (a.vise >= 0) lacher(e); c = null; }
+    a.leve += ((c ? 1 : 0) - a.leve) * min(1, dt * 7);
+    if (!c) return;
+    centre(c, v2); bouche(e, v1);
+    var dx = v2.x - e.pos.x, dz = v2.z - e.pos.z, dh = hyp(dx, dz) || 1;
+    if (!(a.vise >= 0 && R.fige && a.vise < R.fige)) { a.yaw = Math.atan2(-dx, -dz); a.tang = Math.atan2(v2.y - v1.y, dh); }
+    // la visée : le rayon rouge du sniper, le cercle au sol de la roquette
+    if (a.vise >= 0) {
+      a.vise -= dt;
+      if (R.fige) {
+        if (a.vise > R.fige) { if (!a.dir) a.dir = new K.V3(); a.dir.copy(v2).sub(v1).normalize(); if ((a.vu += dt) > .3) { a.vu = 0; if (!libre(v1, v2)) { lacher(e); a.cd = 1; return; } } }
+        rayon(e, v1, a.dir, a.vise < R.fige);
+      }
+      if (a.vise <= 0) { a.vise = -1; feu(e, joueur, c); lacher(e); a.cd = R.cd * (.8 + rnd() * .5); }
+      return;
+    }
+    if (a.raf > 0) { a.rafT -= dt; if (a.rafT <= 0) { a.raf--; a.rafT = .11; feu(e, joueur, c); } return; }
+    if (a.cd > 0) return;
+    if (c === joueur) { if (I.time - A.tirT < REG.ECART || joueur.invuln > .6) return; A.tirT = I.time; dejaVu(e); }
+    if (R.vise) {
+      a.vise = R.vise; if (R.fige) { G.audio.play('tick', { pitch: 1.7, vol: .6 }); }
+      else { a.but = v2.clone(); var y = W.topAt(v2.x, v2.z, v2.y + .4, v2.y - 8); if (y > -900) a.but.y = y + 1.1; cercle(a.but, R.zone, R.vise + v1.distanceTo(a.but) / R.vit); G.audio.play('fuse', { pitch: .8, vol: .7 }); }
+      return;
+    }
+    if (R.rafale) { a.raf = R.rafale; a.rafT = 0; a.cd = R.cd * (.8 + rnd() * .5); return; }
+    feu(e, joueur, c); a.cd = R.cd * (.75 + rnd() * .6);
+  }
+  function lacher(e) { var a = e.arme; if (!a) return; if (a.vise >= 0) a.vise = -1; a.raf = 0; if (a.ray) { a.ray.visible = false; A.rayons.push(a.ray); a.ray = null; } }
+
+  function feu(e, joueur, c) {
+    var a = e.arme, R = a.R, o = bouche(e, v1), d = v3;
+    if (a.id === 'rocket') d.copy(a.but || centre(c, v2)).sub(o); else if (R.fige && a.dir) d.copy(a.dir); else d.copy(centre(c, v2)).sub(o);
+    var l = d.length() || 1; d.multiplyScalar(1 / l); var f = R.flou * (c === joueur ? 1 : .5); d.x += (rnd() - .5) * 2 * f; d.y += (rnd() - .5) * f; d.z += (rnd() - .5) * 2 * f; d.normalize();
+    a.recul = 1; var pr = { pos: o.clone(), vel: d.clone().multiplyScalar(R.vit), dmg: R.dmg, owner: 'enemy', size: R.taille, color: R.coul, grav: 0, life: R.portee * 1.5 / R.vit, mcZ: { a: a.id, r: R.zone || 0, k: a.gros ? 1.35 : 1 } };
+    if (R.zone) { pr.splash = R.zone; pr.rocket = !tel; }
+    if (c !== joueur) pr._cible = c;
+    G.projectiles.spawn(pr); G.effects.muzzle(o, a.gros ? 1.1 : .6);
+    var dj = o.distanceTo(joueur.pos); if (dj < 70) G.audio.play('shot', { weapon: R.son, vol: max(.12, .75 - dj / 90), pitch: .85 });
+  }
+  // les tirs qui visent autre chose que le joueur, et l'explosion des roquettes
+  function suivreTirs(dt) {
+    var L = G.projectiles.list; for (var i = L.length - 1; i >= 0; i--) {
+      var p = L[i], c = p && p._cible; if (!c) continue; if (c.dead || c.ko > 0) { p._cible = null; continue; }
+      centre(c, v2); var pas = p.vel.length() * dt, d = p.pos.distanceTo(v2);
+      if (d < (c === pile.cible || c === D.core ? 1.9 : .9) + pas * .6) { if (!p.mcZ.r) { c.hurt(p.dmg * 1.4, p.pos); } p.pos.copy(v2); G.projectiles.impact(p); G.projectiles.remove(i); }
+    }
+  }
+  function boum(p) {
+    var z = p.mcZ.r, q = p.pos, j = G.player, d, k = p.mcZ.k || 1, i;
+    if (I.world !== 'iles' && !j) return;
+    var jp = j.vehicle ? j.vehicle.pos : j.pos; d = hyp(jp.x - q.x, jp.y + .9 - q.y, jp.z - q.z); if (d < z + .8) j.hurt(max(6, p.dmg * k * (1 - d / (z + 1.6))), q);
+    var bat = D && (D.wave && dansFort(q.x, q.z) || D.attack && dansBase(q.x, q.z)); if (!bat || p.duoCopie) return;
+    var x0 = bas(q.x), y0 = bas(q.y), z0 = bas(q.z), a, b, c; for (a = -1; a <= 1; a++) for (b = -1; b <= 1; b++) for (c = -1; c <= 1; c++) if (abs(a) + abs(b) + abs(c) < 3) D.damageBlock(x0 + a, y0 + b, z0 + c, REG.ROQUETTE_BLOC * k * (a || b || c ? .7 : 1.3));
+    D.list.slice().forEach(function (t) { var r = t.top.distanceTo(q); if (r < z + .6) t.hurt(55 * k * (1 - r / (z + 1.5))); });
+    if (D.attack) { for (i = 0; i < D.soldiers.length; i++) { a = D.soldiers[i]; if (a.pos.distanceTo(q) < z) a.hurt(45); } if (pile.etat === 'pose' && pile.p.distanceTo(q) < z + 1.5) pile.cible.hurt(45); }
+    if (D.wave && D.core.pos.distanceTo(q) < z + 1.5) D.hurtCore(40);
+  }
+  // le rayon rouge du sniper
+  function rayon(e, de, dir, fige) {
+    var a = e.arme, m = a.ray; if (!m) { m = a.ray = A.rayons.pop(); if (!m) { m = a.ray = new K.Mesh(new K.Box(1, 1, 1), new K.Basic({ color: 0xff2a3a, transparent: true, opacity: .55, depthWrite: false })); m.frustumCulled = false; m.renderOrder = 5; G.scene.add(m); } }
+    var h = W.raycast(de, dir, a.R.portee * 1.2), l = a.R.portee * 1.2; if (h) { l = h.dist || h.t || h.d || (h.x != null ? hyp(h.x + .5 - de.x, h.y + .5 - de.y, h.z + .5 - de.z) : l); }
+    if (a.cible === G.player && !fige) l = min(l, de.distanceTo(centre(G.player, v2)) - .3);
+    var ep = fige ? .075 : .03 + .012 * sin(A.t * 30); m.visible = true; m.material.opacity = fige ? .95 : .5; m.scale.set(ep, ep, l); m.position.copy(de).addScaledVector(dir, l / 2); m.lookAt(v3.copy(de).addScaledVector(dir, l + 1));
+  }
+  function cercle(p, r, dur) { var m = G.enemies.warnRing(p.clone().setY(p.y - 1.05), r, 0xff5a1a, dur); A.cercles.push([m, dur + .1]); }
+  function dejaVu(e) {
+    var s = M.s, id = e.arme.id; if (s['vu_' + id]) return; s['vu_' + id] = 1;
+    O.toast({ pistol: '🔫 Zombie armé ! Bouge, ses balles sont lentes', smg: '🔫 MITRAILLETTE ! Cache-toi derrière un mur', sniper: '🎯 SNIPER ! Rayon rouge épais : saute de côté', rocket: '🚀 ROQUETTE ! Sors vite du cercle orange' }[id], '#ffb347', true);
+  }
+
+  // =====================================================================================
+  //  3. RESTER AU-DESSUS DU SOL
+  // =====================================================================================
+  function dansFort(x, z, m) { var f = D.fort; return f && hyp(x - f.x - .5, z - f.z - .5) < f.r + (m == null ? 6 : m); }
+  function dansBase(x, z, m) { var b = D.base; return b && max(abs(x - b.x - .5), abs(z - b.z - .5)) < b.half + (m == null ? 16 : m); }
+  function plancher(x, y, z) { if (!D) return false; return !!(D.wave && y <= D.fort.y && dansFort(x, z) || D.attack && y <= D.base.y && dansBase(x, z)); }
+
+  function poserSur(e, x, z, sol, bruit) {
+    var h = Math.ceil(e.def.h), y = W.topAt(x, z, sol + 9, sol - 1); if (y < sol) return false;
+    for (var i = 1; i <= h; i++) if (W.solid(x, y + i + .5, z)) return false;
+    var p = e.pos; terre(p.x, sol + 1, p.z); p.set(x, y + 1.05, z); e.vel.set(0, 4.5, 0); e._st = null; e._stuck = false; if (e.mcA) e.mcA.bl = null;
+    terre(x, y + 1, z); if (bruit !== false && O.dist(x, z) < 40) G.audio.play('break', { pitch: .7, vol: .5 }); A.sortis = (A.sortis || 0) + 1; return true;
+  }
+  function terre(x, y, z) { G.effects.burst(new K.V3(x, y + .2, z), [0x6b4a2f, 0x8a6a48, 0x4a3524], 9, 4, .6, .16); }
+  function degager(e, sol, de, a) {
+    var g = e._goal && e._goal.pos || (e.home === 'wave' ? D.core.pos : pile.p), dx = g.x - e.pos.x, dz = g.z - e.pos.z, d = hyp(dx, dz) || 1, ang = Math.atan2(dz, dx), r, k;
+    for (r = de; r <= a; r += .8) for (k = 0; k < 7; k++) { var t = ang + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * .5, x = bas(e.pos.x + cos(t) * min(r, d)) + .5, z = bas(e.pos.z + sin(t) * min(r, d)) + .5; if (poserSur(e, x, z, sol)) return true; }
+    return false;
+  }
+  function auDessus(e, dt) {
+    var fort = e.home === 'wave', sol, p = e.pos; if (fort ? !D.wave || !dansFort(p.x, p.z, -1) : !D.attack || !dansBase(p.x, p.z, 0)) return; sol = fort ? D.fort.y : D.base.y;
+    var m = e.mcA; if (p.y < sol + .55 && p.y > sol - 40) { m.trou = (m.trou || 0) + dt; if (m.trou > REG.TROU) { m.trou = 0; if (!degager(e, sol, 1.2, 9)) m.trou = -.6; } } else m.trou = 0;
+    // celui qui n'avance plus grimpe par-dessus l'obstacle
+    var g = e._goal; if (!g || !g.pos || e.type === 'gigaFeu') return; var d = hyp(g.pos.x - p.x, g.pos.z - p.z), b = m.bl;
+    if (!b || b.g !== g && abs(d - b.d) > 3 || d < b.d - 1 || d < (e.def.reach || 1.7) + 1 || (e.arme && e.arme.cible) || (e._bcd || 0) > 0 && e._stuck) { m.bl = { d: d, t: 0, g: g }; return; }
+    b.t += dt; if (b.t > REG.BLOQUE) { m.bl = null; degager(e, sol, 1.6, 5); }
+  }
+
+  // =====================================================================================
+  //  4. LA MÉGA-PILE (base) ET LE CŒUR (fort) : À PROTÉGER À TOUT PRIX
+  // =====================================================================================
+  var pile = { etat: 'absente', hp: 0, max: 1, p: null, cible: null, t: 0, budget: 0, touche: -99 };
+  function modelePile() {
+    var g = new K.Group(), c = new K.Group(), cy = function (r1, r2, h, y, col, em, s) { var m = new K.Mesh(new K.Cyl(r1, r2, h, s || 20), new K.Lambert({ color: col, emissive: em || 0, emissiveIntensity: em ? .55 : 0 })); m.position.y = y; m.castShadow = true; c.add(m); return m; };
+    cy(.86, .86, 1.5, 1.05, 0x23c26a, 0x0a5a2c); cy(.88, .88, .42, .3, 0x20262f); cy(.88, .88, .3, 1.92, 0xffc93a, 0x6a4a00); cy(.8, .87, .14, 2.13, 0xe0a51e); cy(.34, .34, .26, 2.32, 0xdfe6ee);
+    K.Ln(c, [[.17, .3, .05, -.27, 1.34, -.85, 0xffffff], [.17, .3, .05, .27, 1.34, -.85, 0xffffff], [.09, .16, .05, -.27, 1.3, -.88, 0x14181f], [.09, .16, .05, .27, 1.3, -.88, 0x14181f], [.34, .06, .05, 0, 1.02, -.88, 0x14181f], [.06, .1, .05, -.18, 1.06, -.87, 0x14181f], [.06, .1, .05, .18, 1.06, -.87, 0x14181f], [.14, .08, .04, -.46, 1.1, -.76, 0xff8fa8], [.14, .08, .04, .46, 1.1, -.76, 0xff8fa8]]); K.Ln(c, [[.12, .34, .04, .07, .92, .87, 0xffe14a], [.12, .34, .04, -.07, .68, .87, 0xffe14a], [.3, .1, .04, 0, .8, .87, 0xffe14a]]);
+    var so = new K.Mesh(new K.Cyl(1.8, 2.05, .22, 8), new K.Lambert({ color: 0x4a5260 })); so.position.y = .11; so.receiveShadow = true; var an = new K.Mesh(new K.Tore(1.66, .07, 8, 32), new K.Basic({ color: 0x5dffa0 })); an.rotation.x = PI / 2; an.position.y = .24;
+    c.position.y = .2; g.add(so, an, c); g.userData = { corps: c, anneau: an }; c.scale.setScalar(1.45); return g;
+  }
+  function modeleCoeur() { var g = new K.Group(), m = new K.Mesh(new K.Sphere(.5, 4, 2), new K.Lambert({ color: 0x9ff3ff, emissive: 0x3fd8ff, emissiveIntensity: .9 })); m.scale.y = 1.5; g.add(m); return g; }
+  function placer() {   // un bout de sol plat au milieu de la base
+    var b = D.base, c = b.center, y = b.y, best = null; for (var r = 3; r < 26 && !best; r++) for (var k = 0; k < r * 6; k++) {
+      var t = k / (r * 6) * PI * 2, x = bas(c.x + cos(t) * r), z = bas(c.z + sin(t) * r), ok = D.zoneOf(x, z) === 2; for (var i = -3; i <= 3 && ok; i++) for (var j = -3; j <= 3 && ok; j++) if (W.topAt(x + i, z + j, y + 12, y - 1) !== y) ok = false;
+      if (ok) { best = { x: x + .5, y: y + 1, z: z + .5 }; break; }
+    }
+    return best || { x: c.x, y: y + 1, z: c.z + 4 };
+  }
+  function creerPile() {
+    if (!D.base) return; pile.s = placer(); pile.p = new K.V3(pile.s.x, pile.s.y, pile.s.z); pile.m = modelePile(); pile.m.position.copy(pile.p); pile.m.rotation.y = 0; O.racine.add(pile.m); pile.max = pile.hp = pvPile(); pile.etat = M.s.vols > M.s.rendues ? 'volee' : 'pose';
+    pile.sac = pile.m.userData.corps; pile.rayon = K.beam(0x5dffa0, 26, .35); pile.rayon.visible = false; O.racine.add(pile.rayon);
+    pile.cible = { pos: pile.p, vehicle: null, dead: false, haut: 1.8, pile: true, hurt: function (n) {
+      if (pile.etat !== 'pose' || !D.attack) return; if (!D.ally()) return; var q = min(n, pile.budget); if (q <= 0) return; pile.budget -= q; pile.hp -= q; pile.touche = A.t; pile.choc = 1;
+      if (pile.hp < pile.max * .5 && !pile.m50) { pile.m50 = 1; O.toast('🔋 La Méga-Pile n\'a plus que la moitié de son énergie ! Chasse les zombies autour d\'elle', '#ffb347', true); }
+      if (pile.hp < pile.max * .2 && !pile.m20) { pile.m20 = 1; O.toast('🚨 VITE ! Ils vont arracher la Méga-Pile !', '#ff4d5e', true); G.audio.play('alarm'); }
+      if (pile.hp <= 0) { pile.hp = 0; voler('pile'); }
+    } };
+  }
+  function pvPile() { var n = OC.mcPile && OC.mcPile.bouclier ? 1.5 : 1; return REG.PILE.hp * n; }
+
+  // un zombie s'empare de l'objet et file vers la sortie
+  function voler(quoi, pres) {
+    var set = quoi === 'pile' ? D.baseEnemies : D.waveEnemies, de = pres || (quoi === 'pile' ? pile.p : D.core.pos), best = null, bd = 1e9;
+    set.forEach(function (e) { if (e.dead || e.type === 'general' || e.type === 'gigaFeu' || e.kind === 'boumeur') return; var d = hyp(e.pos.x - de.x, e.pos.z - de.z) + (e.type === 'colosse' ? 6 : 0) + (e.arme ? 3 : 0); if (d < bd) { bd = d; best = e; } });
+    if (!best || bd > 40) { if (quoi === 'pile') pile.hp = pile.max * .1; return false; }
+    var v = A.vol || (A.vol = { quoi: quoi, n: 0 }); v.etat = 'porte'; v.t = 0; v.n++; A.porteur = best; lacher(best);
+    best.def = Object.assign({}, best.def, { speed: quoi === 'pile' ? REG.PILE.vitesse : REG.COEUR.vitesse }); best.hp = max(best.hp, best.def.hp * .8);
+    if (!v.g) { v.g = new K.Group(); v.obj = quoi === 'pile' ? pile.sac : modeleCoeur(); v.obj.position.set(0, 0, 0); v.g.add(v.obj); v.ray = K.beam(quoi === 'pile' ? 0x5dffa0 : 0x5ff0ff, 30, .3); v.g.add(v.ray); O.racine.add(v.g); }
+    v.obj.scale.setScalar(quoi === 'pile' ? .62 : 1); v.p = v.p || new K.V3(); v.route = sortie(quoi, best); v.i = 0;
+    if (quoi === 'pile') pile.etat = 'porte';
+    if (v.n === 1) O.popup(quoi === 'pile' ? { title: '🚨 ILS ONT VOLÉ LA MÉGA-PILE !', text: 'Un zombie s\'enfuit avec elle vers le portail nord. Rattrape-le avant qu\'il sorte de la base !', sub: 'Suis la flèche et le rayon vert', color: '#ff4d5e' } : { title: '🚨 ILS EMPORTENT LE CŒUR DU FORT !', text: 'Un zombie l\'a pris sur son dos. Bats-le avant qu\'il quitte l\'île !', sub: 'Suis la flèche et le rayon bleu', color: '#ff4d5e' });
+    else O.toast('🚨 Un autre zombie l\'a reprise !', '#ff4d5e', true);
+    G.audio.play('alarm'); return true;
+  }
+  function sortie(quoi, e) {
+    if (quoi === 'pile') { var f = D.wp.gateFar, L = D.pathTo(e.pos, f).map(function (q) { return { x: q.x, z: q.z }; }); L.push({ x: f.x, z: f.z - 6 }); return L; }
+    var c = D.core.pos, b = null, m = -1; D.fort.spawns.forEach(function (s) { var d = hyp(s.x - c.x, s.z - c.z), a = d - hyp(s.x - e.pos.x, s.z - e.pos.z) * .6; if (d > 18 && a > m) { m = a; b = s; } }); return [b || D.fort.spawns[0]];
+  }
+  function tomber() { var v = A.vol, e = A.porteur; v.etat = 'sol'; v.t = 0; v.p.copy(e.pos); var y = W.topAt(v.p.x, v.p.z, v.p.y + 2, v.p.y - 30); if (y > -900) v.p.y = y + 1; A.porteur = null; if (v.quoi === 'pile') pile.etat = 'sol'; O.toast(v.quoi === 'pile' ? '🔋 La Méga-Pile est par terre ! Touche-la pour la remettre à sa place' : '💎 Le Cœur est par terre ! Touche-le pour le remettre à sa place', '#5bd75b', true); }
+  function rendre(qui) {
+    var v = A.vol; if (!v) return; O.eclat(v.p.x, v.p.y + 1, v.p.z, [0x5dffa0, 0xffffff, 0xffd34d], 40); fermerVol(); O.son('gate');
+    if (v.quoi === 'pile') { pile.etat = 'pose'; pile.hp = max(pile.hp, pile.max * REG.PILE.retour); pile.m20 = 0; } else D.core.hp = max(D.core.hp, D.core.max * REG.COEUR.retour);
+    O.toast((v.quoi === 'pile' ? '🔋 La Méga-Pile est revenue à sa place' : '💎 Le Cœur est revenu à sa place') + (qui ? ' grâce aux soldats' : ' ! Bien joué'), '#5bd75b', true);
+  }
+  function fermerVol() { var v = A.vol; if (!v) return; if (v.quoi === 'pile') { pile.sac.scale.setScalar(1.45); pile.sac.position.set(0, .2, 0); pile.m.add(pile.sac); } O.racine.remove(v.g); A.vol = null; A.porteur = null; if (D.coreModel) D.coreModel.visible = true; }
+  function perdu() {
+    var v = A.vol, q = v.quoi; fermerVol();
+    if (q === 'coeur') { D.wave && (D.wave._mcVol = 2); D.hurtCore(1e6); return; }
+    pile.etat = 'volee'; pile.hp = 0; M.s.vols++; D.endBaseAttack(false); camp(); O.sauver();
+    O.popup({ title: 'LA MÉGA-PILE EST PARTIE...', text: 'Les zombies l\'ont emportée dans leur cachette, au nord de la base. Rien n\'est perdu : va la reprendre !', sub: 'Suis la flèche. Elle est bien gardée', color: '#ffb347' }); O.son('portal');
+  }
+  function volVivant(dt, joueur) {
+    var v = A.vol, e = A.porteur, P = REG[v.quoi === 'pile' ? 'PILE' : 'COEUR']; v.t += dt; if (v.invite) { v.g.position.copy(v.p); return; }
+    if (v.quoi === 'pile' ? !D.attack : !D.wave) { if (v.quoi === 'pile') { rendre(true); } else fermerVol(); return; }
+    if (v.quoi === 'coeur') { D.coreModel.visible = false; }
+    if (v.etat === 'porte') {
+      if (!e || e.dead) { if (e) tomber(); else { v.etat = 'sol'; v.t = 0; } return; }
+      v.p.set(e.pos.x, e.pos.y + e.def.h * .98, e.pos.z); v.g.position.copy(v.p); v.g.rotation.y = e.yaw + sin(A.t * 9) * .12;
+      var q = v.route[v.i]; if (q && hyp(q.x - e.pos.x, q.z - e.pos.z) < max(2, (e.def.reach || 1.7) * .75)) v.i++; if (v.i >= v.route.length) perdu();
+    } else {
+      v.g.position.set(v.p.x, v.p.y + .3 + abs(sin(A.t * 2.4)) * .3, v.p.z); v.g.rotation.y = A.t * 1.5;
+      if (hyp(joueur.pos.x - v.p.x, joueur.pos.z - v.p.z) < 2.4 && abs(joueur.pos.y - v.p.y) < 3.5 && joueur.hp > 0) { rendre(); return; }
+      var set = v.quoi === 'pile' ? D.baseEnemies : D.waveEnemies, pris = null; if (v.t > 3) set.forEach(function (z) { if (!z.dead && z.type !== 'general' && z.type !== 'gigaFeu' && z.kind !== 'boumeur' && hyp(z.pos.x - v.p.x, z.pos.z - v.p.z) < 1.8 && abs(z.pos.y - v.p.y) < 2.5) pris = z; });
+      if (pris) voler(v.quoi, v.p); else if (v.t > (P.seule || P.seul)) rendre(true);
+    }
+  }
+  // la cachette des voleurs : on va y reprendre la pile
+  function camp() {
+    if (A.camp || !D.base) return; var f = D.wp.gateFar, x, z, y, k = 0; do { x = f.x + (rnd() - .5) * 50; z = f.z - 38 - rnd() * 22; y = O.sol(x, z, 48, 12); } while (++k < 30 && (y == null || W.isWater(x, y + .1, z) || abs(y - D.base.y) > 9)); if (y == null) { M.s.rendues = M.s.vols; pile.etat = 'pose'; return; }
+    var g = new K.Group(); K.Ln(g, [[1.3, .1, 1.3, 0, .05, 0, 0x6b4a2f], [1.6, 1.1, .1, 0, .6, .9, 0x7a4a86], [.1, 1.1, 1.6, .9, .6, 0, 0x5d3a68]]); var c = modelePile().userData.corps; c.scale.setScalar(.8); g.add(c); g.add(K.beam(0x5dffa0, 40, .5)); g.position.set(x, y, z); O.racine.add(g); A.camp = { x: x, y: y, z: z, g: g, z0: false };
+  }
+  function campVivant(j) {
+    var c = A.camp, d = hyp(j.pos.x - c.x, j.pos.z - c.z); c.g.visible = d < 200; cap(c.x, c.y + 1.5, c.z, d < 260);
+    if (!c.z0 && d < 42) { c.z0 = true; c.L = ['mutant', 'mutant', 'mutant', 'toilet', 'mutant'].map(function (t, i) { var a = i / 5 * PI * 2, x = c.x + cos(a) * 4, z = c.z + sin(a) * 4, y = O.sol(x, z, c.y + 8, c.y - 8), e = G.enemies.spawn(t, x, (y == null ? c.y : y) + .1, z, 'mc-camp'); e.forceEngaged = true; adopter(e); armer(e, ['sniper', 'pistol', 'smg', 'smg', 'pistol'][i]); return e; }); O.toast('🔋 La Méga-Pile est là ! Bats ses gardiens et reprends-la', '#5dffa0', true); }
+    if (d < 2.4 && abs(j.pos.y - c.y) < 3.5 && c.z0 && c.L.every(function (e) { return e.dead || hyp(e.pos.x - c.x, e.pos.z - c.z) > 14; })) { finCamp(); O.bravo({ title: 'MÉGA-PILE RETROUVÉE !', text: '🔋 Elle est déjà de retour au centre de la base. Les soldats t\'applaudissent !', color: '#5dffa0' }, 150, 'quete'); }
+  }
+  function finCamp() { M.s.rendues = M.s.vols; if (A.camp) { O.racine.remove(A.camp.g); A.camp = null; } if (pile.p) { pile.etat = 'pose'; pile.max = pvPile(); pile.hp = pile.max; } }
+  function cap(x, y, z, ok) { if (ok !== false && I.world === 'iles') { var m = G.missions; m.targetPos = (A.cap || (A.cap = new K.V3())).set(x, y, z); } }
+
+  // =====================================================================================
+  //  5. OÙ VA CHAQUE ZOMBIE
+  // =====================================================================================
+  // chacun attaque la pile par son côté, sans entrer dedans
+  function aLaPile(e) { var q = e.mcA.pp || (e.mcA.pp = { pos: new K.V3(), vehicle: null, pile: true, hurt: function (n) { pile.cible.hurt(n); } }), dx = e.pos.x - pile.p.x, dz = e.pos.z - pile.p.z, d = hyp(dx, dz) || 1; q.pos.set(pile.p.x + dx / d * 1.1, pile.p.y, pile.p.z + dz / d * 1.1); return q; }
+  function point(e, x, y, z) { var q = e.mcA.pt || (e.mcA.pt = { pos: new K.V3(), vehicle: null, hurt: function () { } }); q.pos.set(x, y, z); return q; }
+  function adopter(e) {
+    var m = e.mcA = { bat: e.home === 'wave' ? 'fort' : e.home === 'base' ? 'base' : '' };
+    redresser(e); if (e.duoCopie) return; var g0 = e.goal, id = e.arme ? null : choisir(e);
+    if (id) { armer(e, id); if (!m.bat) { e.aggro = max(e.def.aggro, REG.ARMES[id].portee * .8); } }
+    if (m.bat === 'base' && !e.arme && (e.type === 'mutant' || e.kind === 'toilet')) m.voleur = rnd() < .4;
+    if (!m.bat && !e.arme && e.home !== 'mc-camp') return;
+    e.goal = function (j) { var g = g0 ? g0.call(e, j) : null, r = but(e, j, g); if (r !== g && m.bat && r) e._goal = r; return r; };
+  }
+  // les mutants et les colosses se penchaient en arrière, les bras dans le dos : on les remet dans le bon sens
+  function redresser(e) {
+    if (e.type !== 'mutant' && e.type !== 'colosse') return; var P = e.model && e.model.userData.parts; if (!P || !P.torso || !P.armL) return;
+    var an = e.animate; e.animate = function (dt, v) { an.call(this, dt, v); if (this.arme && !(this.windup >= 0)) return; P.torso.rotation.x *= -.4; P.armL.rotation.x *= -1; P.armR.rotation.x *= -1; };
+  }
+  function but(e, j, g) {
+    var m = e.mcA, v = A.vol, a = e.arme, p = e.pos;
+    if (e === A.porteur && v) { var q = v.route[v.i] || v.route[v.route.length - 1]; e.cd = 1; return point(e, q.x, p.y, q.z); }
+    if (m.bat === 'fort' && v && v.quoi === 'coeur') { if (v.etat === 'sol' && !a) { e.cd = max(e.cd, .3); return point(e, v.p.x, v.p.y, v.p.z); } if (!g || g === D.core) g = j; }
+    if (m.bat === 'base' && D.attack && D.ally()) {
+      if (v && v.etat === 'sol' && !a && hyp(v.p.x - p.x, v.p.z - p.z) < 26) { e.cd = max(e.cd, .3); return point(e, v.p.x, v.p.y, v.p.z); }
+      if (pile.etat === 'pose' && D.zoneOf(p.x, p.z) === 2 && e.type !== 'gigaFeu') { var soldat = g && g.ko != null, jo = g === j; if (m.voleur && A.voleurs < REG.PILE.voleurs || !soldat && !jo && !e._side) { A.voleurs2 = (A.voleurs2 || 0) + 1; g = aLaPile(e); } }
+    }
+    // un tireur garde ses distances : il s'arrête, tire, fait un pas de côté, puis avance de nouveau
+    if (a && a.cible && a.leve > .3) {
+      var d = a.dist || 99, tient = m.bat ? a.cycle % 14 < 9 : true, G0 = a.R.garde;
+      if (d < G0 * 1.15 && tient && (d > 2.6 || a.cible !== j)) {
+        e._bcd = .5; e.cd = max(e.cd, .4); if (a.coteT <= 0) { a.coteT = 1 + rnd() * 1.4; a.cote = a.vise >= 0 || rnd() < .4 ? 0 : rnd() < .5 ? -1 : 1; }
+        var s = sin(a.yaw), c = cos(a.yaw), dos = d < G0 * .45 && !m.bat ? -4 : 0; if (a.vise >= 0 || a.raf > 0) dos = 0;
+        var l = a.vise >= 0 || a.raf > 0 ? 0 : a.cote * 4.5; return l || dos ? point(e, p.x + c * l - s * dos, p.y, p.z - s * l - c * dos) : point(e, p.x - s * .3, p.y, p.z - c * .3);
+      }
+    }
+    return g;
+  }
+
+  // =====================================================================================
+  //  6. L'AFFICHAGE
+  // =====================================================================================
+  function affiche() {
+    var h = A.hud; if (!h) { h = A.hud = document.createElement('div'); h.className = 'def-wave hidden'; h.style.borderColor = '#5dffa0'; h.innerHTML = '<b style="color:#8dffbe"></b><div class="core"><i style="background:linear-gradient(90deg,#23c26a,#c8ff5a)"></i></div>'; A.hT = h.querySelector('b'); A.hB = h.querySelector('i'); }
+    var hud = document.getElementById('hud'); if (hud && !h.isConnected) hud.appendChild(h);
+    var on = !!(D.attack && D.near && D.ally() && pile.p && I.world === 'iles'), v = A.vol, k = Math.round(pile.hp / pile.max * 100), txt = v ? (v.etat === 'porte' ? '🚨 RATTRAPE LE VOLEUR !' : '🔋 Ramasse la Méga-Pile !') : '🔋 MÉGA-PILE ' + k + ' %', gen = D.attack && D.attack.general;
+    h.classList.toggle('hidden', !on); h.classList.toggle('with-boss', !!(gen && !gen.dead || D.attack && A.geant)); if (!on) return; if (txt !== A.hTxt) { A.hTxt = txt; A.hT.textContent = txt; A.hB.style.width = k + '%'; }
+  }
+
+  // =====================================================================================
+  //  LE BRANCHEMENT
+  // =====================================================================================
+  var M = OC.module({
+    id: 'assaut', etat: function () { return { vols: 0, rendues: 0, defendues: 0 }; },
+    init: function (o) {
+      O = o; K = o.K; I = o.I; W = o.W; G = o.game; D = G.defense; V = o.v; v1 = new K.V3(); v2 = new K.V3(); v3 = new K.V3(); if (!REG.ACTIF || !D) { M.mort = true; return; }
+      var ip = G.isProtected; G.isProtected = function (x, y, z) { return plancher(x, y, z) || ip.call(G, x, y, z); };
+      var P = G.projectiles, im = P.impact; P.impact = function (t) { im.apply(P, arguments); if (t.mcZ && t.mcZ.r) try { boum(t); } catch (e) { console.error('assaut', e); } };
+      var rs = G.player.respawn; G.player.respawn = function (msg) {   // K.O. pendant une bataille : on revient à côté, pas à l'autre bout du monde
+        var p = G.player.pos, f = D.wave && I.world === 'iles' && dansFort(p.x, p.z, 20), b = D.attack && D.ally() && I.world === 'iles' && dansBase(p.x, p.z, 30) && pile.p, q = !f && !b && I.world === 'iles' && A.retour; rs.call(G.player, msg);
+        if (f) { p.set(D.fort.core.x + 3, D.fort.y + 1.2, D.fort.core.z + 3); monter(p); } else if (b) { p.set(pile.s.x, pile.s.y + .3, pile.s.z + 3); monter(p); } else if (q) { p.set(q[0], (O.sol(q[0], q[1], 40, 12) || 23) + .3, q[1]); monter(p); } if (f || b || q) { G.player.invuln = 3; O.flux && O.flux(true); }
+      };
+      var hc = D.hurtCore; D.hurtCore = function (n) {
+        var w = D.wave; if (w && A.vol && A.vol.quoi === 'coeur') return;
+        if (w && w.n >= REG.COEUR.des && !w._mcVol && D.core.hp - n <= 0 && D.core.hp > 0) { w._mcVol = 1; D.core.hp = 1; if (voler('coeur')) return; }
+        return hc.call(D, n);
+      };
+      var sa = D.startBaseAttack; D.startBaseAttack = function () {
+        sa.call(D); if (!D.attack || !pile.p) return; if (pile.etat === 'volee') { finCamp(); O.toast('🔋 Les soldats ont installé une pile de secours', '#9fd36a'); } pile.etat = 'pose'; pile.max = pvPile(); pile.hp = pile.max; pile.m50 = pile.m20 = 0; A.dit = 7;
+      };
+      var ea = D.endBaseAttack; D.endBaseAttack = function (win) {
+        var on = !!D.attack, k = pile.hp / (pile.max || 1); if (A.vol && A.vol.quoi === 'pile') { fermerVol(); pile.etat = 'pose'; } ea.call(D, win); if (on && win && D.near && pile.p && D.ally()) { M.s.defendues++; var n = 80 + Math.round(k * 12) * 10; O.payer(n, 'quete'); O.toast('🔋 Méga-Pile sauvée à ' + Math.round(k * 100) + ' % : +' + n + ' pièces', '#5dffa0', true); }
+      };
+      var ew = D.endWave; D.endWave = function (win) { if (A.vol && A.vol.quoi === 'coeur') { if (win) D.core.hp = max(D.core.hp, D.core.max * REG.COEUR.retour); fermerVol(); } return ew.call(D, win); };
+      try { creerPile(); } catch (e) { console.error('assaut pile', e); }
+      G.assaut = API;
+    },
+    sync: function () { if (M.mort || !pile.p) return; if (M.s.vols > M.s.rendues) { if (!D.attack) { pile.etat = 'volee'; pile.hp = 0; camp(); } } else if (pile.etat === 'volee') finCamp(); },
+    update: function (dt) {
+      if (M.mort) return; A.t += dt; var j = G.player, L = G.enemies.list, i, e, n = 0; if (I.mode !== 'playing') return;
+      A.voleurs = 0; A.geant = false;
+      for (i = 0; i < L.length; i++) { e = L[i]; if (e.dead) continue; if (!e.mcA) adopter(e); if (e.type === 'gigaFeu') A.geant = true; if (e._goal && e._goal.pile && e.mcA.voleur) A.voleurs++; if (e.arme && !e.duoCopie) { n++; tirerSur(e, j, dt); if (e.dead) lacher(e); } if (e.mcA.bat && !e.duoCopie) auDessus(e, dt); }
+      A.armes = n; suivreTirs(dt);
+      for (i = A.cercles.length - 1; i >= 0; i--) if ((A.cercles[i][1] -= dt) <= 0) { G.enemies.dropRing(A.cercles[i][0]); A.cercles.splice(i, 1); }
+      // un sniper battu pendant qu'il vise : son rayon s'éteint
+      (A.tireurs || []).forEach(function (z) { if (z.dead && z.arme) lacher(z); }); A.tireurs = L.filter(function (z) { return z.arme && z.arme.ray; });
+      if (pile.p) {
+        pile.budget = min(REG.PILE.parSec, pile.budget + REG.PILE.parSec * dt); if (pile.etat === 'pose' && A.t - pile.touche > REG.PILE.repos) pile.hp = min(pile.max, pile.hp + REG.PILE.soin * dt);
+        var d = hyp(j.pos.x - pile.s.x, j.pos.z - pile.s.z), vu = I.world === 'iles' && d < 170, k = pile.hp / pile.max; pile.m.visible = vu;
+        if (vu) { pile.choc = max(0, (pile.choc || 0) - dt * 4); var c = pile.sac; if (pile.etat === 'pose') { c.visible = true; c.scale.set(1.45 + pile.choc * .08, 1.45 + sin(A.t * 3) * .03 - pile.choc * .12, 1.45 + pile.choc * .08); c.position.x = pile.choc ? sin(A.t * 50) * .05 * pile.choc : 0; c.rotation.y = D.attack ? sin(A.t * 6) * .12 : Math.atan2(-(j.pos.x - pile.s.x), -(j.pos.z - pile.s.z)); } else if (pile.etat === 'volee') c.visible = false; else c.visible = true; pile.m.userData.anneau.material.color.setHex(pile.etat !== 'pose' ? 0x5a2a2a : k > .5 ? 0x5dffa0 : k > .2 ? 0xffb347 : 0xff4d5e); pile.rayon.visible = !!D.attack && pile.etat === 'pose' && d > 14; pile.rayon.position.set(pile.s.x, pile.s.y, pile.s.z); }
+        if (pile.etat === 'pose' && !D.attack && d < 4 && D.ally() && j.hp < 100 && !j.vehicle) { j.heal(dt * 12); if (!M.s.soin) { M.s.soin = 1; O.toast('🔋 La Méga-Pile te redonne de l\'énergie : reste près d\'elle pour te soigner', '#5dffa0'); } }
+        if (D.attack && D.attack.sub !== A.sub) { if (D.attack.sub > (A.sub || 0) && pile.etat === 'pose') { pile.hp = min(pile.max, pile.hp + pile.max * .35); pile.m50 = pile.m20 = 0; } A.sub = D.attack.sub; }
+        if (A.dit > 0 && D.attack && (A.dit -= dt) <= 0 && D.ally()) O.toast('🔋 Protège la MÉGA-PILE au centre de la base : les zombies viennent la voler !', '#5dffa0', true);
+      }
+      if (A.vol) { volVivant(dt, j); if (A.vol) cap(A.vol.p.x, A.vol.p.y + 1, A.vol.p.z); } else if (A.camp) campVivant(j);
+      affiche();
+    }
+  });
+  function monter(p) { for (var i = 0; i < 12 && (W.solid(p.x, p.y + .2, p.z) || W.solid(p.x, p.y + 1.3, p.z)); i++) p.y = bas(p.y) + 1.1; }
+
+  // ce que les autres fichiers (missions, mode Duo) peuvent demander
+  var API = window.MCAssaut = {
+    REG: REG, A: A, pile: pile, armer: function (e, id) { if (!e.mcA) adopter(e); return armer(e, id); }, etat: function () { return { armes: A.armes, sortis: A.sortis || 0, vol: A.vol && A.vol.quoi + ' ' + A.vol.etat, pile: pile.etat, hp: Math.round(pile.hp), max: pile.max, voleurs: A.voleurs }; },
+    instantane: function () { var v = A.vol, r = function (n) { return Math.round(n * 100) / 100; }; return { e: pile.etat, h: Math.round(pile.hp), m: pile.max, a: D.attack ? 1 : 0, v: v ? { q: v.quoi, e: v.etat, x: r(v.p.x), y: r(v.p.y), z: r(v.p.z) } : null }; },
+    appliquer: function (o) {
+      if (!o || !pile.p) return; pile.etat = o.e; pile.hp = o.h; pile.max = o.m || 1; var v = A.vol;
+      if (!o.v) { if (v && v.invite) fermerVol(); return; }
+      if (!v) { v = A.vol = { quoi: o.v.q, invite: true, n: 1, t: 0, p: new K.V3(), g: new K.Group() }; v.obj = o.v.q === 'pile' ? pile.sac : modeleCoeur(); v.obj.position.set(0, 0, 0); v.obj.scale.setScalar(o.v.q === 'pile' ? .62 : 1); v.g.add(v.obj); v.ray = K.beam(0x5dffa0, 30, .3); v.g.add(v.ray); O.racine.add(v.g); if (o.v.q === 'coeur') D.coreModel.visible = false; }
+      v.etat = o.v.e; v.p.set(o.v.x, o.v.y, o.v.z);
+    }
+  };
+})();
