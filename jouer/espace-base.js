@@ -274,13 +274,15 @@
     } catch (e) { }
   }
   function solY(O, x, z) { return O.sol(x, z, 60, 10) || 22; }
+  // le bandeau du haut : un mini-jeu en cours l'utilise, sinon il dit l'objectif du moment
+  function bande(h) { if (h) M.occ = true; if (h === M.bd) return; M.bd = h; M.O.bandeau(h); }
   function nbTaches(s) { return s.plein + s.ecoute + s.caps + s.entr; }
   function puff(x, y, z, o) { var f = M.O.game.effects; if (f.puff) f.puff(M.v.set(x, y, z), o); }
   // les noyaux solides invisibles de la fusée : là quand elle est posée, enlevés quand elle part
   function noyau(O, la) {
-    if (M.noyau === la) return; M.noyau = la; var L = [], v = O.v;
-    for (var y = FUS.y; y < FUS.y + 34; y++) for (var u = -2; u <= 2; u++) for (var w = -2; w <= 2; w++) if (u * u + w * w < 5.5) L.push([X(PAD.u + u), y, Z(PAD.w + w), v.CONCRETE]);
-    [[3, 3], [-4, 3], [3, -4], [-4, -4]].forEach(function (c) { for (var y = FUS.y; y < FUS.y + 16; y++) L.push([X(PAD.u + c[0]), y, Z(PAD.w + c[1]), v.CONCRETE]); }); O.blocs(L, la ? null : 0);
+    var n = !la ? 0 : M.s.caps ? 2 : 1; if (M.noyau === n) return; M.noyau = n; var L = [], bl = O.v.CONCRETE, y, u, w;
+    for (y = 2; y < 39; y++) { var r = y < 26 ? 5.5 : y < 37 ? 2.5 : .5, id = !n || (y > 33 && n < 2) ? 0 : bl; for (u = -2; u <= 2; u++) for (w = -2; w <= 2; w++) if (u * u + w * w < r) L.push([X(PAD.u + u), FUS.y + y, Z(PAD.w + w), id]); }
+    [[3, 3], [-3, 3], [3, -3], [-3, -3]].forEach(function (c) { for (var y = FUS.y + 2; y < FUS.y + 16; y++) L.push([X(PAD.u + c[0]), y, Z(PAD.w + c[1]), n ? bl : 0]); }); O.blocs(L);
   }
   function passerelle(O, la) { if (M.pass === la) return; M.pass = la; var L = [], v = O.v; for (var w = TOUR.w + 4; w <= PAD.w - 3; w++) for (var u = -1; u <= 1; u++) { L.push([X(TOUR.u + u), HAUT - 1, Z(w), v.CONCRETE]); if (u) L.push([X(TOUR.u + u * 2), HAUT, Z(w), v.IRON], [X(TOUR.u + u * 2), HAUT - 1, Z(w), v.IRON]); } O.blocs(L, la ? null : 0); }
   function parle(n, lignes, fin) { n.q = lignes.slice(1); n.fin = fin || null; n.dire(lignes[0]); if (!n.q.length && n.fin) { var f = n.fin; n.fin = null; f(); } }
@@ -296,11 +298,14 @@
       var G = this.G = new K.Group(); O.racine.add(G);
       var gb = this.flash = document.createElement('div'); gb.id = 'ep-flash'; document.body.appendChild(gb);
       // le ciel : violet pendant l'arrivée des soucoupes, noir étoilé quand la fusée monte
-      var tp = g.targetPalette, q = null, cV = new K.Couleur(), cN = new K.Couleur();
-      g.targetPalette = function () {
-        var p = tp.call(g), f = max(ciel.f * .8, alt); if (f < .01 || O.I.world !== 'iles') return p; if (!q) { q = {}; ['top', 'bottom', 'fog', 'sun', 'hs', 'hg'].forEach(function (n) { q[n] = new K.Couleur(); }); }
-        cV.setHex(ciel.c); cN.setHex(0x02040c); for (var n in p) if (!(p[n] && p[n].isColor)) q[n] = p[n];
-        ['top', 'bottom', 'fog', 'sun', 'hs', 'hg'].forEach(function (n) { q[n].copy(p[n]); if (n === 'top' || n === 'bottom' || n === 'fog') q[n].lerp(cV, ciel.f * .75).lerp(cN, alt); else q[n].lerp(cV, ciel.f * .25); }); q.sunI = p.sunI * (1 - ciel.f * .55); q.stars = max(p.stars || 0, alt, ciel.f * .6); if (alt > .3) { q.near = 200; q.far = 900; } return q;
+      var cV = new K.Couleur(), cN = new K.Couleur();
+      this.brancherCiel = function () {   // au premier pas, quand tous les autres ont déjà branché le leur (Blocs HD, météo)
+        var as = g.applySky; g.applySky = function () {
+          var r = as.apply(g, arguments), v = ciel.f, U = g.skyMat.uniforms, F = g.scene.fog; if ((v < .01 && alt < .01) || O.I.world !== 'iles') return r;
+          cV.setHex(ciel.c); cN.setHex(0x02040c); U.top.value.lerp(cV, v * .85).lerp(cN, alt); U.bottom.value.lerp(cV.setHex(0x8a4aa8), v * .7).lerp(cN, alt); F.color.lerp(cV.setHex(0x6a4a90), v * .6).lerp(cN, alt);
+          if (U.uNua) U.uNua.value *= 1 - max(v * .5, alt); U.moon.value = max(U.moon.value, alt); g.sun.intensity *= 1 - v * .5; g.sun.color.lerp(cV.setHex(0xc8a0ff), v * .5); g.hemi.color.lerp(cV.setHex(0x9a7ad8), v * .5); g.stars.material.opacity = max(g.stars.material.opacity, alt, v * .6); if (alt > .01) { F.near = max(F.near, 300 * alt); F.far = max(F.far, 900 * alt); g.clouds.visible = g.clouds.visible && alt < .5; }
+          return r;
+        };
       };
       // ---- la fusée, la tour, l'ascenseur ----
       this.fus = modeleFusee(K); G.add(this.fus); this.fusY = 0;
@@ -410,10 +415,10 @@
     // ---------- 1d. la salle sans poids ----------
     majSalle: function (dt, O) {
       var s = this.s, m = this, p = O.game.player.pos, dedans = abs(p.x - X(ENTR.u) - .5) < 8.6 && abs(p.z - Z(ENTR.w) - .5) < 8.6 && p.y > 21 && p.y < 35 && !O.game.player.vehicle, ph = O.K.physique;
-      if (dedans !== !!this.flotte) { this.flotte = dedans; if (dedans) { this.g0 = ph.gravity; ph.gravity = REG.GRAVITE; O.toast('🧑‍🚀 Tu ne pèses presque plus rien : saute !', '#7fe0ff'); if (s.etape === 1 && !s.entr) { this.chr = REG.ETOILES_TEMPS; this.etoiles.forEach(function (e) { e.pris = false; }); } } else { ph.gravity = this.g0; if (this.chr > 0) { this.chr = 0; O.bandeau(''); } } }
+      if (dedans !== !!this.flotte) { this.flotte = dedans; if (dedans) { this.g0 = ph.gravity; ph.gravity = REG.GRAVITE; O.toast('🧑‍🚀 Tu ne pèses presque plus rien : saute !', '#7fe0ff'); if (s.etape === 1 && !s.entr) { this.chr = REG.ETOILES_TEMPS; this.etoiles.forEach(function (e) { e.pris = false; }); } } else { ph.gravity = this.g0; if (this.chr > 0) { this.chr = 0; bande(''); } } }
       var jeu = this.chr > 0, n = 0; this.etoiles.forEach(function (e, i) { e.g.visible = jeu && !e.pris; if (!e.g.visible) { if (e.pris) n++; return; } e.g.rotation.y += dt * 2; var q = e.g.position; if (hyp(p.x - q.x, p.z - q.z) < 1.3 && abs(p.y + .9 - q.y) < 1.5) { e.pris = true; n++; O.son('pickup', { pitch: 1 + n * .07 }); O.eclat(q.x, q.y, q.z, [0xffd34d, 0xffffff], 14); } });
-      if (!jeu) return; this.chr -= dt; O.bandeau('⭐ ' + n + ' / ' + REG.ETOILES + ' · ⏱️ ' + Math.ceil(this.chr) + ' s');
-      if (n >= REG.ETOILES) { this.chr = 0; O.bandeau(''); this.tache(O, 'entr', '🧑‍🚀 ENTRAÎNEMENT RÉUSSI !', 'Tu es prêt à marcher sur la Lune'); } else if (this.chr <= 0) { O.bandeau(''); O.toast('⏱️ Temps écoulé ! Sors de la salle et rentre pour réessayer', '#ffd0a0', true); }
+      if (!jeu) return; this.chr -= dt; bande('⭐ ' + n + ' / ' + REG.ETOILES + ' · ⏱️ ' + Math.ceil(this.chr) + ' s');
+      if (n >= REG.ETOILES) { this.chr = 0; bande(''); this.tache(O, 'entr', '🧑‍🚀 ENTRAÎNEMENT RÉUSSI !', 'Tu es prêt à marcher sur la Lune'); } else if (this.chr <= 0) { bande(''); O.toast('⏱️ Temps écoulé ! Sors de la salle et rentre pour réessayer', '#ffd0a0', true); }
     },
     tache: function (O, id, titre, sous) { if (this.s[id]) return; this.s[id] = 1; var n = nbTaches(this.s); O.bravo({ title: titre, text: sous, sub: n < 4 ? 'Préparatifs : ' + n + ' sur 4' : 'Les 4 sont faits : retourne voir le Professeur Comète !', color: '#ffd34d' }, REG.PIECES.tache, 'Opération Lune'); },
     // ---------- 1c. le Gros Escargot : il avance sur sa voie, le vent pousse la capsule ----------
@@ -430,8 +435,8 @@
         if (c && f > .1) { v.vent = sin(m.t * .55) * .55 + sin(m.t * 1.3 + 2) * .4; v.ang += (v.vent * .42 + v.ang * .55 + tr * .8) * dt * f; } else v.ang *= Math.exp(-dt * 1.5);
         if (abs(v.ang) > 1) { v.ang = 0; v.pos.x = max(x0, v.pos.x - 6); v.av = 0; O.son('slam'); O.game.effects.addShake(.4); O.toast('😱 Ouf ! Boulon a rattrapé la capsule. On recule un peu et on repart', '#ffd0a0', true); }
         v.pos.x = min(x1, v.pos.x + v.av * dt); pi.rotation.z = -v.ang * .3; mo.userData.roues.forEach(function (r) { r.rotation.x -= v.av * dt * 2; }); mo.userData.gyro.material.color.setHex(bas(m.t * 3) % 2 ? 0xffa020 : 0x4a2a08); v.place(); mo.position.y += f > .2 ? sin(m.t * 9) * .02 : 0;
-        if (c) { var k = rond((v.ang + 1) * 50); O.bandeau('🐌 ' + rond((v.pos.x - x0) / (x1 - x0) * 100) + ' % <span style="display:inline-block;position:relative;width:170px;height:16px;margin-left:10px;vertical-align:middle;border-radius:8px;background:linear-gradient(90deg,#e33 0,#fb3 22%,#4c6 38%,#4c6 62%,#fb3 78%,#e33 100%)"><i style="position:absolute;top:-4px;width:6px;height:24px;border-radius:3px;background:#fff;box-shadow:0 0 4px #000;left:calc(' + k + '% - 3px)"></i></span>'); if (f > .3 && Math.random() < dt * 5) puff(v.pos.x - 5, 22.4, v.pos.z + (Math.random() - .5) * 8, { n: 1, color: 0xb8a88a, size: .7, grow: 1.2, life: 1.2, rise: .5, spread: .5, alpha: .4 });
-          if (v.pos.x >= x1 - .02 && !m.s.caps) { O.bandeau(''); O.game.vehicles.exit(true); O.tp(X(PAD.u - 25), 22.2, Z(PAD.w + 8), -PI / 2); m.poserCapsule(O); } v.dedans = true; } else if (v.dedans) { v.dedans = false; O.bandeau(''); }
+        if (c) { var k = rond((v.ang + 1) * 50); bande('🐌 ' + rond((v.pos.x - x0) / (x1 - x0) * 100) + ' % <span style="display:inline-block;position:relative;width:170px;height:16px;margin-left:10px;vertical-align:middle;border-radius:8px;background:linear-gradient(90deg,#e33 0,#fb3 22%,#4c6 38%,#4c6 62%,#fb3 78%,#e33 100%)"><i style="position:absolute;top:-4px;width:6px;height:24px;border-radius:3px;background:#fff;box-shadow:0 0 4px #000;left:calc(' + k + '% - 3px)"></i></span>'); if (f > .3 && Math.random() < dt * 5) puff(v.pos.x - 5, 22.4, v.pos.z + (Math.random() - .5) * 8, { n: 1, color: 0xb8a88a, size: .7, grow: 1.2, life: 1.2, rise: .5, spread: .5, alpha: .4 });
+          if (v.pos.x >= x1 - .02 && !m.s.caps) { bande(''); O.game.vehicles.exit(true); O.tp(X(PAD.u - 25), 22.2, Z(PAD.w + 8), -PI / 2); m.poserCapsule(O); } v.dedans = true; } else if (v.dedans) { v.dedans = false; bande(''); }
       };
       v.camera = function (cam, dt) { var p = mo.position; m.v.set(p.x - 15, p.y + 9, p.z + 8); if (v._camD == null) { cam.position.copy(m.v); v._camD = 1; } cam.position.lerp(m.v, min(1, dt * 5)); cam.up.set(0, 1, 0); cam.fov += (66 - cam.fov) * min(1, dt * 4); cam.updateProjectionMatrix(); cam.lookAt(p.x + 7, p.y + 5, p.z); v.camPos.copy(cam.position); };
       v.place(); return v;
@@ -450,9 +455,9 @@
       for (i = 0; i < 6; i++) { var o = modeleSoucoupe(K, i ? null : 0xb06ad8); o.userData.rayon.visible = false; o.scale.setScalar(i ? 1.5 : 3); o.visible = false; this.G.add(o); L.push(o); } this.G.add(vache); vache.position.set(px + 10, 22, pz + 12);
       function vol(t) { L.forEach(function (o, i) { var k = min(1, t / 6), e = 1 - Math.pow(1 - k, 3), a = i * 1.05 + 1, r = i ? 22 : 0; o.visible = true; o.position.set(px + 180 * (1 - e) + cos(a) * r + 12 * e, 100 * (1 - e) + (i ? 48 + sin(i * 9) * 6 : 58) + sin(t * 1.6 + i) * .8, pz + (i % 2 ? 90 : -60) * (1 - e) + sin(a) * r); o.rotation.z = (1 - e) * .5; o.userData.tourne.rotation.y = t * 4; }); }
       jouerCine(O, [
-        { d: 3, txt: 'Bip bloup bip...', debut: function () { son(196, 3, .3, 'sawtooth'); }, cam: function (k, cam) { vers(cam, px - 20, 25, pz + 20, px + 60 - k * 20, 60 + k * 14, pz - 40, 62 - k * 8); }, maj: function (k, t) { vol(t * .7); if (bas(t * 3) !== m._b) { m._b = bas(t * 3); son(NOTES[m._b % 4] * .5, .4, .2, 'square'); } } },
-        { d: 4, txt: 'Des soucoupes volantes au-dessus de Cap Choops !', cam: function (k, cam) { vers(cam, px - 26 + k * 10, 24 + k * 3, pz + 30 - k * 6, px + 10, 50, pz, 72); }, maj: function (k, t) { vol(2.1 + t); O.game.effects.addShake(.03); } },
-        { d: 4.2, txt: 'Meuuuuh ? ... MEUUUUUUH !', debut: function () { var r = L[1]; r.userData.rayon.visible = true; son(110, 1.4, .4, 'sawtooth'); O.son('portal'); }, cam: function (k, cam) { vers(cam, px + 2, 24, pz + 20, px + 10, 24 + k * 13, pz + 12, 60); }, maj: function (k, t) { vol(6.1 + t); var r = L[1]; r.position.set(px + 10, 41, pz + 12); r.userData.rayon.scale.y = 12.4; vache.position.y = 22 + doux(k) * 15; vache.rotation.y = t * 1.6; vache.rotation.z = sin(t * 3) * .4; } }
+        { d: 3, txt: 'Bip bloup bip...', debut: function () { son(196, 3, .3, 'sawtooth'); }, cam: function (k, cam) { vers(cam, px + 25, 25, pz + 32, px + 50 - k * 30, 60, pz - 30, 72 - k * 6); }, maj: function (k, t) { vol(t * .7); if (bas(t * 3) !== m._b) { m._b = bas(t * 3); son(NOTES[m._b % 4] * .5, .4, .2, 'square'); } } },
+        { d: 4, txt: 'Des soucoupes volantes au-dessus de Cap Choops !', cam: function (k, cam) { vers(cam, px + 30 - k * 8, 24 + k * 3, pz + 34 - k * 6, px + 8, 46, pz, 76); }, maj: function (k, t) { vol(2.1 + t); O.game.effects.addShake(.03); } },
+        { d: 4.2, txt: 'Meuuuuh ? ... MEUUUUUUH !', debut: function () { var r = L[1]; r.userData.rayon.visible = true; son(110, 1.4, .4, 'sawtooth'); O.son('portal'); }, cam: function (k, cam) { vers(cam, px + 22, 24, pz + 24, px + 10, 25 + k * 11, pz + 12, 66); }, maj: function (k, t) { vol(6.1 + t); var r = L[1]; r.position.set(px + 10, 41, pz + 12); r.userData.rayon.scale.y = 12.4; vache.position.y = 22 + doux(k) * 15; vache.rotation.y = t * 1.6; vache.rotation.z = sin(t * 3) * .4; } }
       ], function () { L.forEach(function (o) { m.G.remove(o); }); m.G.remove(vache); avance(O, 3); var pl = O.game.player; if (pl.items && pl.items.length < 2) pl.giveWeapon('pistol', false, { auto: true }); O.popup({ title: 'RENDEZ-NOUS NOS VACHES !', text: '🛸 5 soucoupes emportent les vaches du cap', sub: 'Vise une soucoupe et tire jusqu\'à ce que son rayon s\'éteigne', color: '#9dff8a', legendary: true }); });
     },
     majVol: function (dt, O) {
@@ -481,24 +486,24 @@
     // la dernière soucoupe tombe près de la plage
     chute: function (O) {
       if (this.s.etape !== 3) return; var m = this, o = this.epave, x1 = X(CRASH.u) + .5, z1 = Z(CRASH.w), nx = 0; this.tombe = 1; o.visible = true;
-      jouerCine(O, [{ d: 4, txt: 'Oh ! Une soucoupe a un problème de moteur...', debut: function () { nx = 0; son(900, 3.6, .2, 'sawtooth'); }, cam: function (k, cam) { vers(cam, x1 - 24, 27, z1 - 30, o.position.x, o.position.y, o.position.z, 60); }, maj: function (k, t, dt) { var e = k * k; o.position.set(x1 + 70 * (1 - k), 23 + 62 * (1 - e), z1 - 50 * (1 - k)); o.rotation.set(sin(t * 5) * .4, t * 4, .3 + sin(t * 7) * .3); puff(o.position.x, o.position.y + 1, o.position.z, { n: 2, color: k * 20 % 2 > 1 ? 0xff8a2a : 0x3a3a44, size: 1.2, grow: 2, life: 1.8, rise: 1, spread: .8, alpha: .7 }); } },
-        { d: 3, txt: 'BOUM !', debut: function () { o.position.set(x1, 23, z1); o.rotation.set(.22, .4, .3); m.v.set(x1, 23, z1); O.game.effects.explosion(m.v.clone(), 6, {}); O.game.effects.addShake(1); O.son('bigExplode'); }, cam: function (k, cam) { vers(cam, x1 - 15 + k * 4, 26, z1 - 17, x1, 23, z1, 55); } }],
+      jouerCine(O, [{ d: 4, txt: 'Oh ! Une soucoupe a un problème de moteur...', debut: function () { nx = 0; son(900, 3.6, .2, 'sawtooth'); }, cam: function (k, cam) { vers(cam, x1 + 20, 27, z1 - 26, o.position.x, o.position.y, o.position.z, 60); }, maj: function (k, t, dt) { var e = k * k; o.position.set(x1 + 70 * (1 - k), 23 + 62 * (1 - e), z1 - 50 * (1 - k)); o.rotation.set(sin(t * 5) * .4, t * 4, .3 + sin(t * 7) * .3); puff(o.position.x, o.position.y + 1, o.position.z, { n: 2, color: k * 20 % 2 > 1 ? 0xff8a2a : 0x3a3a44, size: 1.2, grow: 2, life: 1.8, rise: 1, spread: .8, alpha: .7 }); } },
+        { d: 3, txt: 'BOUM !', debut: function () { o.position.set(x1, 23, z1); o.rotation.set(.22, .4, .3); m.v.set(x1, 23, z1); O.game.effects.explosion(m.v.clone(), 6, {}); O.game.effects.addShake(1); O.son('bigExplode'); }, cam: function (k, cam) { vers(cam, x1 + 13 - k * 3, 26, z1 - 15, x1, 23, z1, 55); } }],
         function () { m.tombe = 0; ciel.but = .35; avance(O, 4); O.bravo({ title: 'TOUTES LES VACHES SONT LIBRES !', text: '🛸 Une soucoupe est tombée près de la plage, au sud', sub: 'Va voir s\'il y a quelqu\'un dedans', color: '#9dff8a' }, REG.PIECES.vaches, 'Les vaches volantes'); });
     },
 
     // ---------- 3. parler en musique : répéter les couleurs ----------
     majMusique: function (dt, O) {
-      var s = this.s, m = this, P = this.plots, pres = -1, p = O.game.player.pos, actif = s.etape === 4, i; P.forEach(function (q, i) { q.g.visible = s.etape >= 4 && s.etape < 7; q.l = max(0, q.l - dt * 2.2); q.m.emissiveIntensity = .15 + q.l * 1.6; q.b.scale.setScalar(1 + q.l * .22); if (actif && O.pres(q.x, q.y, q.z, 1.75)) pres = i; });
+      var s = this.s, m = this, P = this.plots, pres = -1, p = O.game.player.pos, actif = s.etape === 4 && !this.attend && !cine, i; P.forEach(function (q, i) { q.g.visible = s.etape >= 4 && s.etape < 7; q.l = max(0, q.l - dt * 2.2); q.m.emissiveIntensity = .15 + q.l * 1.6; q.b.scale.setScalar(1 + q.l * .22); if (actif && O.pres(q.x, q.y, q.z, 1.75)) pres = i; });
       if (!actif) { this.mu = null; return; } var d = O.dist(X(CRASH.u), Z(CRASH.w - 11)), mu = this.mu;
-      if (d > 26) { if (mu) { this.mu = null; O.bandeau(''); } return; }
+      if (d > 26) { if (mu) { this.mu = null; bande(''); } return; }
       function joue(i) { P[i].l = 1; son(NOTES[i], .55, .32, 'triangle'); }
       if (!mu) { this.mu = mu = { n: 0, L: [], st: 'montre', k: 0, t: 2.4 }; O.toast('👽 Il y a quelqu\'un... Il parle en musique ! Écoute, regarde les couleurs, puis répète', '#9dff8a', true); }
       function nouvelle() { mu.L = []; for (var i = 0; i < 3 + mu.n; i++) { var c; do c = bas(Math.random() * 4); while (i && c === mu.L[i - 1]); mu.L.push(c); } mu.k = 0; mu.st = 'montre'; mu.t = 1; }
       if (!mu.L.length) nouvelle(); mu.t -= dt;
-      if (mu.st === 'montre') { O.bandeau('👂 Écoute et regarde... (phrase ' + (mu.n + 1) + ' sur 3)'); if (mu.t <= 0) { if (mu.k < mu.L.length) { joue(mu.L[mu.k++]); mu.t = .75; } else { mu.st = 'repete'; mu.k = 0; mu.t = 20; } } }
+      if (mu.st === 'montre') { bande('👂 Écoute et regarde... (phrase ' + (mu.n + 1) + ' sur 3)'); if (mu.t <= 0) { if (mu.k < mu.L.length) { joue(mu.L[mu.k++]); mu.t = .75; } else { mu.st = 'repete'; mu.k = 0; mu.t = 20; } } }
       else {
-        O.bandeau('🎵 À toi ! ' + mu.L.map(function (c, i) { return i < mu.k ? '●' : '○'; }).join(' ')); if (mu.t <= 0) { mu.st = 'montre'; mu.k = 0; mu.t = .6; return; }
-        if (pres >= 0 && !O.game.player.vehicle && O.pressE('jouer la note ' + VANNES[pres][3])) { joue(pres); mu.t = 20; if (pres === mu.L[mu.k]) { mu.k++; if (mu.k === mu.L.length) { mu.n++; if (mu.n >= 3) { this.mu = null; O.bandeau(''); O.game.later(.9, function () { m.rencontre(O); }); } else { O.toast(['🎵 Il a répondu ! Encore une phrase', '🎵 Il rigole ! Une dernière phrase'][mu.n - 1], '#9dff8a'); O.game.later(.2, function () { }); nouvelle(); mu.t = 1.6; } } } else { son(120, .5, .3, 'sawtooth'); O.toast('🙉 Il n\'a pas compris. Écoute encore une fois', '#ffd0a0'); mu.k = 0; mu.st = 'montre'; mu.t = 1.3; } }
+        bande('🎵 À toi ! ' + mu.L.map(function (c, i) { return i < mu.k ? '●' : '○'; }).join(' ')); if (mu.t <= 0) { mu.st = 'montre'; mu.k = 0; mu.t = .6; return; }
+        if (pres >= 0 && !O.game.player.vehicle && O.pressE('jouer la note ' + VANNES[pres][3])) { joue(pres); mu.t = 20; if (pres === mu.L[mu.k]) { mu.k++; if (mu.k === mu.L.length) { mu.n++; if (mu.n >= 3) { this.mu = null; bande(''); this.attend = 1; O.game.later(.9, function () { m.rencontre(O); }); } else { O.toast(['🎵 Il a répondu ! Encore une phrase', '🎵 Il rigole ! Une dernière phrase'][mu.n - 1], '#9dff8a'); O.game.later(.2, function () { }); nouvelle(); mu.t = 1.6; } } } else { son(120, .5, .3, 'sawtooth'); O.toast('🙉 Il n\'a pas compris. Écoute encore une fois', '#ffd0a0'); mu.k = 0; mu.st = 'montre'; mu.t = 1.3; } }
       }
     },
     rencontre: function (O) {
@@ -506,7 +511,7 @@
       jouerCine(O, [{ d: 3.6, txt: 'Zoup ! Tu parles le zoublon ? Nous, on est gentils !', debut: function () { O.son('villager', { pitch: 1.8 }); }, cam: function (k, cam) { vers(cam, z.x - 1.5, z.y + 1.5, z.z - 5.2 + k * .8, z.x - 1.5, z.y + 1.1, z.z, 52); }, maj: function (k, t) { [z, b].forEach(function (n, i) { n.m.position.y = n.y + abs(sin(t * 6 + i)) * .5; n.talkT = 1; }); } },
         { d: 5, txt: 'On demandait de l\'aide aux vaches : elles disent « meuh », c\'est « bienvenue » chez nous !', cam: function (k, cam) { vers(cam, z.x + 3, z.y + 1.4, z.z - 4.4, z.x - 1, z.y + 1, z.z, 48); }, maj: function () { z.talkT = 1; } },
         { d: 5, txt: 'C\'est GRIGNOTROU, le ver géant, qui mange la Lune. Et la Lune, c\'est notre maison...', cam: function (k, cam) { vers(cam, z.x - 4.5, z.y + 1.2, z.z - 3.6 + k * .5, z.x, z.y + 1.2, z.z, 46); }, maj: function () { z.talkT = 1; } }],
-        function () { m.rencT = 0; avance(O, 5); O.bravo({ title: 'TU AS DES AMIS ZOUBLONS !', text: '🔋 Leur soucoupe a perdu ses 3 piles : retrouve-les', sub: 'Suis les grands rayons verts', color: '#9dff8a' }, REG.PIECES.zoubi, 'Parler en musique'); });
+        function () { m.rencT = 0; m.attend = 0; avance(O, 5); O.bravo({ title: 'TU AS DES AMIS ZOUBLONS !', text: '🔋 Leur soucoupe a perdu ses 3 piles : retrouve-les', sub: 'Suis les grands rayons verts', color: '#9dff8a' }, REG.PIECES.zoubi, 'Parler en musique'); });
     },
 
     // ---------- 4. défendre la soucoupe : 2 vagues de foreuses, puis le Grand Foreur ----------
@@ -524,14 +529,14 @@
       }); return d;
     },
     majGarde: function (dt, O) {
-      var s = this.s, m = this; if (s.etape !== 6) { if (this.dr) { this.dr.forEach(function (e) { if (!e.dead) e.die(true); }); this.dr = null; O.bandeau(''); } return; }
-      var d = O.dist(X(CRASH.u), Z(CRASH.w - 10)); if (d > 70) { if (this.dr) { this.dr.forEach(function (e) { if (!e.dead) e.die(true); }); this.dr = null; O.bandeau(''); } return; }
+      var s = this.s, m = this; if (s.etape !== 6) { if (this.dr) { this.dr.forEach(function (e) { if (!e.dead) e.die(true); }); this.dr = null; bande(''); } return; }
+      var d = O.dist(X(CRASH.u), Z(CRASH.w - 10)); if (d > 70) { if (this.dr) { this.dr.forEach(function (e) { if (!e.dead) e.die(true); }); this.dr = null; bande(''); } return; }
       if (!this.dr) { if (d > 34) return; this.dr = []; this.vague = 0; this.vagueT = 1.5; }
       this.dr = this.dr.filter(function (e) { return !e.dead; });
       if (!this.dr.length) { this.vagueT -= dt; if (this.vagueT > 0) return;
-        if (this.vague >= 3) { if (!s.garde) { s.garde = 1; O.bandeau(''); this.dr = null; avance(O, 7); O.bravo({ title: 'LES ZOUBLONS SONT SAUVÉS !', text: '🛸 Pour te remercier, Zoubi te prête sa soucoupe !', sub: 'Monte dedans (E) et ramène les 4 vaches perdues au pré', color: '#9dff8a' }, REG.PIECES.garde, 'Défendre la soucoupe'); } return; }
+        if (this.vague >= 3) { if (!s.garde) { s.garde = 1; bande(''); this.dr = null; avance(O, 7); O.bravo({ title: 'LES ZOUBLONS SONT SAUVÉS !', text: '🛸 Pour te remercier, Zoubi te prête sa soucoupe !', sub: 'Monte dedans (E) et ramène les 4 vaches perdues au pré', color: '#9dff8a' }, REG.PIECES.garde, 'Défendre la soucoupe'); } return; }
         var n = this.vague < 2 ? REG.DRONES[this.vague] : 1, i; for (i = 0; i < n; i++) this.dr.push(this.drone(O, i, this.vague === 2)); this.vague++; this.vagueT = 2.5; O.son('roar'); O.toast(this.vague < 3 ? '🤖 Vague ' + this.vague + ' : les robots foreurs arrivent !' : '😈 LE GRAND FOREUR ! Esquive ses boules rouges et vise l\'œil', '#ff8a8a', true); }
-      O.bandeau(this.vague === 3 && this.dr[0] ? '😈 Le Grand Foreur · ' + rond(max(0, this.dr[0].hp) / REG.FOREUR_PV * 100) + ' %' : '🤖 Robots foreurs : ' + this.dr.length);
+      bande(this.vague === 3 && this.dr[0] ? '😈 Le Grand Foreur · ' + rond(max(0, this.dr[0].hp) / REG.FOREUR_PV * 100) + ' %' : '🤖 Robots foreurs : ' + this.dr.length);
     },
 
     // ---------- 5. ramener les vaches au pré, en soucoupe ----------
@@ -562,7 +567,7 @@
       function feu(t, p) { fl.visible = p > 0; fl.children.forEach(function (c, i) { var e = c.userData.e || 1, q = p * (.85 + Math.random() * .3); c.scale.set(e * (.9 + Math.random() * .2), e * q, e * (.9 + Math.random() * .2)); }); }
       function fumee(dt, y, q) { var i; m.fu = (m.fu || 0) + dt * q; while (m.fu > 1) { m.fu--; var a = Math.random() * 6.28, r = 2 + Math.random() * 6; if (y < 40) puff(px + cos(a) * r, 24 + Math.random() * 2, pz + sin(a) * r + (Math.random() < .5 ? 12 : 0), { n: 1, color: Math.random() < .25 ? 0xffc890 : 0xeef0f4, size: 3, grow: 5, life: 3.6, rise: 1.4, spread: 5, alpha: .75 }); puff(px + (Math.random() - .5) * 5, FUS.y + y - 5, pz + (Math.random() - .5) * 5, { n: 1, color: 0xf4f4f6, size: 2.2, grow: 3.6, life: 2.6, rise: -2, spread: 2, alpha: .7 }); } }
       function secoue(v) { if (E.shake < v) E.addShake(v - E.shake); }
-      var retour = function () { gros(''); gronde(0); alt = 0; fl.visible = false; m.fusY = 0; f.position.y = FUS.y; m.lance = 0; if (mod) mod.visible = mv; noyau(O, true); passerelle(O, true); };
+      O.tp(X(HANG.u - 7), 22.2, Z(HANG.w - 10), 0); this.fallY = 0; var retour = function () { gros(''); gronde(0); alt = 0; fl.visible = false; m.fusY = 0; f.position.y = FUS.y; m.lance = 0; if (mod) mod.visible = mv; noyau(O, true); passerelle(O, true); };
       jouerCine(O, [
         { d: 3.2, txt: 'La passerelle se retire. Attachez vos ceintures !', debut: function () { passerelle(O, false); O.son('gate', { pitch: .6 }); }, cam: function (k, cam) { vers(cam, px + 13 - k * 3, HAUT + 4, pz - 15 + k * 3, px, HAUT, pz, 55); } },
         { d: 5, txt: 'Compte à rebours !', cam: function (k, cam) { if (k < .55) vers(cam, px + 26, 26 + k * 8, pz + 34, px, 46, pz, 72); else vers(cam, px + 9, 31, pz + 12 - k * 2, px, 31, pz, 60); }, maj: function (k, t, dt) { var c = 5 - bas(t); if (c !== n || t < dt * 1.5) { n = c; gros(c > 0 ? c : ''); son(c > 1 ? 440 : 880, .3, .35, 'square'); } if (t > 3) { feu(t, (t - 3) * .16); fumee(dt, 0, 30); gronde((t - 3) * .3); secoue(.25); } } },
@@ -578,10 +583,10 @@
     // la fusée revient se poser debout, comme les vraies
     atterrir: function (O, fin) {
       var m = this, f = this.fus, px = X(PAD.u) + .5, pz = Z(PAD.w) + .5, fl = f.userData.flammes; noyau(O, false); passerelle(O, false); this.lance = 1; this.fusY = 150;
-      jouerCine(O, [{ d: 6, txt: 'Et elle se repose toute seule, comme une grande !', cam: function (k, cam) { vers(cam, px - 44, 25, pz + 40, px, 40 + m.fusY * .8, pz, 70); }, maj: function (k, t, dt) { var e = 1 - k; m.fusY = 150 * e * e; fl.visible = k < .97; fl.children.forEach(function (c) { var q = c.userData.e || 1; c.scale.set(q * .8, q * (.5 + Math.random() * .2), q * .8); }); gronde(k < .95 ? .6 : 0); if (k > .5 && Math.random() < dt * 40) puff(px, 25, pz + 8, { n: 1, color: 0xeef0f4, size: 2.4, grow: 4, life: 2.4, rise: 1, spread: 9, alpha: .7 }); } }],
+      jouerCine(O, [{ d: 6, txt: 'Et elle se repose toute seule, comme une grande !', cam: function (k, cam) { vers(cam, px + 32, 26, pz + 38, px, 40 + m.fusY * .8, pz, 72); }, maj: function (k, t, dt) { var e = 1 - k; m.fusY = 150 * e * e; fl.visible = k < .97; fl.children.forEach(function (c) { var q = c.userData.e || 1; c.scale.set(q * .8, q * (.5 + Math.random() * .2), q * .8); }); gronde(k < .95 ? .6 : 0); if (k > .5 && Math.random() < dt * 40) puff(px, 25, pz + 8, { n: 1, color: 0xeef0f4, size: 2.4, grow: 4, life: 2.4, rise: 1, spread: 9, alpha: .7 }); } }],
         function () { gronde(0); fl.visible = false; m.fusY = 0; m.lance = 0; noyau(O, true); passerelle(O, true); O.son('slam'); fin(); });
     },
-    quitter: function (O) { if (this.flotte) { O.K.physique.gravity = this.g0; this.flotte = false; } if (cine) finCine(O); gronde(0); alt = 0; ciel.f = ciel.but = 0; this.zone = false; },
+    quitter: function (O) { bande(''); if (this.flotte) { O.K.physique.gravity = this.g0; this.flotte = false; } if (cine) finCine(O); gronde(0); alt = 0; ciel.f = ciel.but = 0; this.zone = false; },
 
     // ---------- le décor d'accord avec l'état ----------
     sync: function (O) {
@@ -589,6 +594,16 @@
       this.cells.forEach(function (o, i) { o.pris = s.cellules.indexOf(i) >= 0; }); noyau(O, !this.lance); passerelle(O, !this.lance);
       if (s.etape === 3 && s.vaches.length >= 5 && !this.tombe && !cine) O.game.later(1, function () { m.chute(O); });
       if (s.etape === 7 && s.enclos.length >= 4) avance(O, 8);
+    },
+    objectif: function () {
+      var s = this.s, e = s.etape, t = null, d = this.O.game.player.vehicle === this.souc;
+      if (e === 0) t = '👩‍🔬 Parle au Professeur Comète, près de la salle de contrôle';
+      else if (e === 1) t = nbTaches(s) < 4 ? '🚀 Préparatifs ' + nbTaches(s) + ' / 4 : suis le rayon jaune' : '👩‍🔬 Tout est prêt : retourne voir le Professeur Comète';
+      else if (e === 2) t = '👩‍🔬 Parle au Professeur Comète'; else if (e === 3) t = '🛸 Tire sur les soucoupes ! Vaches libérées : ' + s.vaches.length + ' / 5';
+      else if (e === 4) t = '🛸 Va voir la soucoupe tombée près de la plage'; else if (e === 5) t = s.cellules.length < 3 ? '🔋 Piles de la soucoupe : ' + s.cellules.length + ' / 3 (rayons verts)' : '👽 Rapporte les 3 piles à Zoubi';
+      else if (e === 6) t = '🤖 Va défendre la soucoupe de Zoubi'; else if (e === 7) t = !d ? '🛸 Monte dans la soucoupe de Zoubi' : '🐮 Ramène les vaches au pré : ' + s.enclos.length + ' / 4';
+      else if (e === 8) t = '🛗 Prends l\'ascenseur de la tour et entre dans la capsule';
+      return t ? '🎯 ' + t : '';
     },
     // où aller maintenant (le grand rayon jaune)
     cible: function () {
@@ -600,10 +615,10 @@
     },
 
     update: function (dt, O) {
-      var g = O.game, s = this.s, d = O.dist(X(0), Z(0)), loin = d > 420 && !cine, i, a; this.t += dt; vivreCine(O, dt); this.G.visible = !loin; this.fus.position.set(X(PAD.u) + .5, FUS.y + this.fusY, Z(PAD.w) + .5); ciel.f += ((d < 200 ? ciel.but : 0) - ciel.f) * min(1, dt * .8);
+      if (this.brancherCiel) { this.brancherCiel(); this.brancherCiel = null; } var g = O.game, s = this.s, d = O.dist(X(0), Z(0)), loin = d > 420 && !cine, i, a; this.t += dt; vivreCine(O, dt); this.G.visible = !loin; this.fus.position.set(X(PAD.u) + .5, FUS.y + this.fusY, Z(PAD.w) + .5); ciel.f += ((d < 200 ? ciel.but : 0) - ciel.f) * min(1, dt * .8);
       // la soucoupe à piloter et l'épave sont la même : l'une remplace l'autre à l'étape 7
       this.souc.model.visible = s.etape >= 7; this.souc.enterR = s.etape >= 7 ? 6 : 0; this.epave.visible = this.tombe || (s.etape >= 4 && s.etape < 7); this.zoubi.visible = this.blip.visible = s.etape >= 5 || !!this.rencT; if (s.etape < 5) this.zoubi.d.x = this.zoubi.x;
-      if (loin) { if (this.zone) this.quitter(O); return; } var zone = d < REG.RAYON + 60 || g.player.vehicle === this.souc; if (!zone) { if (this.zone) { this.zone = false; if (this.flotte) this.quitter(O); } this.guide.visible = false; this.majVol(dt, O); this.majGarde(dt, O); return; }
+      if (loin) { if (this.zone) this.quitter(O); return; } var zone = d < REG.RAYON + 60 || g.player.vehicle === this.souc; if (!zone) { if (this.zone) { this.zone = false; this.occ = false; bande(''); if (this.flotte) this.quitter(O); } this.guide.visible = false; this.majVol(dt, O); this.majGarde(dt, O); return; }
       if (!this.zone) { this.zone = true; O.s.retour = { x: X(-6), z: Z(4), de: 'cap' }; } if (!s.vu.cap && d < REG.RAYON && O.I.mode === 'playing' && !cine) { s.vu.cap = 1; O.popup({ title: 'CAP CHOOPS', text: '🚀 Le centre spatial, et la plus grande fusée du monde !', sub: 'Trouve le Professeur Comète, devant la salle de contrôle', color: '#ffd34d', legendary: true }); }
       this.lune.rotation.y += dt * .3; if (!this.pose) this.grue.rotation.y = .6 + sin(this.t * .1) * .3;
       // la vapeur froide de la fusée pleine, la fumée de l'épave
@@ -611,7 +626,9 @@
       if (this.epave.visible && !this.tombe && Math.random() < dt * 4) puff(X(CRASH.u) + 1, 25, Z(CRASH.w), { n: 1, color: 0x55555f, size: .8, grow: 1.8, life: 2.6, rise: 2, spread: .4, alpha: .5 });
       if (this.epave.visible) this.epave.userData.tourne.rotation.y += dt * .3;
       var c = cine || s.etape >= 9 ? null : this.cible(); this.guide.visible = !!c; if (c) { this.guide.position.set(c[0], 22 + 35, c[1]); this.guide.material.opacity = (.16 + sin(this.t * 2) * .05) * min(1, O.dist(c[0], c[1]) / 12); }
-      this.majVol(dt, O); this.majGarde(dt, O); this.majVaches(dt, O); this.majTour(dt, O); if (cine) return; this.majVannes(dt, O); this.majOreilles(dt, O); this.majSalle(dt, O); this.majMusique(dt, O);
+      this.majVol(dt, O); this.majGarde(dt, O); this.majVaches(dt, O); this.majTour(dt, O); if (!cine) { this.majVannes(dt, O); this.majOreilles(dt, O); this.majSalle(dt, O); this.majMusique(dt, O); }
+      if (this.rencT) this.plots.forEach(function (q) { q.g.visible = false; });
+      if (cine) bande(''); else if (!this.occ) bande(this.objectif()); this.occ = false;
     }
   });
 })();
