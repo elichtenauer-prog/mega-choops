@@ -33,6 +33,12 @@
   M.dedans = function () { return !!cour; };
   M.bloc = function (x, y, z) { return W.get(x, y, z); };
   M.etat = function (id) { return etats[id] || (etats[id] = { m: {}, e: null, p: null, vu: 0 }); };
+  M.existe = function (id) { return Object.prototype.hasOwnProperty.call(DEFS, id); };
+  M.nom = function (id) { return M.existe(id) ? DEFS[id].nom || null : null; };
+  // À deux (duo-missions.js) : l'avancement de chaque monde, à lire et à compléter. Les époques ont leur propre partage (epoques.js).
+  function partageable(id) { return M.existe(id) && !(window.MCEpoques && MCEpoques.mondes && MCEpoques.mondes[id]); }
+  M.partages = function () { var r = {}; for (var id in etats) if (partageable(id)) { if (cour && cour.id === id) { r[id] = {}; cour.mods.forEach(function (m) { r[id][m.id] = m.s; }); } else r[id] = etats[id].m; } return r; };
+  M.preparer = function (id) { if (partageable(id)) M.etat(id); };
   M.outils = function () { return cour ? cour.O : null; };
   M.enChargement = function () { return !!(charge || demande); };
   // un objet de la scène qui doit rester visible dans tous les mondes (effets, ciel...)

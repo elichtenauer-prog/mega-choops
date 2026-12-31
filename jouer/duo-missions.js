@@ -109,6 +109,7 @@
      mienne : ma sauvegarde en arrivant ; debut et fin : la partie de l'ami, vue par moi, au début et à la fin de la visite
      ===================================================================== */
   function copie(o) { return JSON.parse(JSON.stringify(o)); }
+  function histoires(d) { var w = {}; for (var id in d && d.w || {}) w[id] = { m: d.w[id].m || {} }; return { w: w }; }
   function rentrer(mienne, debut, fin) {
     var r = copie(mienne), f = copie(fin), pos = r.player && r.player.pos, monde = r.player && r.player.world;
     r.date = Date.now();
@@ -126,8 +127,9 @@
       comparer(a, b, ['x'], []).forEach(function (op) { if (op[0][1] === 'pet') r.pet = true; else appliquer(cible, op); });
       for (var m in f.mods) {
         if (m === 'boutique' || m === 'furniture' || m === 'vehicles' || !debut.mods[m]) continue;
-        if (!r.mods[m]) { r.mods[m] = f.mods[m]; continue; }
-        comparer(photo(debut.mods[m]) || {}, photo(f.mods[m]) || {}, ['x'], []).forEach(function (op) { appliquer(r.mods[m], op); });
+        if (!r.mods[m]) { if (m === 'mondes') r.mods[m] = { v: 1, w: {}, a: null }; else { r.mods[m] = f.mods[m]; continue; } }
+        var q0 = debut.mods[m], q1 = f.mods[m]; if (m === 'mondes') { q0 = histoires(q0); q1 = histoires(q1); }   // des autres mondes je garde l'histoire, jamais les blocs de mon ami
+        comparer(photo(q0) || {}, photo(q1) || {}, ['x'], []).forEach(function (op) { appliquer(r.mods[m], op); });
       }
       r.missions.i = Math.max(r.missions.i || 0, f.missions.i || 0);
     }
@@ -405,6 +407,7 @@
       if (g.part2) { if (g.part2.islands && simple(g.part2.islands.s)) r.p2iles = g.part2.islands.s; if (g.part2.abysses && simple(g.part2.abysses.s)) r.p2abysses = g.part2.abysses.s; }
       if (g.defense && simple(g.defense.mission)) r.defense = g.defense.mission;
       var OC = window.MCOcean; if (OC && Array.isArray(OC.modules)) OC.modules.forEach(function (m) { if (m && m.id && simple(m.s) && m.id !== 'meteo') r['oc_' + m.id] = m.s; });
+      if (window.MCMondes && MCMondes.partages) { var MP = MCMondes.partages(); for (var w in MP) r['mo_' + w] = MP[w]; }   // l'histoire de chaque nouveau monde
       for (var n in enregistres) { try { var o = enregistres[n].objet(); if (simple(o)) r['x_' + n] = o; } catch (e) { } }
       return r;
     }
@@ -421,6 +424,7 @@
     function recevoirProgres(ops) {
       if (!Array.isArray(ops)) return;
       progres();   // d'abord mes propres progrès, pour ne pas les perdre
+      if (window.MCMondes && MCMondes.preparer) ops.slice(0, 80).forEach(function (op) { var k = Array.isArray(op) && Array.isArray(op[0]) && op[0][0]; if (typeof k === 'string' && k.indexOf('mo_') === 0) MCMondes.preparer(k.slice(3)); });   // un monde où je ne suis jamais allé
       var r = racines(), change = {}, n = 0; reseau++;
       try {
         ops.slice(0, 80).forEach(function (op) {
@@ -445,6 +449,7 @@
     function remettre(k) {   // le décor suit
       try {
         if (k === 'quest' && g.skyQuests && g.skyQuests.applyHearts) g.skyQuests.applyHearts();
+        if (k.indexOf('mo_') === 0) { if (MCMondes.actuel() === k.slice(3) && MCMondes.outils()) MCMondes.outils().sync(); return; }
         if (k.indexOf('x_') === 0) { var e = enregistres[k.slice(2)]; if (e.sync) e.sync(); return; }
         if (k.indexOf('oc_') === 0) { window.MCOcean.modules.forEach(function (m) { if ('oc_' + m.id === k && m.sync && g.ocean && g.ocean.built) m.sync(g.ocean); }); return; }
         if (k === 'p2iles') return g.part2.islands.sync && g.part2.islands.sync();

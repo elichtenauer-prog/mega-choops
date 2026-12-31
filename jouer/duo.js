@@ -14,7 +14,7 @@
     ['🐙', 'pieuvre'], ['🌈', 'arc-en-ciel'], ['🎸', 'guitare'], ['🍩', 'donut'], ['🦖', 'dino'], ['⚽', 'ballon'], ['🐧', 'pingouin'], ['🔥', 'feu']];
   var HEROS = ['Léo', 'Maya', 'Nao', 'Zoé'];
   var SIGNES = [['👋', 'Coucou !'], ['😂', 'Ha ha !'], ['👍', 'Bravo !'], ['❤️', 'Merci !'], ['🆘', 'À l\'aide !'], ['🎉', 'Youpi !']];
-  var MONDES = { iles: 'les îles', neant: 'le Monde du Néant', palais: 'la Caverne d\'Or', chaos: 'l\'Arène du Chaos', grisaille: 'le Royaume Grisaille' };
+  var MONDES = { iles: 'les îles', neant: 'le Monde du Néant', palais: 'la Caverne d\'Or', chaos: 'l\'Arène du Chaos', grisaille: 'le Royaume Grisaille', cristal: 'le Monde de Cristal' };
   var CLE = 'megachoops-save-v4', REPRISE = 'megachoops-reprise-import';   // la sauvegarde du jeu, et « reprends-la tout de suite » après un rechargement
   var MAX_MONDE = 24e6;      // taille maximale acceptée pour le monde de l'ami (lettres)
 
@@ -363,7 +363,7 @@
     }
     function envoyerMonde() {   // hôte : toute ma partie part chez l'invité (sans mes affaires à moi)
       var d = g.saver.collect(), p = P.vehicle ? P.vehicle.pos : P.pos, s;
-      d.player = { wings: P.hasWings }; d.mods = Object.assign({}, d.mods); delete d.mods.boutique; d.pickups = Object.assign({}, d.pickups, { drops: [] });
+      d.player = { wings: P.hasWings }; d.mods = Object.assign({}, d.mods); delete d.mods.boutique; if (d.mods.mondes) { d.mods.mondes = Object.assign({}, d.mods.mondes); d.mods.mondes.a = null; } d.pickups = Object.assign({}, d.pickups, { drops: [] });
       s = JSON.stringify(d); meublesVus = JSON.stringify(meubles());
       var n = Math.ceil(s.length / 9000); envoyer(['w0', n]);
       for (var i = 0; i < n; i++) envoyer(['w', s.slice(i * 9000, (i + 1) * 9000)]);
@@ -583,6 +583,13 @@
     function allerVers(x, y, z, monde, muet) {   // me pose à côté de ce point ; faux si c'est impossible
       if (I.mode !== 'playing') return false;
       if (g.arena) { if (!muet) dire('⚔️ Finis d\'abord ton combat !', '#ffd34d'); return false; }
+      var MW = window.MCMondes;   // les nouveaux mondes (mondes.js) se chargent à part : le voyage demande un petit écran de chargement
+      if (monde !== I.world && MW && (MW.dedans() || MW.existe(monde))) {
+        if (monde === 'espace') { if (!muet) dire('🚀 ' + nomAmi() + ' vole vers la Lune : attends l\'atterrissage', '#ffd34d'); return false; }
+        if (MW.existe(monde)) return MW.aller(monde, { arrivee: { x: x, y: y, z: z } });
+        if (monde === 'iles') return MW.retour({ x: x, y: y, z: z });
+        if (!muet) dire('🌀 Reviens d\'abord sur la carte', '#ffd34d'); return false;
+      }
       if (monde !== I.world) {
         var ws = g.meta.worldSpawns || {};
         if (monde !== 'iles' && !Object.prototype.hasOwnProperty.call(MONDES, monde) && !Object.prototype.hasOwnProperty.call(ws, monde)) { if (!muet) dire('🌀 ' + nomAmi() + ' est dans un monde secret : prends le même passage que lui', '#ffd34d'); return false; }
@@ -871,6 +878,7 @@
       else if (t === 'g' && nb(m[1]) && nb(m[2]) && nb(m[3])) { if (m[4] === I.world) { repere(m[1], m[2], m[3], false); dire('📍 ' + nomAmi() + ' te montre un endroit : suis le rayon bleu !', '#7fe6ff'); son('coin', .5); } }
       else if (t === 't') { if (ami.visible && ami.dist < 60 && typeof m[1] === 'string' && K.armes[m[1]]) { try { tmp.set(ami.x - Math.sin(ami.yaw) * .9, ami.y + 1.35, ami.z - Math.cos(ami.yaw) * .9); g.effects.muzzle(tmp); g.audio.play('shot', { weapon: m[1], vol: Math.max(.08, .6 * (1 - ami.dist / 60)) }); } catch (e) { } } }
       else if (t === 'j' && nb(m[1])) { if (D.role === 'i') I.dayT = m[1]; }
+      else if (t === 'qe' && typeof m[1] === 'string' && /^[a-z0-9_]{1,20}$/.test(m[1]) && window.MCEpoques && MCEpoques.recu) MCEpoques.recu(m[1], m[2], D.role);   // l'avancement d'une époque (epoques.js)
       else if (t === 'd') recevoirDefi(m);
     }
 
@@ -936,7 +944,7 @@
       if (D.etat === 'jeu' && ami && I.mode !== 'menu') {
         var secret = defi && defi.type === 'cache' && defi.role === 'cherche';
         h = '<b>👫 ' + nomAmi() + '</b>';
-        if (ami.monde !== I.world) h += '<small>est dans ' + (MONDES.hasOwnProperty(ami.monde) ? MONDES[ami.monde] : 'un monde secret') + '</small>';
+        if (ami.monde !== I.world) h += '<small>est dans ' + (MONDES.hasOwnProperty(ami.monde) ? MONDES[ami.monde] : window.MCMondes && MCMondes.nom(ami.monde) || 'un monde secret') + '</small>';
         else if (ami.visible && !secret) {
           var dx = ami.x - P.pos.x, dz = ami.z - P.pos.z, y = P.yaw;
           var devant = dx * -Math.sin(y) + dz * -Math.cos(y), droite = dx * Math.cos(y) + dz * -Math.sin(y);
@@ -1064,7 +1072,8 @@
       inviter: function () { demarrer('h'); }, rejoindre: entrer, quitter: function () { if (D.etat !== 'off') { envoyer(['b']); arreter('moi'); } },
       signe: signe, montrer: montrer, retrouver: rejoindre, defi: proposer,
       // pour les autres fichiers du jeu : est-on deux ici, qui viser, mon rôle, partager un avancement
-      ensemble: function () { return !!M && M.ensemble(); }, cible: function (pos) { return M ? M.cible(pos) : P; }, role: function () { return M && D.etat === 'jeu' ? M.role() : null; }, partager: function (nom, objet, sync) { if (M) M.partager(nom, objet, sync); } };
+      ensemble: function () { return !!M && M.ensemble(); }, cible: function (pos) { return M ? M.cible(pos) : P; }, role: function () { return M && D.etat === 'jeu' ? M.role() : null; }, partager: function (nom, objet, sync) { if (objet && typeof objet === 'object') { if (D.etat === 'jeu') envoyer(['qe', nom, objet]); return; } if (M) M.partager(nom, objet, sync); },
+      get ami() { return ami; } };
 
     // après le rechargement : on finit d'entrer chez l'ami, ou on raconte le retour
     try {

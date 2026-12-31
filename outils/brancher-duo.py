@@ -3,7 +3,13 @@ usage : python3 outils/brancher-duo.py"""
 import pathlib, sys
 f = pathlib.Path(__file__).resolve().parent.parent / 'jouer' / 'index.html'
 s = f.read_text(encoding='utf-8')
-if 'MCDuo' in s: sys.exit('déjà branché')
+if 'MCDuo' in s:   # déjà branché : on ajoute seulement les missions à deux si elles manquent
+    if 'duo-missions.js' not in s:
+        for a, b in (('tenir:Xp,armes:Ie,blocs:v', 'tenir:Xp,armes:Ie,monstres:Bs,blocs:v'), ('<script src="duo.js?v=', '<script src="duo-missions.js?v=1"></script><script src="duo.js?v=')):
+            if s.count(a) != 1: sys.exit('point de branchement introuvable : ' + a)
+            s = s.replace(a, b)
+        f.write_text(s, encoding='utf-8')
+    sys.exit(0)
 def une(a, b):
     global s
     n = s.count(a)
