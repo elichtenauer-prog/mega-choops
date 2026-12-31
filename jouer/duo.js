@@ -2,19 +2,21 @@
    Un joueur invite : le jeu lui donne un code de 4 dessins. Son ami choisit les 4 mêmes dessins
    et arrive dans SON monde : on se voit, on construit ensemble, on se fait coucou, on se lance des défis.
    Sécurité enfants : 2 joueurs seulement, aucun texte libre (que des signes tout faits), code à usage unique.
-   Chacun garde sa propre partie : l'invité retrouve son monde intact en partant.
-   Les monstres, les missions et les véhicules à l'arrêt restent propres à chaque joueur.
+   L'invité joue la partie de l'hôte (mêmes missions, mêmes monstres : voir duo-missions.js) avec ses propres affaires.
+   En partant, il retrouve SA partie, avec ce qu'il a gagné.
    Branché par outils/brancher-duo.py. Serveur : api/duo.php (mise en relation, puis liaison directe). */
 (function () {
   'use strict';
 
-  var VERSION = 1;           // les deux joueurs doivent avoir la même
+  var VERSION = 2;           // les deux joueurs doivent avoir la même
   var API = '../api/duo.php';
   var ICONES = [['🐉', 'dragon'], ['🍕', 'pizza'], ['🚀', 'fusée'], ['🐸', 'grenouille'], ['⭐', 'étoile'], ['🦄', 'licorne'], ['🍌', 'banane'], ['🤖', 'robot'],
     ['🐙', 'pieuvre'], ['🌈', 'arc-en-ciel'], ['🎸', 'guitare'], ['🍩', 'donut'], ['🦖', 'dino'], ['⚽', 'ballon'], ['🐧', 'pingouin'], ['🔥', 'feu']];
   var HEROS = ['Léo', 'Maya', 'Nao', 'Zoé'];
   var SIGNES = [['👋', 'Coucou !'], ['😂', 'Ha ha !'], ['👍', 'Bravo !'], ['❤️', 'Merci !'], ['🆘', 'À l\'aide !'], ['🎉', 'Youpi !']];
   var MONDES = { iles: 'les îles', neant: 'le Monde du Néant', palais: 'la Caverne d\'Or', chaos: 'l\'Arène du Chaos', grisaille: 'le Royaume Grisaille' };
+  var CLE = 'megachoops-save-v4', REPRISE = 'megachoops-reprise-import';   // la sauvegarde du jeu, et « reprends-la tout de suite » après un rechargement
+  var MAX_MONDE = 24e6;      // taille maximale acceptée pour le monde de l'ami (lettres)
 
   /* ---------- réglages ---------- */
   var ENVOI = 5;             // ma position part tous les 5 calculs (12 fois par seconde)
@@ -47,7 +49,7 @@
     var mort = false, local = location.protocol === 'file:' || /[?&]duo=local\b/.test(location.search);
     var sansRtc = /[?&]duo=relais\b/.test(location.search);
     var bc = null, monId = String(Math.random()).slice(2), pris = null;
-    var cle = null, sortie = [], etatRelais = null, sonde = null, enCours = false, delai = 1000, pairVu = false, echecs = 0;
+    var cle = null, sortie = [], etatRelais = {}, sonde = null, enCours = false, delai = 1000, pairVu = false, echecs = 0;
     var pc = null, dc = null, rtcT = null, relais = false, glaces = [], decrit = false, veille = null;
 
     function recu(m) { if (mort || !Array.isArray(m)) return; try { cb.message(m); } catch (e) { console.warn('[duo]', e); } }
@@ -93,7 +95,7 @@
     function tour() {
       if (mort) return; if (enCours) return sonder(delai);
       enCours = true; var m = sortie.splice(0, 60);
-      if (etatRelais) { m.push(etatRelais); etatRelais = null; }
+      for (var d in etatRelais) m.push(etatRelais[d]); etatRelais = {};
       api({ a: 'echange', cle: cle, m: m }).then(function (j) {
         enCours = false; if (mort) return;
         if (j.fini || j.http === 410) return finir('parti');
@@ -154,29 +156,32 @@
       } else if (s.c) { if (decrit) p.addIceCandidate(s.c).catch(function () { }); else glaces.push(s.c); }
     }
 
+    // une demande qui échoue est refaite deux fois ; l'essai entre deux fenêtres ne sert que sur un ordinateur sans le serveur du site
+    var chezMoi = /^(localhost|127\.|\[?::1)/.test(location.hostname);
+    function insister(o, n) { return api(o).catch(function (e) { if (mort || n <= 0) throw e; return new Promise(function (r) { setTimeout(r, 1200); }).then(function () { return insister(o, n - 1); }); }); }
     L.creer = function () {
       if (local) return localCreer();
-      api({ a: 'creer' }).then(function (j) {
+      insister({ a: 'creer' }, 2).then(function (j) {
         if (mort) return;
         if (j.absent || j.http === 404 || j.http === 405) return localCreer();   // pas de serveur ici : essai entre deux fenêtres
         if (!j.ok) return finir(j.attendre ? 'attendre' : 'serveur');
         cle = j.cle; L.code = j.code; L.role = 'h'; cb.code(j.code, false); sonder(1000);
-      }, function () { if (!mort) localCreer(); });
+      }, function () { if (mort) return; if (chezMoi) localCreer(); else finir('serveur'); });
     };
     L.rejoindre = function (c) {
       if (local) return localRejoindre(c);
-      api({ a: 'rejoindre', code: c }).then(function (j) {
+      insister({ a: 'rejoindre', code: c }, 1).then(function (j) {
         if (mort) return;
         if (j.absent || j.http === 404 || j.http === 405) return localRejoindre(c);
         if (!j.ok) return finir(j.attendre ? 'attendre' : 'inconnu');
         cle = j.cle; L.role = 'i'; L.code = c; pairVu = true; apparier(); sonder(500);
-      }, function () { if (!mort) localRejoindre(c); });
+      }, function () { if (mort) return; if (chezMoi) localRejoindre(c); else finir('serveur'); });
     };
     L.envoyer = function (m) {
       if (!L.ouvert || mort) return;
       if (L.mode === 'local') { try { bc.postMessage({ de: L.role, t: 'm', id: L.role === 'h' ? pris : monId, m: m }); } catch (e) { } }
       else if (L.mode === 'rtc' && dc && dc.readyState === 'open') { try { dc.send(JSON.stringify(m)); } catch (e) { } }
-      else if (m[0] === 's') etatRelais = JSON.stringify({ m: m });   // en relais, seule la dernière position compte
+      else if (m[0] === 's' || m[0] === 'ms' || m[0] === 'v' || m[0] === 'as') { var j = JSON.stringify({ m: m }); if (j.length < 19000) etatRelais[m[0]] = j; }   // en relais, seule la dernière position compte
       else if (m[0] !== 'k' || !sortie.length) versServeur({ m: m });
     };
     L.fermer = function () {
@@ -210,6 +215,7 @@
     '#mc-duo-hud{position:absolute;left:16px;top:150px;padding:7px 12px 8px;border-radius:14px;background:#14102ccc;border:3px solid #7fe6ff;color:#fff;font:800 15px/1.35 Nunito,sans-serif;max-width:250px}' +
     '#mc-duo-hud.cache{display:none}#mc-duo-hud b{font:400 18px "Lilita One",sans-serif;color:#7fe6ff}#mc-duo-hud .fl{display:inline-block;font-size:20px;line-height:1;color:#ffe066;transition:transform .15s}' +
     '#mc-duo-hud small{display:block;font-size:12.5px;opacity:.9}#mc-duo-hud kbd{min-width:18px;font-size:13px;line-height:18px;padding:1px 5px 0;border-bottom-width:3px}' +
+    '#mc-duo-hud .vie{display:block;height:7px;margin:3px 0;border-radius:5px;background:#ffffff33;overflow:hidden}#mc-duo-hud .vie i{display:block;height:100%;background:#5bd75b}#mc-duo-hud .role{color:#ffe066}' +
     '#mc-duo-hud .defi{color:#ffe066;font-size:15px;margin-top:3px}' +
     '#mc-duo-nuit{position:fixed;inset:0;z-index:40;background:#0d0921;display:none;place-items:center;text-align:center;font:400 44px/1.25 "Lilita One",sans-serif;color:#ffe066;pointer-events:none}#mc-duo-nuit.on{display:grid}' +
     '#mc-duo-signes{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);display:none;gap:8px;padding:8px;border-radius:16px;background:#14102ce6;border:3px solid #7fe6ff;pointer-events:auto}#mc-duo-signes.on{display:flex}' +
@@ -229,7 +235,10 @@
     var score = [0, 0];        // moi, ami
     var tic = 0, dernierProfil = '', moiPret = false, amiPret = false, mondeEnvoye = false;
     var tmp = new V3(), tmp2 = new V3();
-    var sansSauvegarde = false, mondeRecu = [], mondeT = 0;
+    var mondeRecu = null, mondeT = 0;   // le monde de l'ami, morceau par morceau
+    var enAttente = [];        // ce que l'ami fait pendant que je m'installe chez lui
+    var visite = null;         // invité : { mienne (ma partie), debut, prets }
+    var M = null;              // les missions à deux (duo-missions.js)
 
     function dire(texte, couleur, gros) { K.emit('hud:toast', { text: texte, color: couleur || '#7fe6ff', big: !!gros }); }
     function annonce(titre, texte, sous, couleur) { K.emit('hud:popup', { title: titre, text: texte, sub: sous || '', color: couleur || '#7fe6ff' }); }
@@ -241,27 +250,15 @@
     /* =====================================================================
        LE MONDE : chaque bloc posé ou cassé part chez l'ami
        ===================================================================== */
-    var origine = new Map();   // ce qu'il y avait à chaque endroit avant le premier changement (pour revenir en arrière)
     var distant = 0;           // > 0 pendant qu'on applique un changement venu de l'ami
     var fileBlocs = [];        // mes changements pas encore envoyés
-    var miens = null;          // invité seulement : les blocs de MA partie, mis de côté pendant la visite
-    var meublesMiens = null, meublesVus = '';
+    var meublesVus = '';
     var poser0 = W.set;
     W.set = function (x, y, z, n) {
-      var k = x + ',' + y + ',' + z;
-      if (!origine.has(k)) origine.set(k, this.get(x, y, z));
       poser0.call(this, x, y, z, n);
       if (distant || !this.track) return;
       if (D.etat === 'jeu') fileBlocs.push(x, y, z, n);
     };
-    function toutRemettre() {   // le monde redevient comme au premier jour (sans aucun bloc posé ou cassé)
-      var cles = Array.from(W.edits.keys());
-      for (var i = 0; i < cles.length; i++) {
-        var o = origine.get(cles[i]); if (o === undefined) continue;
-        var c = cles[i].split(','); poser0.call(W, +c[0], +c[1], +c[2], o);
-      }
-      W.edits.clear();
-    }
     // Les blocs venus de l'ami : seulement de vrais blocs, pas plus vite qu'un joueur ne peut construire ou faire exploser,
     // et jamais au point de faire grossir la sauvegarde sans fin.
     var connus = {}; connus[0] = 1; Object.keys(K.blocs || {}).forEach(function (k) { connus[K.blocs[k]] = 1; });
@@ -282,39 +279,65 @@
     function degager() {   // si je me retrouve dans un bloc, je monte
       for (var i = 0; i < 40 && (W.solid(P.pos.x, P.pos.y + .2, P.pos.z) || W.solid(P.pos.x, P.pos.y + 1.4, P.pos.z)); i++) P.pos.y += 1;
     }
-    /* invité : je range mon monde et je reçois celui de mon ami */
-    function quitterMonMonde() {
-      if (miens) return;
-      distant++;
-      try {
-        miens = new Map(W.edits); meublesMiens = JSON.parse(JSON.stringify(meubles()));
-        poserMeubles([]); toutRemettre();
-      } finally { distant--; }
-    }
-    /* invité : je rends le monde de mon ami et je retrouve le mien, intact */
-    function retrouverMonMonde() {
-      if (!miens) return;
-      var m = miens, f = meublesMiens; miens = null; meublesMiens = null;
-      distant++;
-      try {
-        poserMeubles([]); toutRemettre();
-        m.forEach(function (n, k) { var c = k.split(','); poser0.call(W, +c[0], +c[1], +c[2], n); });
-        try { (g.meta.gates || []).forEach(function (p) { if (I.gatesOpen && I.gatesOpen.has(p.id)) p.blocks.forEach(function (b) { poser0.call(W, b[0], b[1], b[2], 0); }); }); } catch (e) { }   // grilles ouvertes pendant la visite
-        poserMeubles(f || []);
-      } finally { distant--; }
-      try { W.flush(1e5); } catch (e) { }
-      degager();
-    }
-    // tant que je suis chez mon ami, ma sauvegarde garde MES blocs et MES meubles, pas les siens
-    var recolter0 = g.saver.collect;
-    g.saver.collect = function () {
-      var d = recolter0.call(this);
-      if (miens) {
-        var e = []; miens.forEach(function (n, k) { var c = k.split(','); e.push(+c[0], +c[1], +c[2], n); });
-        d.edits = e; if (d.mods && meublesMiens) d.mods.furniture = meublesMiens;
-      }
+    /* Invité : j'arrive chez mon ami. Le jeu charge SA partie sur une page toute neuve, avec mes affaires à moi. */
+    function vierge() { return I.mode === 'menu' && !W.track && !visite; }
+    function maPartie() { try { var t = JSON.parse(localStorage.getItem(CLE)); return t && t.v === 4 && t.player && t.gs && t.missions ? t : null; } catch (e) { return null; } }
+    function verifierMonde(d) {   // la partie de l'ami : on ne garde que des valeurs simples et de vrais blocs
+      var e = d && Array.isArray(d.edits) ? d.edits : [], l = [], i, x, y, z, n;
+      if (d) d.edits = [];
+      d = window.MCDuoMissions.propre(d);
+      if (!d || d.v !== 4 || !d.gs || !d.missions || !d.pickups || !d.player) return null;
+      for (i = 0; i + 3 < e.length && l.length < 4e6; i += 4) { x = e[i]; y = e[i + 1]; z = e[i + 2]; n = e[i + 3]; if (ent(x) && ent(y) && ent(z) && y >= 0 && y <= 255 && connus[n] && Math.abs(x) <= 1e5 && Math.abs(z) <= 1e5) l.push(x, y, z, n); }
+      d.edits = l;
+      ['crystals', 'milestones', 'medals', 'keys', 'gatesOpen', 'bossesDone', 'chests'].forEach(function (k) { if (!Array.isArray(d.gs[k])) d.gs[k] = []; });
+      if (!d.gs.quest || typeof d.gs.quest !== 'object') d.gs.quest = {};
+      ['crystals', 'lootTaken'].forEach(function (k) { if (!Array.isArray(d.pickups[k])) d.pickups[k] = []; });
+      if (!Array.isArray(d.quizzes)) d.quizzes = []; d.quizzes = d.quizzes.filter(function (q) { return Array.isArray(q) && q.length === 3; });
+      d.missions.i = ent(d.missions.i) ? Math.max(0, Math.min(g.missions.list.length - 1, d.missions.i)) : 0;
+      d.mods = d.mods && typeof d.mods === 'object' ? d.mods : {}; if (Array.isArray(d.mods.furniture)) d.mods.furniture = d.mods.furniture.filter(meubleValide).slice(0, 600); else delete d.mods.furniture;
       return d;
-    };
+    }
+    function arriver(texte, ou) {
+      var hote; try { hote = verifierMonde(JSON.parse(texte)); } catch (e) { hote = null; }
+      if (!hote || !vierge()) return arreter('serveur');
+      var mienne = maPartie();
+      if (!mienne) { mienne = JSON.parse(JSON.stringify(g.saver.collect())); mienne.player.pos = null; mienne.character = (ami.perso + 1) % 4; }   // jamais joué : je repartirai avec une partie à moi
+      var v = window.MCDuoMissions.partieDeVisite(hote, mienne, mienne.character || 0), collecter = g.saver.collect;
+      visite = { mienne: mienne, debut: null, ailesPretees: v.prets.ailes, avant: { m: (mienne.gs.medals || []).length, a: (mienne.player.items || []).slice(), i: mienne.missions.i || 0 } };
+      distant++;
+      try { g.saver.apply(v.partie); g.start(true); if (g.hud && g.hud.popupQueue) g.hud.popupQueue.length = 0; visite.debut = JSON.parse(JSON.stringify(collecter.call(g.saver))); visite.debut.edits = []; }
+      catch (e) { console.warn('[duo] arrivée', e); visite = null; location.reload(); return; }
+      finally { distant--; g.saver.loading = false; }
+      // à partir d'ici, « sauvegarder » veut dire : MA partie, plus ce que j'ai gagné chez mon ami
+      g.saver.collect = function () { return bilan(collecter.call(g.saver)).partie; };
+      visite.collecter = collecter;
+      if (D.mode === 'local') g.saver.blocked = true;   // deux fenêtres du même navigateur partagent la même sauvegarde : l'invitée n'écrit rien
+      meublesVus = JSON.stringify(meubles()); mondeT = 0;
+      enDuo();
+      if (Array.isArray(ou) && nb(ou[0]) && nb(ou[1]) && nb(ou[2])) { I.mode = 'playing'; allerVers(ou[0], ou[1], ou[2], String(ou[3]), true); }
+      var l = enAttente; enAttente = []; l.forEach(recevoir);
+    }
+    function bilan(fin) {
+      var f = {}; for (var k in fin) f[k] = k === 'edits' ? [] : fin[k];
+      var r = window.MCDuoMissions.rentrer(visite.mienne, visite.debut, f);
+      if (visite.ailesPretees && !(M && M.ailesGagnees())) r.partie.player.wings = false;
+      return r;
+    }
+    /* Invité : je rentre. Ma partie est écrite, puis le jeu la recharge sur une page neuve. */
+    function rentrerChezMoi(texte) {
+      var local = g.saver.blocked, r = null, mot = texte;
+      try {
+        r = bilan(visite.collecter.call(g.saver)); var a = visite.avant, plus = [];
+        var armes = r.partie.player.items.filter(function (x) { return a.a.indexOf(x) < 0; }).length, med = r.partie.gs.medals.length - a.m;
+        if (r.avance > 0) plus.push(r.avance + (r.avance > 1 ? ' missions' : ' mission')); if (armes > 0) plus.push(armes + (armes > 1 ? ' nouvelles armes' : ' nouvelle arme')); if (med > 0) plus.push(med + (med > 1 ? ' médailles' : ' médaille'));
+        if (plus.length) mot = 'Tu rapportes : ' + plus.join(', ') + ' !';
+        if (!local) g.saver.save();
+      } catch (e) { console.warn('[duo] retour', e); }
+      g.saver.blocked = true;
+      try { if (!local) { if (maPartie()) sessionStorage.setItem(REPRISE, '1'); sessionStorage.setItem('mc-duo-retour', mot); } } catch (e) { }
+      if (nuit) { nuit.textContent = '🏠 Tu rentres dans ton monde…'; nuit.classList.add('on'); }
+      setTimeout(function () { location.reload(); }, 900);
+    }
     // Meubles : on n'envoie que ce qui a changé (posé, enlevé, ouvert), jamais la liste entière.
     function cleMeuble(m) { return m[1] + ',' + m[2] + ',' + m[3] + ',' + (m[8] || 'iles'); }
     function envoyerMeubles() {
@@ -338,13 +361,12 @@
       moins.forEach(function (k) { delete vus[k]; }); plus.forEach(function (m) { vus[cleMeuble(m)] = m; });
       meublesVus = JSON.stringify(Object.keys(vus).map(function (k) { return vus[k]; }));
     }
-    function envoyerMonde() {   // hôte : tout mon monde part chez l'invité
-      var e = []; W.edits.forEach(function (n, k) { var c = k.split(','); e.push(+c[0], +c[1], +c[2], n); });
-      envoyer(['w0', e.length / 4, r3(I.dayT || 0)]);
-      for (var i = 0; i < e.length; i += 3200) envoyer(['w', e.slice(i, i + 3200)]);
-      var v = P.vehicle, p = v ? v.pos : P.pos;
-      var f = meubles(); meublesVus = JSON.stringify(f);
-      for (var j = 0; j < f.length; j += 100) envoyer(['wf', f.slice(j, j + 100)]);
+    function envoyerMonde() {   // hôte : toute ma partie part chez l'invité (sans mes affaires à moi)
+      var d = g.saver.collect(), p = P.vehicle ? P.vehicle.pos : P.pos, s;
+      d.player = { wings: P.hasWings }; d.mods = Object.assign({}, d.mods); delete d.mods.boutique; d.pickups = Object.assign({}, d.pickups, { drops: [] });
+      s = JSON.stringify(d); meublesVus = JSON.stringify(meubles());
+      var n = Math.ceil(s.length / 9000); envoyer(['w0', n]);
+      for (var i = 0; i < n; i++) envoyer(['w', s.slice(i * 9000, (i + 1) * 9000)]);
       envoyer(['w1', [r2(p.x), r2(p.y), r2(p.z), I.world]]);
     }
 
@@ -355,7 +377,7 @@
       return { perso: 0, nom: '', armure: 0, or: 0, ailes: false, objet: 'pickaxe', monde: 'iles', pause: false,
         vu: performance.now(), points: [], x: 0, y: 0, z: 0, yaw: 0, pitch: 0, bits: 1, veh: -1, vr: null,
         look: null, lookS: '', lookFait: null, modele: null, modelePerso: -1, etiquette: null, etiquetteTexte: '', bulle: null, bulleT: 0, phare: null,
-        marche: 0, vitesse: 0, dist: 0, tenu: '', tenue: '', vehLocal: null, visible: false };
+        marche: 0, vitesse: 0, dist: 0, tenu: '', tenue: '', vehLocal: null, visible: false, vie: null, aTerre: false };
     }
     function construire() {
       var a = ami; if (!a) return;
@@ -415,7 +437,12 @@
       a.dist = Math.hypot(a.x - P.pos.x, a.y - P.pos.y, a.z - P.pos.z);
       a.visible = true; m.visible = true;
       var sol = !!(a.bits & 1), plane = !!(a.bits & 2), n = Math.min(1, a.vitesse / 6);
-      if (a.veh !== -1) { asseoir(a, m, u); }
+      a.aTerre = !!(a.bits & 8);
+      if (a.bits & 16 && P.vehicle && M) {   // il est monté à côté de moi
+        lacherVehicule(); M.placePassager(P.vehicle, tmp); tmp.y -= .23; m.position.copy(tmp); P.vehicle.model.getWorldQuaternion(m.quaternion); m.rotation.y += angleCourt(0, a.yaw - m.rotation.y, 1);
+        u.legL.rotation.x = u.legR.rotation.x = 1.45; u.armL.rotation.x = u.armR.rotation.x = Math.PI / 2.2 + a.pitch; u.armL.rotation.z = -.4; u.head.rotation.x = a.pitch * .7; if (u.wings) u.wings.visible = false;
+      } else if (a.aTerre) { lacherVehicule(); m.position.set(a.x, a.y + .25, a.z); m.rotation.set(-1.45, a.yaw, 0); u.legL.rotation.x = u.legR.rotation.x = u.armL.rotation.x = u.armR.rotation.x = .1; }
+      else if (a.veh !== -1) { asseoir(a, m, u); }
       else {
         lacherVehicule();
         a.marche += dt * a.vitesse * 1.6;
@@ -476,7 +503,8 @@
     // on ne monte pas dans le véhicule que l'ami conduit
     var monter0 = g.vehicles.enter;
     g.vehicles.enter = function (v) {
-      if (ami && ami.vehLocal === v && D.etat === 'jeu') { dire('🚗 ' + nomAmi() + ' conduit déjà ce véhicule : prends-en un autre !', '#ffd34d'); return false; }
+      if (ami && ami.vehLocal === v && D.etat === 'jeu') { if (M && M.monter(v)) return false; dire('🚗 ' + nomAmi() + ' conduit déjà ce véhicule', '#ffd34d'); return false; }
+      if (M && D.etat === 'jeu' && M.passager()) M.descendre(true);
       return monter0.apply(this, arguments);
     };
 
@@ -514,7 +542,7 @@
     function envoyerEtat() {
       var v = P.vehicle, vi = v ? vehicules().indexOf(v) : -1; if (v && (vi < 0 || v.bqId)) vi = -2;   // la voiture de sport de la boutique n'existe pas chez l'ami
       var p = v ? v.pos : P.pos;
-      var bits = (P.onGround ? 1 : 0) | (P.gliding ? 2 : 0) | (P.swing > .05 || (P.breaking && P.breaking.p > 0) ? 4 : 0);
+      var bits = (P.onGround ? 1 : 0) | (P.gliding ? 2 : 0) | (P.swing > .05 || (P.breaking && P.breaking.p > 0) ? 4 : 0) | (M && M.aTerre() ? 8 : 0) | (M && M.passager() ? 16 : 0);
       var m = ['s', r2(p.x), r2(p.y), r2(p.z), r3(v ? v.yaw : P.yaw), r3(P.pitch), bits, vi];
       if (v && v.model) { var r = v.model.rotation; m.push(r3(r.x), r3(r.y), r3(r.z)); }
       envoyer(m);
@@ -556,12 +584,14 @@
       if (I.mode !== 'playing') return false;
       if (g.arena) { if (!muet) dire('⚔️ Finis d\'abord ton combat !', '#ffd34d'); return false; }
       if (monde !== I.world) {
-        if (monde !== 'iles') { if (!muet) dire('🌀 ' + nomAmi() + ' est dans ' + (MONDES.hasOwnProperty(monde) ? MONDES[monde] : 'un monde secret') + ' : prends le même passage que lui, ou attends qu\'il revienne', '#ffd34d'); return false; }
-        g.goTo('iles', { x: x, y: y, z: z });
+        var ws = g.meta.worldSpawns || {};
+        if (monde !== 'iles' && !Object.prototype.hasOwnProperty.call(MONDES, monde) && !Object.prototype.hasOwnProperty.call(ws, monde)) { if (!muet) dire('🌀 ' + nomAmi() + ' est dans un monde secret : prends le même passage que lui', '#ffd34d'); return false; }
+        g.goTo(monde, monde === 'iles' ? { x: x, y: y, z: z } : undefined);
+        if (I.world !== monde) return false;
       }
       var s = solSous(x, y, z), OC = window.MCOcean;
       if (s == null && OC && OC.type && I.world === 'iles' && OC.type(x, z) && y - OC.fond(x, z) < 45) s = OC.fond(x, z) - 1;   // au large et au désert, le sol n'est posé qu'autour de moi : on le calcule
-      if (s == null) { if (!muet) dire('☁️ ' + nomAmi() + ' est dans les airs : attends qu\'il se pose', '#ffd34d'); return false; }
+      if (s == null) { if (monde !== 'iles') return true; if (!muet) dire('☁️ ' + nomAmi() + ' est dans les airs : attends qu\'il se pose', '#ffd34d'); return false; }
       if (P.vehicle) g.vehicles.exit(true);
       // une place libre à côté de lui
       var place = null;
@@ -761,26 +791,28 @@
         serveur: 'La connexion ne marche pas. Vérifie Internet et réessaie.', version: 'Vous n\'avez pas la même version du jeu : fermez et rouvrez le jeu tous les deux.', perdu: '📡 La connexion avec ' + nomAmi() + ' est perdue.', moi: 'Tu as quitté le duo.' }[raison] || 'Le duo est terminé.';
     }
     function arreter(raison) {
+      try { console.info('[duo-fin]', D.role, D.etat, D.mode, raison); } catch (e) { }
       var etait = D.etat, texte = etait === 'attente' && raison === 'parti' ? 'Ce code a expiré : demande un nouveau code.' : messageFin(raison);
       if (D.lien) { var l = D.lien; D.lien = null; l.fermer(); }
-      nettoyerDefi(); lacherVehicule(); oublierAmi();
+      nettoyerDefi(); lacherVehicule();
       reperes.forEach(function (r) { g.scene.remove(r.g); }); reperes.length = 0;
-      if (miens) { retrouverMonMonde(); if (etait === 'jeu') dire('🏠 Te revoilà dans ton monde, comme tu l\'avais laissé', '#5bd75b'); }
-      if (sansSauvegarde) { sansSauvegarde = false; g.saver.blocked = false; }
-      mondeT = 0; mondeRecu = [];
+      if (M && etait === 'jeu') M.fin();
+      mondeT = 0; mondeRecu = null; enAttente = [];
+      oublierAmi();
+      if (visite) { D.etat = 'off'; hud(); return rentrerChezMoi(texte); }
       D.etat = 'off'; D.role = ''; D.mode = ''; fileBlocs.length = 0; amiPret = moiPret = mondeEnvoye = false; dernierProfil = '';
       if (etait === 'jeu' || etait === 'lie') { if (raison !== 'moi') annonce('MODE DUO', texte, '', '#ffd34d'); else dire(texte, '#ffd34d'); }
       ecran.fin(raison, texte, etait);
       hud();
     }
     function demarrer(role, code) {
-      if (D.lien) return;
+      if (D.lien || visite) return;
       D.role = role; D.etat = role === 'h' ? 'attente' : 'entree'; score = [0, 0];
       D.lien = creerLien({
         code: function (c, local) { ecran.code(c, local); },
         trouve: function () { ecran.etat('🔗 ' + (role === 'h' ? 'Ton ami arrive…' : 'Code trouvé ! Connexion…')); },
         ouvert: function (mode) {
-          D.mode = mode; D.etat = 'lie'; ami = nouvelAmi(); amiPret = false; mondeEnvoye = false; moiPret = enJeu();
+          D.mode = mode; D.etat = 'lie'; ami = nouvelAmi(); amiPret = false; mondeEnvoye = false; moiPret = role === 'i' || enJeu();
           envoyer(['h', { v: VERSION, pret: moiPret, p: profil() }]);
           ecran.relie();
         },
@@ -789,18 +821,25 @@
       });
       if (role === 'h') D.lien.creer(); else D.lien.rejoindre(code);
     }
-    function commencer() {   // les deux sont dans leur partie : l'hôte envoie son monde
+    function entrer(code) {   // j'ai le code d'un ami : on part d'une page toute neuve, ma partie bien rangée
+      if (D.etat !== 'off' || visite) return;
+      if (vierge()) return demarrer('i', code);
+      if (!g.saver.save()) { ecran.erreur('Ta partie n\'a pas pu être enregistrée : ton code n\'est pas perdu, réessaie dans un instant.'); return; }
+      try { sessionStorage.setItem('mc-duo-code', JSON.stringify(code)); } catch (e) { ecran.erreur('Reviens à l\'écran titre (recharge la page), puis entre le code.'); return; }
+      g.saver.blocked = true; location.reload();
+    }
+    function commencer() {   // l'hôte est dans sa partie : il l'envoie
       if (D.etat !== 'lie' || !moiPret || !amiPret) return;
-      if (D.role === 'h' && !mondeEnvoye) { mondeEnvoye = true; envoyerMonde(); enDuo(); }
+      if (D.role === 'h' && !mondeEnvoye) { mondeEnvoye = true; mondeT = performance.now(); envoyerMonde(); enDuo(); }
     }
     function enDuo() {
       D.etat = 'jeu'; fileBlocs.length = 0; dernierProfil = ''; envoyerProfil(true); construire();
-      // essai à deux fenêtres du même navigateur : elles partagent la même sauvegarde, la fenêtre invitée n'enregistre donc rien
-      if (D.role === 'i' && D.mode === 'local' && !g.saver.blocked) { g.saver.blocked = true; sansSauvegarde = true; }
+      if (M) M.debut();
       annonce('👫 MODE DUO', D.role === 'h' ? nomAmi() + ' est arrivé dans ton monde !' : 'Te voilà dans le monde de ' + nomAmi() + ' !',
-        g.touch ? 'Touche 👋 pour faire un signe · 🚀 pour le rejoindre' : 'U : coucou · Y : « viens voir » · P : le rejoindre · Pause : les défis', '#7fe6ff');
+        g.touch ? 'Vous faites les missions ensemble · 🚀 pour le rejoindre' : 'Vous faites les missions ensemble · P : le rejoindre · U : coucou · Pause : les défis', '#7fe6ff');
       son('victory', .7); ecran.relie(); hud();
     }
+    var installe = false;
     function recevoir(m) {
       var t = m[0]; if (!ami) return;
       ami.vu = performance.now();
@@ -809,24 +848,20 @@
       if (t === 'h') {
         var h = m[1] || {};
         if (h.v !== VERSION) return arreter('version');
+        if (D.role === 'h' && D.etat === 'jeu') { if (h.attend && performance.now() - mondeT > 8000) { mondeT = performance.now(); envoyerMonde(); } return; }   // le monde s'est perdu en route : je le renvoie
         amiPret = !!h.pret; lireProfil(h.p); ecran.relie(); commencer(); return;
       }
       if (t === 'p') return lireProfil(m[1]);
       if (t === 'b') return arreter('parti');
       if (D.role === 'i' && D.etat === 'lie') {   // j'arrive chez mon ami
-        if (t === 'w0') { if (!enJeu()) return; quitterMonMonde(); mondeRecu = []; mondeT = performance.now(); if (nb(m[2])) I.dayT = m[2]; ecran.etat('🌍 Le monde de ' + nomAmi() + ' arrive…'); return; }
-        if (t === 'wf' && miens && Array.isArray(m[1]) && mondeRecu.length < 600) { mondeRecu = mondeRecu.concat(m[1].slice(0, 100)); return; }
-        if (t === 'w' && miens && Array.isArray(m[1])) { distant++; try { poserListe(m[1], true); } finally { distant--; } return; }
-        if (t === 'w1' && miens) {
-          distant++; try { poserMeubles(mondeRecu); } finally { distant--; }
-          meublesVus = JSON.stringify(meubles()); mondeRecu = []; mondeT = 0;
-          try { W.flush(1e5); } catch (e) { }
-          enDuo();
-          var o = m[1]; if (Array.isArray(o) && nb(o[0]) && nb(o[1]) && nb(o[2]) && I.mode === 'playing') allerVers(o[0], o[1], o[2], String(o[3]), true); else degager();
-          return;
-        }
+        if (t === 'w0') { if (!vierge() || !ent(m[1]) || m[1] < 1 || m[1] * 9000 > MAX_MONDE) return arreter('serveur'); mondeRecu = []; mondeRecu.total = m[1]; mondeT = performance.now(); ecran.etat('🌍 Le monde de ' + nomAmi() + ' arrive…'); return; }
+        if (t === 'w' && mondeRecu && typeof m[1] === 'string' && m[1].length <= 9000 && mondeRecu.length < mondeRecu.total) { mondeRecu.push(m[1]); mondeT = performance.now(); if (mondeRecu.length % 10 === 0) ecran.etat('🌍 Le monde de ' + nomAmi() + ' arrive… ' + Math.round(mondeRecu.length / mondeRecu.total * 100) + ' %'); return; }
+        if (t === 'w1' && mondeRecu) { if (mondeRecu.length !== mondeRecu.total) { mondeRecu = null; return; } var texte = mondeRecu.join(''); mondeRecu = null; ecran.etat('🌍 Le monde de ' + nomAmi() + ' se prépare…'); mondeT = 0; installe = true; setTimeout(function () { installe = false; if (D.etat === 'lie') arriver(texte, m[1]); }, 60); return; }
+        if (installe && enAttente.length < 3000 && (t === 'e' || t === 'f' || t === 'q' || t === 'mi' || t === 'r' || t === 's')) enAttente.push(m);
+        return;
       }
       if (D.etat !== 'jeu') return;
+      if (M && M.recevoir(m)) return;
       if (t === 'e' && Array.isArray(m[1])) {
         var l = m[1]; distant++; try { poserListe(l); } finally { distant--; }
         if (l.length <= 16 && ami.visible) for (var i = 0; i + 3 < l.length; i += 4) if (l[i + 3] === 0 && nb(l[i]) && Math.hypot(l[i] - P.pos.x, l[i + 2] - P.pos.z) < 30) { try { g.effects.burst(tmp.set(l[i] + .5, l[i + 1] + .5, l[i + 2] + .5), [0xffffff, 0xcfcfcf], 8, 4, .5, .13); } catch (e) { } }
@@ -847,9 +882,8 @@
       if (D.etat === 'off' || D.etat === 'attente' || D.etat === 'entree') return;
       var maintenant = performance.now();
       if (ami && maintenant - ami.vu > PERDU) return arreter('perdu');
-      var pret = enJeu();
+      var pret = D.role === 'i' || enJeu();
       if (pret !== moiPret) { moiPret = pret; envoyer(['h', { v: VERSION, pret: pret, p: profil() }]); commencer(); }
-      if (D.etat === 'lie' && mondeT && maintenant - mondeT > 60000) return arreter('serveur');   // le monde de l'ami n'est jamais arrivé en entier
       if (D.etat !== 'jeu') return;
       var jeu = I.mode === 'playing';
       if (tic % ENVOI === 0 && jeu) envoyerEtat();
@@ -860,16 +894,26 @@
       if (jeu && P.stats && P.stats.shots !== tirs) { tirs = P.stats.shots; if (I.time - tirT > .09) { tirT = I.time; envoyer(['t', P.item]); } }
       if (ami) {
         if (ami.modele) { habiller(); placerAmi(dt); }
-        if (jeu && ami.visible && !ami.pause && ami.dist < PRES && P.hp > 0 && !defi) P.heal(SOIN * dt);
+        if (jeu && ami.visible && !ami.pause && !ami.aTerre && ami.dist < PRES && P.hp > 0 && !defi && !(M && M.aTerre())) P.heal(SOIN * dt);
+        if (M) M.tac(dt);
       }
       for (var r = reperes.length - 1; r >= 0; r--) { var o = reperes[r]; o.t -= dt; o.g.visible = o.monde === I.world; if (o.t <= 0) { g.scene.remove(o.g); reperes.splice(r, 1); } }
       defiTic(dt);   // même en pause : les comptes à rebours continuent
       if (tic % 8 === 0) hud();
     }
+    // tant qu'on n'est pas installés : on se redit bonjour, au cas où un message se serait perdu en changeant de liaison
+    var lieT = 0;
+    setInterval(function () {
+      if (D.etat !== 'lie') { lieT = 0; return; }
+      var t = performance.now(); if (!lieT) lieT = t;
+      if (D.role === 'i' && ami && t - Math.max(ami.vu, lieT) > 60000) return arreter('serveur');
+      if (installe) return; if (mondeRecu && t - mondeT > 20000) mondeRecu = null;
+      if (t - lieT > 2500) envoyer(['h', { v: VERSION, pret: moiPret, p: profil(), attend: D.role === 'i' && !mondeRecu }]);
+    }, 3000);
     var pas0 = g.step;
     g.step = function (dt) { pas0.call(this, dt); try { tac(dt); } catch (e) { console.warn('[duo]', e); } };
-    K.on('player:ko', function () { if (D.etat === 'jeu' && ami) g.later(3, function () { if (D.etat === 'jeu') dire(g.touch ? '🚀 Touche 🚀 pour retrouver ' + nomAmi() : '🚀 Appuie sur J pour retrouver ' + nomAmi(), '#7fe6ff'); }); });
-    addEventListener('pagehide', function () { if (D.lien) { envoyer(['b']); D.lien.fermer(); } });
+    K.on('player:ko', function () { if (D.etat === 'jeu' && ami) g.later(3, function () { if (D.etat === 'jeu') dire(g.touch ? '🚀 Touche 🚀 pour retrouver ' + nomAmi() : '🚀 Appuie sur P pour retrouver ' + nomAmi(), '#7fe6ff'); }); });
+    addEventListener('pagehide', function () { if (visite && !g.saver.blocked) g.saver.save(); if (D.lien) { envoyer(['b']); D.lien.fermer(); } });
 
     /* =====================================================================
        L'AFFICHAGE : le petit panneau en jeu, les boutons, l'écran "Jouer à 2"
@@ -900,6 +944,7 @@
           if (ami.pause) h += '<small>⏸ en pause</small>'; else if (performance.now() - ami.vu > SILENCE) h += '<small>💤 ne répond plus…</small>';
           else if (ami.dist < PRES && !defi && P.hp < 99) h += '<small>💞 Ensemble : vos cœurs remontent</small>';
         }
+        if (M && !defi) h += M.panneau();
         if (score[0] || score[1]) h += '<small>🏆 Toi ' + score[0] + ' - ' + score[1] + ' ' + nomAmi() + '</small>';
         if (defi) {
           var d = NOMS[defi.type];
@@ -927,9 +972,9 @@
     var ecran = (function () {
       var el = document.createElement('div'); el.id = 'mc-duo'; el.className = 'screen hidden';
       el.innerHTML = '<div class="card"><h1 class="title">JOUER À 2</h1>' +
-        '<div class="dz" data-z="accueil"><p>Joue avec <b>un ami ou quelqu\'un de ta famille</b>, chacun sur son appareil.<br>Vous vous voyez, vous construisez ensemble et vous vous lancez des défis !</p>' +
+        '<div class="dz" data-z="accueil"><p>Joue avec <b>un ami ou quelqu\'un de ta famille</b>, chacun sur son appareil.<br>Vous faites <b>les missions ensemble</b>, vous construisez et vous vous lancez des défis !</p>' +
           '<p class="err" data-err0></p><button class="btn" data-a="inviter">🏠 J\'INVITE UN AMI</button><br><button class="btn alt" data-a="code">🔑 J\'AI LE CODE D\'UN AMI</button>' +
-          '<div class="regles">🔒 Seul celui qui connaît ton code peut venir, et vous n\'êtes jamais plus de 2.<br>💬 Pas de messages écrits : seulement des signes (coucou, bravo, viens voir…).<br>🏠 Chacun garde sa partie : on joue dans le monde de celui qui invite.</div></div>' +
+          '<div class="regles">🔒 Seul celui qui connaît ton code peut venir, et vous n\'êtes jamais plus de 2.<br>💬 Pas de messages écrits : seulement des signes (coucou, bravo, viens voir…).<br>🏠 On joue la partie de celui qui invite. L\'autre vient avec ses armes et sa tenue, puis retrouve sa partie avec ce qu\'il a gagné.</div></div>' +
         '<div class="dz" data-z="inviter"><p>Dis ces <b>4 dessins</b> à ton ami, dans l\'ordre :</p><div class="code" data-code></div><p class="etat" data-etat></p><p data-local class="hidden" style="font-size:15px">🧪 Essai sans Internet : ouvre le jeu dans une <b>deuxième fenêtre de ce navigateur</b> et choisis « J\'ai le code d\'un ami ».</p></div>' +
         '<div class="dz" data-z="code"><p>Touche les <b>4 dessins</b> que ton ami te dit, dans l\'ordre :</p><div class="code" data-saisie></div><div class="grille" data-grille></div><p class="err" data-err></p><button class="btn alt petit" data-a="effacer">⌫ Effacer</button></div>' +
         '<div class="dz" data-z="attente"><p class="etat" data-etat2></p></div>' +
@@ -941,7 +986,7 @@
       function montrerZone(z) { zone = z; Array.prototype.forEach.call(el.querySelectorAll('.dz'), function (d) { d.classList.toggle('on', d.getAttribute('data-z') === z); }); q('[data-a=quitter]').style.display = D.etat === 'off' ? 'none' : ''; }
       function cases(c, n) { var h = ''; for (var i = 0; i < n; i++) h += c[i] != null && ICONES[c[i]] ? '<div><b>' + ICONES[c[i]][0] + '</b>' + ICONES[c[i]][1] + '</div>' : '<div class="vide"><b>?</b>&nbsp;</div>'; return h; }
       var gr = q('[data-grille]');
-      ICONES.forEach(function (ic, i) { var b = document.createElement('button'); b.innerHTML = '<b>' + ic[0] + '</b>' + ic[1]; b.addEventListener('click', function () { if (saisie.length >= 4 || D.etat !== 'off') return; saisie.push(i); majSaisie(); if (saisie.length === 4) { q('[data-err]').textContent = '🔎 Je cherche ton ami…'; demarrer('i', saisie.slice()); } }); gr.appendChild(b); });
+      ICONES.forEach(function (ic, i) { var b = document.createElement('button'); b.innerHTML = '<b>' + ic[0] + '</b>' + ic[1]; b.addEventListener('click', function () { if (saisie.length >= 4 || D.etat !== 'off') return; saisie.push(i); majSaisie(); if (saisie.length === 4) { q('[data-err]').textContent = '🔎 Je cherche ton ami…'; entrer(saisie.slice()); } }); gr.appendChild(b); });
       function majSaisie() { q('[data-saisie]').innerHTML = cases(saisie, 4); }
       function ouvrir(d) {
         depuis = d; el.classList.remove('hidden'); q('[data-err]').textContent = ''; q('[data-err2]').textContent = '';
@@ -956,9 +1001,9 @@
       function duo() {
         montrerZone('duo');
         q('[data-a=stop]').style.display = defi ? '' : 'none'; Array.prototype.forEach.call(el.querySelectorAll('[data-d]'), function (b) { b.style.display = defi ? 'none' : ''; }); q('[data-a=rejoindre]').style.display = defi ? 'none' : '';
-        q('[data-qui]').innerHTML = (D.role === 'h' ? '🏠 <b>' + nomAmi() + '</b> joue dans ton monde.' : '🌍 Tu joues dans le monde de <b>' + nomAmi() + '</b>.') + (D.mode === 'relais' ? '<br><small>(connexion de secours : ton ami peut bouger avec un petit retard)</small>' : '');
+        q('[data-qui]').innerHTML = (D.role === 'h' ? '🏠 <b>' + nomAmi() + '</b> joue dans ton monde.' : '🌍 Tu joues dans le monde de <b>' + nomAmi() + '</b>. Tu retrouveras ta partie en arrêtant le duo.') + (D.mode === 'relais' ? '<br><small>(connexion de secours : ton ami peut bouger avec un petit retard)</small>' : '');
         q('[data-score]').textContent = score[0] || score[1] ? '🏆 Toi ' + score[0] + ' - ' + score[1] + ' ' + nomAmi() : '';
-        q('[data-aide]').innerHTML = g.touch ? '👋 faire un signe · 📍 montrer un endroit · 🚀 rejoindre ton ami<br>💞 Restez ensemble : vos cœurs remontent plus vite.' : '<kbd>U</kbd> coucou · <kbd>L</kbd> ha ha · <kbd>O</kbd> bravo · <kbd>Y</kbd> « viens voir » (là où tu regardes) · <kbd>P</kbd> rejoindre ton ami<br>💞 Restez ensemble : vos cœurs remontent plus vite.';
+        q('[data-aide]').innerHTML = g.touch ? '👋 faire un signe · 📍 montrer un endroit · 🚀 rejoindre ton ami<br>💞 Restez ensemble : vos cœurs remontent plus vite.' : '<kbd>U</kbd> coucou · <kbd>L</kbd> ha ha · <kbd>O</kbd> bravo · <kbd>Y</kbd> « viens voir » (là où tu regardes) · <kbd>P</kbd> rejoindre ton ami<br>💞 Restez ensemble : vos cœurs remontent plus vite, et vous pouvez vous relever.<br>🚗 <kbd>E</kbd> près du véhicule de ton ami : tu montes à côté de lui.';
       }
       function relie() {
         if (el.classList.contains('hidden')) return;
@@ -968,7 +1013,7 @@
         var t = '✅ Tu es relié à ' + nomAmi() + ' !';
         if (!moiPret) t += '<br>Lance ta partie pour commencer.'; else if (!amiPret) t += '<br>' + nomAmi() + ' lance sa partie…'; else t += '<br>🌍 Préparation du monde…';
         q('[data-etat2]').innerHTML = t;
-        if (!moiPret && depuis === 'menu') {   // depuis l'écran titre : on lance la partie tout de suite
+        if (D.role === 'h' && !moiPret && depuis === 'menu') {   // depuis l'écran titre : on lance la partie tout de suite
           var menu = g.screens.menu, charger = menu.querySelector('[data-load]');
           setTimeout(function () { if (enJeu() || D.etat === 'off' || el.classList.contains('hidden')) return; fermer(); if (charger && !charger.classList.contains('hidden')) charger.click(); else menu.querySelector('[data-play]').click(); }, 1200);
         }
@@ -980,7 +1025,7 @@
         if (a === 'inviter') { if (D.etat !== 'off') return; q('[data-code]').innerHTML = cases([], 4); q('[data-etat]').textContent = '⏳ Je prépare ton code…'; q('[data-local]').classList.add('hidden'); montrerZone('inviter'); demarrer('h'); }
         else if (a === 'code') { saisie = []; majSaisie(); q('[data-err]').textContent = ''; montrerZone('code'); }
         else if (a === 'effacer') { if (D.etat === 'off') { saisie = []; majSaisie(); q('[data-err]').textContent = ''; } }
-        else if (a === 'quitter') { if (D.etat !== 'off') { envoyer(['b']); arreter('moi'); } saisie = []; majSaisie(); montrerZone('accueil'); }
+        else if (a === 'quitter') { if (D.etat !== 'off') { envoyer(['b']); arreter('moi'); if (visite) return el.classList.add('hidden'); } saisie = []; majSaisie(); montrerZone('accueil'); }
         else if (a === 'rejoindre') { reprendre(); rejoindre(); }
         else if (a === 'stop') { if (defi) { envoyer(['d', 'stop']); nettoyerDefi(); dire('Le défi est arrêté', '#ffd34d'); } reprendre(); }
         else if (a === 'retour') { if ((zone === 'code' || zone === 'inviter') && D.etat === 'off') montrerZone('accueil'); else fermer(); }
@@ -1001,6 +1046,8 @@
         code: function (c, local) { q('[data-code]').innerHTML = cases(c, 4); q('[data-etat]').textContent = '⏳ J\'attends ton ami… (le code marche 15 minutes)'; q('[data-local]').classList.toggle('hidden', !local); },
         etat: function (t) { q('[data-etat]').textContent = t; q('[data-etat2]').textContent = t; if (zone === 'code') q('[data-err]').textContent = t; },
         relie: relie,
+        erreur: function (t) { saisie = []; majSaisie(); montrerZone('code'); q('[data-err]').textContent = '😕 ' + t; },
+        connexion: function (c) { ouvrir('menu'); saisie = c.slice(); majSaisie(); montrerZone('code'); q('[data-err]').textContent = '🔎 Je cherche ton ami…'; },
         fin: function (raison, texte, etait) {
           if (el.classList.contains('hidden')) return;
           saisie = []; majSaisie();
@@ -1010,8 +1057,20 @@
       };
     })();
 
-    g.duo = { etat: function () { return { etat: D.etat, role: D.role, mode: D.mode, ami: ami ? { nom: ami.nom, monde: ami.monde, x: ami.x, y: ami.y, z: ami.z, veh: ami.veh, visible: ami.visible, dist: ami.dist, pause: ami.pause } : null, score: score.slice(), defi: defi ? { type: defi.type, phase: defi.phase, role: defi.role || '', pts: defi.pts || null } : null, invite: !!miens, code: D.lien && D.lien.code }; },
-      inviter: function () { demarrer('h'); }, rejoindre: function (c) { demarrer('i', c); }, quitter: function () { if (D.etat !== 'off') { envoyer(['b']); arreter('moi'); } },
-      signe: signe, montrer: montrer, retrouver: rejoindre, defi: proposer };
+    if (window.MCDuoMissions) M = window.MCDuoMissions(g, K, { D: D, envoyer: envoyer, ami: function () { return ami; }, nomAmi: nomAmi, dire: dire, annonce: annonce, son: son, monstres: K.monstres,
+      defi: function () { return !!defi; }, degager: degager, sansEcho: function (f) { distant++; try { f(); } finally { distant--; } } });
+
+    g.duo = { etat: function () { return { etat: D.etat, role: D.role, mode: D.mode, ami: ami ? { nom: ami.nom, monde: ami.monde, x: ami.x, y: ami.y, z: ami.z, veh: ami.veh, visible: ami.visible, dist: ami.dist, pause: ami.pause, aTerre: ami.aTerre, vie: ami.vie } : null, score: score.slice(), defi: defi ? { type: defi.type, phase: defi.phase, role: defi.role || '', pts: defi.pts || null } : null, invite: !!visite, code: D.lien && D.lien.code, missions: M ? M.etat() : null }; },
+      inviter: function () { demarrer('h'); }, rejoindre: entrer, quitter: function () { if (D.etat !== 'off') { envoyer(['b']); arreter('moi'); } },
+      signe: signe, montrer: montrer, retrouver: rejoindre, defi: proposer,
+      // pour les autres fichiers du jeu : est-on deux ici, qui viser, mon rôle, partager un avancement
+      ensemble: function () { return !!M && M.ensemble(); }, cible: function (pos) { return M ? M.cible(pos) : P; }, role: function () { return M && D.etat === 'jeu' ? M.role() : null; }, partager: function (nom, objet, sync) { if (M) M.partager(nom, objet, sync); } };
+
+    // après le rechargement : on finit d'entrer chez l'ami, ou on raconte le retour
+    try {
+      var code = JSON.parse(sessionStorage.getItem('mc-duo-code') || 'null'), retour = sessionStorage.getItem('mc-duo-retour'); sessionStorage.removeItem('mc-duo-code'); sessionStorage.removeItem('mc-duo-retour');
+      if (Array.isArray(code) && code.length === 4 && code.every(function (c) { return ent(c) && ICONES[c]; })) setTimeout(function () { if (!vierge()) return; ecran.connexion(code); demarrer('i', code); }, 200);
+      else if (retour) var guet = setInterval(function () { if (I.mode !== 'playing') return; clearInterval(guet); annonce('🏠 TE REVOILÀ CHEZ TOI', retour, 'Ta partie est comme tu l\'avais laissée', '#5bd75b'); }, 400);
+    } catch (e) { /* stockage coupé : on reste à l'écran titre */ }
   };
 })();

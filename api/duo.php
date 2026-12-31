@@ -27,10 +27,11 @@ function duo_ip() { $ip = (string)($_SERVER['REMOTE_ADDR'] ?? ''); $b = @inet_pt
 function duo_trop($quoi, $max, $duree, $compter = true) { $d = duo_db(); $ip = duo_ip();
   $d->prepare('DELETE FROM freins WHERE quand < ?')->execute([time() - 3600]);
   $q = $d->prepare('SELECT COUNT(*) FROM freins WHERE ip = ? AND quoi = ? AND quand > ?'); $q->execute([$ip, $quoi, time() - $duree]);
-  if ($q->fetchColumn() >= $max) return true;
+  $deja = (int)$q->fetchColumn(); $q->closeCursor(); if ($deja >= $max) return true;
   if ($compter) $d->prepare('INSERT INTO freins VALUES(?,?,?)')->execute([$ip, $quoi, time()]); return false; }
 function duo_menage() { $d = duo_db(); $t = time();
-  $q = $d->prepare('SELECT code FROM salons WHERE (i IS NULL AND cree < ?) OR (MAX(vu_h, COALESCE(vu_i, 0)) < ?) OR cree < ?'); $q->execute([$t - DUO_ATTENTE, $t - DUO_SILENCE, $t - DUO_DUREE]);
+  $q = $d->prepare('SELECT code FROM salons WHERE (i IS NULL AND cree < ?) OR (MAX(vu_h, COALESCE(vu_i, 0)) < CAST(? AS INTEGER)) OR cree < ?'); // CAST : sans lui, SQLite compare un nombre à un texte et ferme TOUS les salons
+  $q->execute([$t - DUO_ATTENTE, $t - DUO_SILENCE, $t - DUO_DUREE]);
   foreach ($q->fetchAll(PDO::FETCH_COLUMN) as $c) duo_fermer($c); }
 function duo_fermer($code) { $d = duo_db(); $d->prepare('DELETE FROM msgs WHERE code = ?')->execute([$code]); $d->prepare('DELETE FROM salons WHERE code = ?')->execute([$code]); }
 function duo_code($v) { if (!is_array($v) || count($v) !== 4 || array_values($v) !== $v) return null; $o = [];
@@ -61,7 +62,7 @@ if ($a === 'rejoindre') {
 }
 
 $h = duo_cle($in['cle'] ?? null); if (!$h) mc_json(['ok' => false], 400);
-$q = $d->prepare('SELECT code, h, i, vu_h, vu_i FROM salons WHERE h = ? OR i = ?'); $q->execute([$h, $h]); $s = $q->fetch(PDO::FETCH_ASSOC);
+$q = $d->prepare('SELECT code, h, i, vu_h, vu_i FROM salons WHERE h = ? OR i = ?'); $q->execute([$h, $h]); $s = $q->fetch(PDO::FETCH_ASSOC); $q->closeCursor();
 if (!$s) mc_json(['ok' => false, 'fini' => true], 410);
 $moi = hash_equals($s['h'], $h) ? 'h' : 'i'; $autre = $moi === 'h' ? 'i' : 'h';
 
@@ -75,7 +76,7 @@ if ($a === 'echange') {
   $ins = $d->prepare('INSERT INTO msgs(code, pour, m) VALUES(?,?,?)');
   foreach ($envoi as $m) if (is_string($m) && strlen($m) <= DUO_MAX_MSG) $ins->execute([$s['code'], $autre, $m]);
   if ($envoi) { // file trop longue (l'autre ne lit plus) : on jette les plus vieux
-    $q = $d->prepare('SELECT COUNT(*) FROM msgs WHERE code = ? AND pour = ?'); $q->execute([$s['code'], $autre]); $n = (int)$q->fetchColumn();
+    $q = $d->prepare('SELECT COUNT(*) FROM msgs WHERE code = ? AND pour = ?'); $q->execute([$s['code'], $autre]); $n = (int)$q->fetchColumn(); $q->closeCursor();
     if ($n > DUO_MAX_FILE) $d->prepare('DELETE FROM msgs WHERE id IN (SELECT id FROM msgs WHERE code = ? AND pour = ? ORDER BY id LIMIT ?)')->execute([$s['code'], $autre, $n - DUO_MAX_FILE]); }
   $q = $d->prepare('SELECT id, m FROM msgs WHERE code = ? AND pour = ? ORDER BY id LIMIT 120'); $q->execute([$s['code'], $moi]); $recu = []; $dernier = 0;
   foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $r) { $recu[] = $r['m']; $dernier = (int)$r['id']; }
