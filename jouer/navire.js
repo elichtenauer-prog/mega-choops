@@ -73,6 +73,18 @@
     N.quais.forEach(function (v) { var l = { u: v.u, w: v.w }; v.abord = hyp(v.v.pos.x - v.v.spawn.x, v.v.pos.z - v.v.spawn.z) < 14 && g.player.vehicle !== v.v; var i = g.vehicles.list.indexOf(v.v); if (i >= 0) g.vehicles.list.splice(i, 1); void l; });
     O.son('horn', { pitch: .45, vol: .8 });
   };
+  /* À deux : l'ami tient la barre. Mon navire suit le sien (duo.js pose N.b à chaque image) ; si je suis à bord, je voyage sur le pont.
+     N.autre = l'ami conduit ; N.cap = c'est MOI qui conduis (les combats en mer ne se jouent que chez le capitaine). */
+  N.autre = false; N.attend = null; Object.defineProperty(N, 'cap', { get: function () { return N.mer && !N.autre; } });
+  N.PONT_AMI = [-7, 31.05, 30];
+  N.suivre = function () { if (N.autre || N.mer) return false; var l = !g.player.vehicle && N.dedans(); N.lever(); N.autre = true; return !!l; };   // vrai : j'étais à bord
+  N.lacher = function () { if (!N.autre) return; var a = N.attend || N.peutAncrer() || N.derT || maison(); N.autre = false; N.attend = null; N.m.s.ancT = a; caler(a); ancrer(); };
+  // la place de l'ancre, dite par l'ami : la même chez les deux, et je garde ma place à bord
+  N.recevoirAncre = function (a) {
+    if (!Array.isArray(a) || a.length !== 3 || !a.every(function (n) { return typeof n === 'number' && isFinite(n) && floor(n) === n; }) || hyp(a[0], a[1]) > 800) return;
+    a = [a[0], a[1], ((a[2] % 4) + 4) % 4]; if (N.autre) { N.attend = a; return; } if (N.mer || !N.S || a[0] === N.ox && a[1] === N.oz && a[2] === N.q) return;
+    var l = !g.player.vehicle && O.I.world === 'iles' && N.dedans(), y = g.player.yaw - N.yaw(); N.m.s.ancT = a; caler(a); ancrer(); if (l) N.va(l.u, l.y, l.w, y);
+  };
   // la barre : [E] sur la passerelle
   N.prendre = function () {
     if (N.mer || g.player.vehicle) return; O.fondu(function () { N.lever(); N.b.camYaw = 0; N.b.aimPitch = -.16; g.vehicles.enter(N.b); });
@@ -97,7 +109,7 @@
     var vide = new K.Group(), R = N.REG;
     var b = N.b = O.bateau({ kind: 'bat-goeland', nom: 'Le Goéland', modele: vide, x: N.ox, z: N.oz, yaw: N.q * PI / 2, vitesse: R.VITESSE, accel: 2.6, frein: 1.5, recul: 6, virage: .3, long: 180, large: 30, rayon: 15, enterR: .001, exitOff: 1, armure: .3, moteur: true, camLibre: true, cam: { d: 92, h: 24 }, siege: { hide: true }, boutons: ['Canons', null, null, 'Vue'], update: enMer, entre: function () { if (!N.mer) N.lever(); if (N.quand && N.quand.barre) N.quand.barre(); } });
     b.mcMoi = true; b.reset = function () { }; b.place = function () { };
-    var x0 = b.update; b.update = function (dt, inp, cond) { if (!N.mer) return; x0.call(b, dt, inp, cond); };
+    var x0 = b.update; b.update = function (dt, inp, cond) { if (!N.mer || N.autre) return; x0.call(b, dt, inp, cond); };
     b.libre = function (x, z) {
       var c = cos(b.yaw), s = sin(b.yaw); if (hyp(x, z) > 800) return false;
       for (var w = -90; w <= 88; w += 13) for (var k = -1; k <= 1; k += 2) { var h = P.demi(w, 21) * k, px = x + c * h + s * w, pz = z - s * h + c * w; if (OC.type(px, pz) !== 1 || OC.fond(px, pz) > R.FOND || W.solid(px, MER - .5, pz) || W.solid(px, MER + 3, pz)) return false; }
@@ -232,16 +244,17 @@
     if (N.mer) {
       var v = min(1, b.speed / N.REG.VITESSE); m.position.set(b.pos.x, MER + sin(t * .5) * .22, b.pos.z); m.rotation.set(sin(t * .42) * .008 + v * .006, b.yaw, sin(t * .37) * .012 - b.yawRate * .16, 'YXZ');
       N.bord.forEach(poser); N.quais.forEach(function (q) { if (!q.abord) return; var o = q.v.model, k = N.monde(q.u, q.y, q.w, TM); o.position.set(k.x, k.y, k.z); o.rotation.set(0, N.yaw() + q.yaw, 0); o.visible = q.y > 25; });
-      if (!g.player.vehicle && !O.enFondu) { ancrer(); }   // plus personne à la barre
+      if (!g.player.vehicle && !O.enFondu && !N.autre) { ancrer(); }   // plus personne à la barre
     }
     S.radars.forEach(function (r) { r.rotation.y += dt * r.userData.v; });
     if (S.modele.visible && S.drapeau) { var a = S.drapeau.geometry.attributes.position; for (var i = 0; i < a.count; i++) { var x = a.getX(i) + 1.8; a.setZ(i, sin(x * 1.9 - t * 7) * .16 * x * .5); } a.needsUpdate = true; }
     // les lampes : panne, normal, alerte
     var c = N.courant === 0 ? [.27, .33, .52] : N.courant === 2 ? [1.05 + sin(t * 5) * .22, .56, .5] : [1, 1, 1], k2 = min(1, dt * 3); for (i = 0; i < 3; i++) COL[i] += (c[i] - COL[i]) * k2; if (N.courant === 0 && sin(t * 23) > .985) X.lumiere(.6, .65, .75); else X.lumiere(COL[0], COL[1], COL[2]);
+    if (N.autre) N.but = { txt: '⚓ ' + (g.duo && g.duo.ami && g.duo.ami.nom ? 'Ton ami est à la barre' : 'Le navire est en mer') };
     fil(dt);
     var D = DOM, e = N.but, vu = e && e.txt && O.I.mode === 'playing' && (N.mer || !e.pres || N.dedans() || O.dist(N.ox, N.oz) < 260); D.but.style.display = vu ? 'block' : 'none';
     if (vu) { var p = g.player.pos, l = N.dedans(), dd = '', ic = '⚓'; if (e.u != null && l) { var dy = rond((e.y - l.y) / 5); ic = dy > 0 ? '⬆' : dy < 0 ? '⬇' : '➤'; dd = dy ? (abs(dy) + ' pont' + (abs(dy) > 1 ? 's' : '') + (dy > 0 ? ' plus haut' : ' plus bas')) : rond(hyp(e.u - l.u, e.w - l.w)) + ' m'; } else if (e.x != null) { var cm = g.camera, f = b.camDir, an = angle(Math.atan2(-(e.x - p.x), -(e.z - p.z)) - Math.atan2(-f.x, -f.z)); ic = abs(an) < .4 ? '⬆' : abs(an) > 2.6 ? '⬇' : an > 0 ? '⬅' : '➡'; dd = rond(hyp(e.x - p.x, e.z - p.z)) + ' m'; void cm; } var h = '<i>' + ic + '</i>' + (typeof e.txt === 'function' ? e.txt() : e.txt) + (dd ? '<small>' + dd + '</small>' : ''); if (h !== N.butH) { N.butH = h; D.but.innerHTML = h; } }
     D.vise.style.display = N.mer && g.player.vehicle === b && !N.filme && O.I.mode === 'playing' ? 'block' : 'none';
-    document.body.classList.toggle('nv-barre', !!N.mer && O.I.mode === 'playing'); D.coque.style.display = N.coque && !N.filme && O.I.mode === 'playing' ? 'block' : 'none'; if (N.coque) { var q2 = N.coque, r2 = max(0, q2.v / q2.max); D.coque.firstChild.textContent = q2.nom; D.coque.lastChild.firstChild.style.width = (r2 * 100).toFixed(0) + '%'; D.coque.lastChild.firstChild.style.background = r2 < .35 ? 'linear-gradient(#ffb08a,#e0442c)' : ''; }
+    document.body.classList.toggle('nv-barre', N.cap && O.I.mode === 'playing'); D.coque.style.display = N.coque && !N.filme && O.I.mode === 'playing' ? 'block' : 'none'; if (N.coque) { var q2 = N.coque, r2 = max(0, q2.v / q2.max); D.coque.firstChild.textContent = q2.nom; D.coque.lastChild.firstChild.style.width = (r2 * 100).toFixed(0) + '%'; D.coque.lastChild.firstChild.style.background = r2 < .35 ? 'linear-gradient(#ffb08a,#e0442c)' : ''; }
   };
 })();

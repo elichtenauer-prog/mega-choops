@@ -215,12 +215,12 @@
   // =====================================================================================
   function dansFort(x, z, m) { var f = D.fort; return f && hyp(x - f.x - .5, z - f.z - .5) < f.r + (m == null ? 6 : m); }
   function dansBase(x, z, m) { var b = D.base; return b && max(abs(x - b.x - .5), abs(z - b.z - .5)) < b.half + (m == null ? 16 : m); }
-  function plancher(x, y, z) { if (!D) return false; return !!(D.wave && y <= D.fort.y && dansFort(x, z) || D.attack && y <= D.base.y && dansBase(x, z)); }
+  function plancher(x, y, z) { if (!D) return false; return !!(D.wave && y <= D.fort.y && dansFort(x, z) || (D.attack || A.loin) && y <= D.base.y && dansBase(x, z)); }
 
   // La Base Choops ne se creuse pas : murs, sol et bâtiments résistent aux zombies et à leurs explosions. Seul le portail peut céder.
   // Les machines et les blocs que le joueur a posés comme défenses, et les explosions du joueur, gardent leurs règles.
   function dansMurs(x, y, z) {
-    var b = D && D.base; if (b && D.attack && !A.mien && I.world === 'iles' && y <= b.y && y > b.y - 20 && dansBase(x, z, 90)) return true;   // ni autour : plus de trous devant le portail
+    var b = D && D.base; if (b && (D.attack || A.loin) && !A.mien && I.world === 'iles' && y <= b.y && y > b.y - 20 && dansBase(x, z, 90)) return true;   // ni autour : plus de trous devant le portail
     if (!b || A.mien || I.world !== 'iles' || y < b.y - 14 || y > b.y + 40 || !dansBase(x + .5, z + .5, 2.6)) return false;
     return !(D.gateCells && D.gateCells.has(x + ',' + y + ',' + z)) && !(D.placeAt && D.placeAt(x, y, z));
   }
@@ -404,9 +404,10 @@
   //  6. L'AFFICHAGE
   // =====================================================================================
   function affiche() {
+    if (A.loin && A.t - A.loin > 6) A.loin = 0;   // plus de nouvelles de l'ami
     var h = A.hud; if (!h) { h = A.hud = document.createElement('div'); h.className = 'def-wave hidden'; h.style.borderColor = '#5dffa0'; h.innerHTML = '<b style="color:#8dffbe"></b><div class="core"><i style="background:linear-gradient(90deg,#23c26a,#c8ff5a)"></i></div>'; A.hT = h.querySelector('b'); A.hB = h.querySelector('i'); }
     var hud = document.getElementById('hud'); if (hud && !h.isConnected) hud.appendChild(h);
-    var on = !!(D.attack && D.near && D.ally() && pile.p && I.world === 'iles'), v = A.vol, k = Math.round(pile.hp / pile.max * 100), txt = v ? (v.etat === 'porte' ? '🚨 RATTRAPE LE VOLEUR !' : '🔋 Ramasse la Méga-Pile !') : '🔋 MÉGA-PILE ' + k + ' %', gen = D.attack && D.attack.general;
+    var on = !!((D.attack && D.near || A.loin && dansBase(G.player.pos.x, G.player.pos.z, 90)) && D.ally() && pile.p && I.world === 'iles'), v = A.vol, k = Math.round(pile.hp / pile.max * 100), txt = v ? (v.etat === 'porte' ? '🚨 RATTRAPE LE VOLEUR !' : '🔋 Ramasse la Méga-Pile !') : '🔋 MÉGA-PILE ' + k + ' %', gen = D.attack && D.attack.general;
     h.classList.toggle('hidden', !on); h.classList.toggle('with-boss', !!(gen && !gen.dead || D.attack && A.geant)); if (!on) return; if (txt !== A.hTxt) { A.hTxt = txt; A.hT.textContent = txt; A.hB.style.width = k + '%'; }
   }
 
@@ -429,6 +430,7 @@
         return hc.call(D, n);
       };
       var sa = D.startBaseAttack; D.startBaseAttack = function () {
+        if (A.loin && A.t - A.loin < 5) return;   // à deux : la base est déjà attaquée chez l'ami, une seule attaque à la fois
         sa.call(D); if (!D.attack || !pile.p) return; if (pile.etat === 'volee') { finCamp(); O.toast('🔋 Les soldats ont installé une pile de secours', '#9fd36a'); } pile.etat = 'pose'; pile.max = pvPile(); pile.hp = pile.max; pile.m50 = pile.m20 = 0; A.dit = 7;
       };
       var ea = D.endBaseAttack; D.endBaseAttack = function (win) {
@@ -466,7 +468,10 @@
     REG: REG, A: A, pile: pile, armer: function (e, id) { if (!e.mcA) adopter(e); return armer(e, id); }, etat: function () { return { armes: A.armes, sortis: A.sortis || 0, vol: A.vol && A.vol.quoi + ' ' + A.vol.etat, pile: pile.etat, hp: Math.round(pile.hp), max: pile.max, voleurs: A.voleurs }; },
     instantane: function () { var v = A.vol, r = function (n) { return Math.round(n * 100) / 100; }; return { e: pile.etat, h: Math.round(pile.hp), m: pile.max, a: D.attack ? 1 : 0, v: v ? { q: v.quoi, e: v.etat, x: r(v.p.x), y: r(v.p.y), z: r(v.p.z) } : null }; },
     appliquer: function (o) {
-      if (!o || !pile.p) return; pile.etat = o.e; pile.hp = o.h; pile.max = o.m || 1; var v = A.vol;
+      if (!o || !pile.p || D.attack) return;
+      if (o.a && !A.loin) O.toast('🚨 La base est attaquée : défendez la Méga-Pile ensemble !', '#ff4d5e', true);
+      if (!o.a && A.loin) { A.loin = 0; if (D.baseT != null) D.baseT = max(D.baseT, 240); O.toast(o.h > 0 ? '🔋 L\'attaque de la base est finie : bravo à vous deux !' : '🔋 L\'attaque de la base est finie', '#5dffa0', true); }
+      if (o.a) A.loin = A.t || .01; pile.etat = o.e; pile.hp = o.h; pile.max = o.m || 1; var v = A.vol;
       if (!o.v) { if (v && v.invite) fermerVol(); return; }
       if (!v) { v = A.vol = { quoi: o.v.q, invite: true, n: 1, t: 0, p: new K.V3(), g: new K.Group() }; v.obj = o.v.q === 'pile' ? pile.sac : modeleCoeur(); v.obj.position.set(0, 0, 0); v.obj.scale.setScalar(o.v.q === 'pile' ? .62 : 1); v.g.add(v.obj); v.ray = K.beam(0x5dffa0, 30, .3); v.g.add(v.ray); O.racine.add(v.g); if (o.v.q === 'coeur') D.coreModel.visible = false; }
       v.etat = o.v.e; v.p.set(o.v.x, o.v.y, o.v.z);

@@ -22,7 +22,7 @@
   var ETATS = ['', 'buried', 'rise', 'walk', 'pile', 'reform', 'dead'];
   var GESTES = ['ground', 'leap', 'climb', 'fly', 'perch', 'dash'];
   // à la place du passager, dans chaque véhicule (x, y, z ; l'avant est vers les z négatifs)
-  var PLACES = { car: [.42, 1, .2], gunjeep: [.42, 1, .25], kart: [0, .95, .95], plane: [0, 1.6, 1.5], jet: [0, 1.75, 1.7], heli: [.55, 1, -.1], tank: [.7, 2.3, .5], dino: [0, 2.4, 1.05] };
+  var NV = null, PLACES = { car: [.42, 1, .2], gunjeep: [.42, 1, .25], kart: [0, .95, .95], plane: [0, 1.6, 1.5], jet: [0, 1.75, 1.7], heli: [.55, 1, -.1], tank: [.7, 2.3, .5], dino: [0, 2.4, 1.05] };
   var ROLES = {   // ce que fait chacun dans les missions du début ; une mission peut porter les siens : duo: ['...', '...']
     weapon: ['trouve l\'arme', 'ouvre l\'œil : des monstres arrivent'], kill: ['attire les monstres', 'tire de loin'], craft: ['casse des blocs', 'construis un abri'],
     car: ['conduis et dérape', 'monte à côté et accroche-toi'], plane: ['pilote l\'avion', 'monte derrière et surveille'], master: ['conduis', 'monte à côté et tire'],
@@ -559,15 +559,30 @@
     /* =====================================================================
        PASSAGER
        ===================================================================== */
+    // je n'ai aucun pistolet alors que la mission du premier pistolet est passée : l'ami m'en donne un
+    function partagerArme() {
+      var a = X.ami(), mi = g.missions && g.missions.current && g.missions.current(); if (!ens || !a || !mi || mi.id === 'weapon' || !K.armes[a.objet] || K.armes[a.objet].kind !== 'gun') return;
+      if (P.items.some(function (i) { return K.armes[i] && K.armes[i].kind === 'gun'; })) return;
+      reseau++; try { P.giveWeapon('pistol', false, { auto: true }); } finally { reseau--; } X.dire('🔫 ' + X.nomAmi() + ' partage son pistolet avec toi !', '#5bd75b', true);
+    }
+    // l'ancre du Goéland est à la même place chez les deux
+    var ancreDite = ''; function direAncre() { if (!NV || !NV.m || NV.mer) return; var a = NV.m.s.ancT, s = a ? a.join() : ''; if (s && s !== ancreDite) { if (ancreDite || D.role === 'h') X.envoyer(['na', a]); ancreDite = s; } else if (!ancreDite) ancreDite = '-'; }
+    var assautOn = false, assautT = -9;
+    NV = window.MCOcean && window.MCOcean.navire; if (NV) PLACES['bat-goeland'] = [NV.PONT_AMI[0], NV.PONT_AMI[1] + .6 - window.MCOcean.MER, NV.PONT_AMI[2]];   // sur le grand pont
     var passager = null, passagerT = 0;
     function place(v) { var s = PLACES[v.kind], m = !s && v.d && v.d.siege; return s || (m ? [m.x + .9, m.y, m.z + .4] : [.8, 1, .6]); }
     function poserSur(v, cible) { var s = place(v); v.model.updateMatrixWorld(true); cible.set(s[0], s[1] - .55, s[2]); v.model.localToWorld(cible); return cible; }
-    function monter(v) {
-      if (P.vehicle || aTerre || X.defi()) return false;
-      passager = v; passagerT = I.time; g.audio.play('enter'); X.dire('🚗 Tu es passager de ' + X.nomAmi() + ' : tu peux tirer ! ' + (g.touch ? 'Touche E pour descendre' : 'E pour descendre'), '#7fe6ff', true); return true;
+    function monter(v, force) {
+      if (P.vehicle || !force && (aTerre || X.defi())) return false;
+      passager = v; passagerT = I.time; g.audio.play('enter'); if (v.kind === 'bat-goeland') X.dire('⚓ ' + X.nomAmi() + ' prend la barre : profite de la vue sur le pont !', '#7fe6ff', true); else X.dire('🚗 Tu es passager de ' + X.nomAmi() + ' : tu peux tirer ! ' + (g.touch ? 'Touche E pour descendre' : 'E pour descendre'), '#7fe6ff', true); return true;
     }
     function descendre(muet) {
-      if (!passager) return; var v = passager; passager = null;
+      if (!passager) return; var v = passager;
+      if (v.kind === 'bat-goeland') {   // le navire : on ne saute pas en pleine mer, on attend l'ancre
+        if (NV.autre && !P.vehicle) { if (!muet) X.dire('⚓ Attends que ' + X.nomAmi() + ' jette l\'ancre pour te promener', '#ffd0a0'); return; }
+        passager = null; if (!P.vehicle) NV.va(NV.PONT_AMI[0], NV.PONT_AMI[1], NV.PONT_AMI[2]); return;
+      }
+      passager = null;
       P.pos.set(v.pos.x + Math.cos(v.yaw) * 2.4, v.pos.y + .6, v.pos.z - Math.sin(v.yaw) * 2.4); P.vel.set(0, 0, 0); X.degager(); if (!muet) g.audio.play('enter');
     }
     function passagerTic() {
@@ -633,6 +648,7 @@
       if (t === 'r') { recevoirGain(m); return true; }
       if (t === 'a') { recevoirAide(m); return true; }
       if (t === 'v') { var a = X.ami(); if (nb(m[1])) a.vie = borne(m[1], 0, 1); return true; }
+      if (t === 'na') { if (NV && NV.recevoirAncre) NV.recevoirAncre(m[1]); return true; }
       if (t === 'as') { if (g.assaut && g.assaut.appliquer && simple(m[1])) try { g.assaut.appliquer(propre(m[1])); } catch (x) { console.warn('[duo] assaut', x); } return true; }
       return false;
     }
@@ -646,7 +662,8 @@
       if (tic % 20 === 7) progres();
       if (tic % 300 === 0) X.envoyer(['mia', g.missions.i]);
       if (tic % 30 === 11) { var h = Math.round(P.hp / Math.max(100, 100 + 10 * (I.quest.bonusHearts || 0)) * 20) / 20; if (h !== vieDite) { vieDite = h; X.envoyer(['v', h]); } }
-      if (tic % 12 === 3 && ens && g.assaut && g.assaut.instantane) { var chef = false; miens.forEach(function (e) { if (e.home === 'wave' || e.home === 'base') chef = true; }); if (chef) try { var s = JSON.stringify(g.assaut.instantane()); if (s && s !== assautDit && s.length < 2500) { assautDit = s; X.envoyer(['as', JSON.parse(s)]); } } catch (e) { } }
+      if (tic % 12 === 3 && ens && g.assaut && g.assaut.instantane) { var chef = false; miens.forEach(function (e) { if (e.home === 'wave' || e.home === 'base') chef = true; }); var enBase = !!(g.defense && g.defense.attack && !g.defense.attack.farT); if (chef || enBase || assautOn) try { assautOn = chef || enBase; var s = JSON.stringify(g.assaut.instantane()); if (s && (s !== assautDit || I.time - assautT > 2) && s.length < 2500) { assautDit = s; assautT = I.time; X.envoyer(['as', JSON.parse(s)]); } } catch (e) { } }
+      if (tic % 40 === 7) { partagerArme(); direAncre(); }
     }
 
     /* ----- le début et la fin du duo ----- */
@@ -665,7 +682,7 @@
 
     return {
       recevoir: recevoir, tac: tac, debut: debut, fin: fin, reseau: function () { return reseau > 0; },
-      passager: function () { return passager; }, ailesGagnees: function () { return ailesOk; }, placePassager: poserSur, aTerre: function () { return aTerre; }, monter: monter, descendre: descendre,
+      passager: function () { return passager; }, ailesGagnees: function () { return ailesOk; }, placePassager: poserSur, vehicule: function () { return passager; }, aTerre: function () { return aTerre; }, monter: monter, descendre: descendre,
       panneau: function () {   // lignes ajoutées au petit panneau de l'ami
         var a = X.ami(), h = ''; if (!a) return h;
         if (a.vie != null) h += '<span class="vie"><i style="width:' + Math.round(a.vie * 100) + '%"></i></span>';

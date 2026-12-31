@@ -238,7 +238,7 @@
     var w = KA.armes[p.item] || {}, gun = w.kind === 'gun', ve = p.vehicle, S = etatJoueur.S || (etatJoueur.S = {}), ch = gun && game.plus && game.plus.chargeur ? game.plus.chargeur(p.item) : null, sg = ve && KA.sieges[ve.kind], sm = ve && ve.d && ve.d.siege;
     S.vx = p.vel.x; S.vy = p.vel.y; S.vz = p.vel.z; S.yaw = p.yaw; S.pitch = p.pitch; S.sol = p.onGround; S.gun = gun; S.objet = p.item; S.tir = p.recoil || 0; tirT += dt; var souris = game.input && game.input.mouse.left; if (S.tir > .3 || gun && souris && !ve || p.zoom) tirT = 0; if (p.aimTarget && !p.aimTarget.dead && gun) tirT = min(tirT, 1.2); S.recharge = ch && ch.recharge > 0 ? borne(1 - ch.recharge / ch.temps, .001, 1) : 0;
     S.vise = gun && tirT < 1.9; S.plane = !!p.gliding && !p.onGround; S.assis = !!ve; S.debout = !!(sg && sg.stand); S.selle = ve && /dino/.test(ve.kind); S.vVeh = ve ? abs(ve.speed || (ve.vel && Math.hypot(ve.vel.x, ve.vel.z)) || 0) : 0; S.outil = !gun; S.vif = true; S.mal = p.lastHurt != null && I.time - p.lastHurt < .25;
-    var ng = game.nager; S.nage = !ve && !!(ng && ng.nage); S.surface = !!(ng && ng.surface); var br = p.breaking && p.breaking.p > 0; S.creuse = br; S.frappe = br || (p.swing || 0) > (S.swAv || 0) + .1 && !gun; S.swAv = p.swing || 0; S.braque = 0; if (ve) { var y = ve.yaw || 0, d = tourAng(y - (S.yv == null ? y : S.yv)) / max(dt, .001); S.yv = y; S.br = mix(S.br || 0, borne(d * .5, -1, 1), vers(dt, 8)); S.braque = S.br; } else S.yv = null;
+    var ng = game.nager; S.nage = !ve && !!(ng && ng.nage); S.surface = !!(ng && ng.surface); var br = p.breaking && p.breaking.p > 0; S.creuse = br; var pv = !ve && game.duo && game.duo.passager ? game.duo.passager() : null; if (pv && pv.kind !== 'bat-goeland') { S.assis = true; S.passager = true; S.selle = /dino/.test(pv.kind); } else S.passager = false; S.frappe = br || (p.swing || 0) > (S.swAv || 0) + .1 && !gun; S.swAv = p.swing || 0; S.braque = 0; if (ve) { var y = ve.yaw || 0, d = tourAng(y - (S.yv == null ? y : S.yv)) / max(dt, .001); S.yv = y; S.br = mix(S.br || 0, borne(d * .5, -1, 1), vers(dt, 8)); S.braque = S.br; } else S.yv = null;
     p.model.userData.hand.visible = !ve || S.debout; // au volant, les deux mains conduisent
     if (gun && p.held3) S.prise = prise(p.item, p.held3);
     // pendant une cinématique (cine.js), le héros prend l'attitude demandée
@@ -300,7 +300,20 @@
       if (neuf0) { M.repos = max(M.repos, min(20, (performance.now() - neuf0) * 1.5)); neuf0 = 0; }
     }
   }
-  function etatAmi(g, dt) { var a = game.duo.ami, S = etatPnj(g, g.a, dt), w = KA.armes[a.objet] || {}; S.yaw = a.yaw; S.pitch = a.pitch; S.sol = !!(a.bits & 1); S.plane = !!(a.bits & 2); S.vy = S.sol ? 0 : -3; S.gun = w.kind === 'gun'; S.outil = !S.gun; S.objet = a.objet; S.vise = S.gun && !!(a.bits & 4); S.frappe = !S.gun && !!(a.bits & 4); S.creuse = S.frappe; S.assis = a.veh !== -1; if (a.bulleT > 0 && a.bulleSigne === 0) S.bras = [{ x: .3, z: -2.35, coude: .55 + sin(g.a.t * 9) * .42, vrille: 1.3, doigt: 0, k: 1 }, null]; else S.bras = null; var h = g.m.userData.hand.children[0]; if (S.gun && h) S.prise = prise(a.objet, h); return S; }
+  // l'autre joueur (duo.js) : les mêmes états que mon héros, lus dans ce qu'il envoie, jamais devinés d'après ses déplacements
+  function etatAmi(g, dt) {
+    var a = game.duo.ami, S = g.S || (g.S = {}), w = KA.armes[a.objet] || {}, b = a.bits, gun = w.kind === 'gun', u = g.m.userData, ve = a.vehLocal, passager = !!(b & 16), sg = ve && KA.sieges[ve.kind], y = a.yaw;
+    S.vx = a.vx; S.vz = a.vz; S.vy = b & 1 ? 0 : borne(a.vy, -20, 12); S.yaw = y; S.pitch = borne(a.pitch, -1.4, 1.4); S.sol = !!(b & 1); S.plane = !!(b & 2) && !S.sol; S.vif = true;
+    S.gun = gun; S.outil = !gun; S.objet = a.objet; S.nage = !!(b & 32); S.surface = !!(b & 64); S.vise = gun && !!(b & 128); S.recharge = gun && b & 256 ? S.rechT = min(.98, (S.rechT || 0) + dt / 1.6) : S.rechT = 0;
+    S.assis = !!a.veh || passager; S.passager = passager; if (passager && game.player.vehicle && game.player.vehicle.kind === 'bat-goeland') { S.assis = false; S.sol = true; S.vx = S.vz = S.vy = 0; }
+    S.debout = !!(sg && sg.stand) && !passager; S.selle = !!(ve && /dino/.test(ve.kind) || passager && game.player.vehicle && /dino/.test(game.player.vehicle.kind)); S.vVeh = a.veh ? a.vitesse : 0;
+    S.creuse = !!(b & 4); S.frappe = S.creuse || a.coups !== (S.cpAv == null ? a.coups : S.cpAv); S.cpAv = a.coups;
+    S.tir = max(0, (S.tir || 0) - dt * 6); if (a.tirs !== (S.trAv == null ? a.tirs : S.trAv)) S.tir = 1; S.trAv = a.tirs;
+    S.braque = 0; if (a.veh) { var d = tourAng(y - (S.yv == null ? y : S.yv)) / max(dt, .001); S.yv = y; S.br = mix(S.br || 0, borne(d * .5, -1, 1), vers(dt, 8)); S.braque = S.br; } else S.yv = null;
+    if (a.aTerre) { S.sol = true; S.assis = S.nage = S.vise = S.plane = S.creuse = S.frappe = false; S.vx = S.vy = S.vz = 0; S.pitch = 0; }
+    S.teteX = S.teteY = S.teteZ = 0; S.parle = false; S.bras = a.bulleT > 0 && a.bulleSigne === 0 ? [{ x: .3, z: -2.35, coude: .55 + sin(g.a.t * 9) * .42, vrille: 1.3, doigt: 0, k: 1 }, null] : null;
+    u.hand.visible = !a.veh || S.debout; var h = u.hand.children[0]; if (gun && h) S.prise = prise(a.objet, h); return S;
+  }
 
   /* =============================== mise en route =============================== */
   var horlogeI = 0;

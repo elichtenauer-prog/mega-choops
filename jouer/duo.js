@@ -8,7 +8,7 @@
 (function () {
   'use strict';
 
-  var VERSION = 2;           // les deux joueurs doivent avoir la même
+  var VERSION = 3;           // les deux joueurs doivent avoir la même
   var API = '../api/duo.php';
   var ICONES = [['🐉', 'dragon'], ['🍕', 'pizza'], ['🚀', 'fusée'], ['🐸', 'grenouille'], ['⭐', 'étoile'], ['🦄', 'licorne'], ['🍌', 'banane'], ['🤖', 'robot'],
     ['🐙', 'pieuvre'], ['🌈', 'arc-en-ciel'], ['🎸', 'guitare'], ['🍩', 'donut'], ['🦖', 'dino'], ['⚽', 'ballon'], ['🐧', 'pingouin'], ['🔥', 'feu']];
@@ -20,7 +20,7 @@
 
   /* ---------- réglages ---------- */
   var ENVOI = 5;             // ma position part tous les 5 calculs (12 fois par seconde)
-  var RETARD = 130;          // l'ami est montré avec ce petit retard (ms) pour bouger sans à-coups
+  var RETARD = 125, RETARD_MAX = 1300;   // l'ami est montré avec un petit retard (ms) pour bouger sans à-coups ; il s'allonge tout seul si la liaison est irrégulière
   var SILENCE = 9000;        // sans nouvelles depuis ce temps (ms), l'ami "dort"
   var PERDU = 150000;        // sans nouvelles depuis ce temps (ms), le duo s'arrête
   var PRES = 7;              // à moins de 7 m de son ami, les cœurs remontent plus vite
@@ -47,6 +47,7 @@
   function creerLien(cb) {
     var L = { mode: '', role: '', ouvert: false, code: null };
     var mort = false, local = location.protocol === 'file:' || /[?&]duo=local\b/.test(location.search);
+    var trace = [];
     var sansRtc = /[?&]duo=relais\b/.test(location.search);
     var bc = null, monId = String(Math.random()).slice(2), pris = null;
     var cle = null, sortie = [], etatRelais = {}, sonde = null, enCours = false, delai = 1000, pairVu = false, echecs = 0;
@@ -87,24 +88,28 @@
     /* ----- serveur du site ----- */
     function api(o) {
       return fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o), cache: 'no-store' }).then(function (r) {
-        return r.text().then(function (t) { var j; try { j = JSON.parse(t); } catch (e) { j = null; } if (!j || typeof j !== 'object') j = { ok: false, absent: true }; j.http = r.status; return j; });
+        return r.text().then(function (t) { var j; try { j = JSON.parse(t); } catch (e) { j = null; } if (!j || typeof j !== 'object') j = { ok: false, absent: chezMoi }; j.http = r.status; return j; });
       });
     }
     function versServeur(o) { var j = JSON.stringify(o); if (j.length > 19000) return; sortie.push(j); if (sortie.length > 2000) sortie.splice(0, sortie.length - 2000); }
     function sonder(ms) { delai = ms; clearTimeout(sonde); if (!mort) sonde = setTimeout(tour, ms); }
+    var panneT = 0;   // coupure d'Internet : on réessaie pendant 2 minutes avant d'arrêter
+    function garder(x) { return x.indexOf('{"m":["S"') !== 0; }   // après une panne, les vieilles positions ne servent plus
+    function patience() { var t = performance.now(); if (!panneT) panneT = t; return t - panneT < 120000; }
     function tour() {
       if (mort) return; if (enCours) return sonder(delai);
       enCours = true; var m = sortie.splice(0, 60);
       for (var d in etatRelais) m.push(etatRelais[d]); etatRelais = {};
+      if (trace.length) { m.push(JSON.stringify({ m: ['S', trace] })); trace = []; }
       api({ a: 'echange', cle: cle, m: m }).then(function (j) {
         enCours = false; if (mort) return;
         if (j.fini || j.http === 410) return finir('parti');
-        if (!j.ok) { echecs++; sortie = m.concat(sortie); return echecs > 25 ? finir('serveur') : sonder(Math.max(delai, 1000)); }
-        echecs = 0;
+        if (!j.ok) { sortie = m.filter(garder).concat(sortie); return patience() ? sonder(Math.max(delai, 1000)) : finir('serveur'); }
+        panneT = 0;
         if (j.pair && !pairVu) { pairVu = true; apparier(); }
         (j.m || []).forEach(function (x) { var o; try { o = JSON.parse(x); } catch (e) { return; } signal(o); });
         sonder(delai);
-      }, function () { enCours = false; echecs++; sortie = m.concat(sortie); if (echecs > 25) return finir('serveur'); sonder(Math.max(delai, 1500)); });
+      }, function () { enCours = false; sortie = m.filter(garder).concat(sortie); if (!patience()) return finir('serveur'); sonder(Math.max(delai, 1500)); });
     }
     function signal(o) {
       if (!o || mort) return;
@@ -163,7 +168,7 @@
       if (local) return localCreer();
       insister({ a: 'creer' }, 2).then(function (j) {
         if (mort) return;
-        if (j.absent || j.http === 404 || j.http === 405) return localCreer();   // pas de serveur ici : essai entre deux fenêtres
+        if (j.absent || chezMoi && (j.http === 404 || j.http === 405)) return localCreer();   // pas de serveur ici : essai entre deux fenêtres
         if (!j.ok) return finir(j.attendre ? 'attendre' : 'serveur');
         cle = j.cle; L.code = j.code; L.role = 'h'; cb.code(j.code, false); sonder(1000);
       }, function () { if (mort) return; if (chezMoi) localCreer(); else finir('serveur'); });
@@ -172,7 +177,7 @@
       if (local) return localRejoindre(c);
       insister({ a: 'rejoindre', code: c }, 1).then(function (j) {
         if (mort) return;
-        if (j.absent || j.http === 404 || j.http === 405) return localRejoindre(c);
+        if (j.absent || chezMoi && (j.http === 404 || j.http === 405)) return localRejoindre(c);
         if (!j.ok) return finir(j.attendre ? 'attendre' : 'inconnu');
         cle = j.cle; L.role = 'i'; L.code = c; pairVu = true; apparier(); sonder(500);
       }, function () { if (mort) return; if (chezMoi) localRejoindre(c); else finir('serveur'); });
@@ -181,7 +186,8 @@
       if (!L.ouvert || mort) return;
       if (L.mode === 'local') { try { bc.postMessage({ de: L.role, t: 'm', id: L.role === 'h' ? pris : monId, m: m }); } catch (e) { } }
       else if (L.mode === 'rtc' && dc && dc.readyState === 'open') { try { dc.send(JSON.stringify(m)); } catch (e) { } }
-      else if (m[0] === 's' || m[0] === 'ms' || m[0] === 'v' || m[0] === 'as') { var j = JSON.stringify({ m: m }); if (j.length < 19000) etatRelais[m[0]] = j; }   // en relais, seule la dernière position compte
+      else if (m[0] === 's') { trace.push(m); if (trace.length > 12) trace.shift(); }   // en relais, toutes les positions depuis le dernier envoi partent ensemble
+      else if (m[0] === 'ms' || m[0] === 'v' || m[0] === 'as') { var j = JSON.stringify({ m: m }); if (j.length < 19000) etatRelais[m[0]] = j; }   // en relais, seule la dernière position compte
       else if (m[0] !== 'k' || !sortie.length) versServeur({ m: m });
     };
     L.fermer = function () {
@@ -252,12 +258,13 @@
        ===================================================================== */
     var distant = 0;           // > 0 pendant qu'on applique un changement venu de l'ami
     var fileBlocs = [];        // mes changements pas encore envoyés
-    var meublesVus = '';
+    var fileMonde = '', meublesVus = '';
+    function envoyerBlocs() { var f = fileBlocs; fileBlocs = []; for (var i = 0; i < f.length; i += 3200) envoyer(['e', f.slice(i, i + 3200), fileMonde]); }
     var poser0 = W.set, MM = window.MCMondes;   // le chargeur de mondes range à part les blocs de chaque monde
     W.set = function (x, y, z, n) {
       poser0.call(this, x, y, z, n);
       if (distant || !this.track) return;
-      if (D.etat === 'jeu') fileBlocs.push(x, y, z, n);
+      if (D.etat !== 'jeu') return; if (fileBlocs.length && fileMonde !== I.world) envoyerBlocs(); fileMonde = I.world; fileBlocs.push(x, y, z, n);
     };
     // Les blocs venus de l'ami : seulement de vrais blocs, pas plus vite qu'un joueur ne peut construire ou faire exploser,
     // et jamais au point de faire grossir la sauvegarde sans fin.
@@ -272,6 +279,12 @@
         if (!sansLimite) { if (credit < 1 || W.edits.size >= BLOCS_MONDE) return; credit--; }
         W.set(x, y, z, n);
       }
+    }
+    // l'ami construit dans un nouveau monde où je ne suis pas : ses blocs m'y attendent
+    function garderAilleurs(id, l) {
+      var t = performance.now(), ok = []; credit = Math.min(BLOCS_RAFALE, credit + (t - creditT) / 1000 * BLOCS_SECONDE); creditT = t;
+      for (var i = 0; i + 3 < l.length && credit >= 1; i += 4) { var x = l[i], y = l[i + 1], z = l[i + 2], n = l[i + 3]; if (!ent(x) || !ent(y) || !ent(z) || !connus[n] || y < 0 || y > 255 || Math.abs(x) > 1e5 || Math.abs(z) > 1e5) continue; credit--; ok.push(x, y, z, n); }
+      if (ok.length) MM.garderBlocs(id, ok, BLOCS_MONDE);
     }
     function meubles() { try { return g.furniture ? g.furniture.serialize() : []; } catch (e) { return []; } }
     function meubleValide(m) { return Array.isArray(m) && typeof m[0] === 'string' && ent(m[1]) && ent(m[2]) && ent(m[3]) && m[2] >= 0 && m[2] <= 255 && Math.abs(m[1]) < 1e5 && Math.abs(m[3]) < 1e5 && ent(m[4]) && m[4] >= 0 && m[4] <= 3 && (m[8] == null || typeof m[8] === 'string') && (m[9] == null || ent(m[9])); }
@@ -336,7 +349,11 @@
       g.saver.blocked = true;
       try { if (!local) { if (maPartie()) sessionStorage.setItem(REPRISE, '1'); sessionStorage.setItem('mc-duo-retour', mot); } } catch (e) { }
       if (nuit) { nuit.textContent = '🏠 Tu rentres dans ton monde…'; nuit.classList.add('on'); }
-      setTimeout(function () { location.reload(); }, 900);
+      // sans Internet, recharger la page donnerait une page d'erreur : on attend que le site réponde
+      var essai = 0; setTimeout(function revenir() {
+        if (local || !/^http/.test(location.protocol)) return location.reload();
+        fetch(location.href.split('#')[0], { method: 'HEAD', cache: 'no-store' }).then(function (x) { if (!x.ok && x.status >= 500) throw 0; location.reload(); }).catch(function () { essai++; if (nuit) nuit.textContent = '📡 Internet est coupé. Ta partie est gardée : je te ramène chez toi dès qu\'il revient…'; setTimeout(revenir, Math.min(8000, 1500 * essai)); });
+      }, 900);
     }
     // Meubles : on n'envoie que ce qui a changé (posé, enlevé, ouvert), jamais la liste entière.
     function cleMeuble(m) { return m[1] + ',' + m[2] + ',' + m[3] + ',' + (m[8] || 'iles'); }
@@ -377,7 +394,7 @@
       return { perso: 0, nom: '', armure: 0, or: 0, ailes: false, objet: 'pickaxe', monde: 'iles', pause: false,
         vu: performance.now(), points: [], x: 0, y: 0, z: 0, yaw: 0, pitch: 0, bits: 1, veh: -1, vr: null,
         look: null, lookS: '', lookFait: null, modele: null, modelePerso: -1, etiquette: null, etiquetteTexte: '', bulle: null, bulleT: 0, phare: null,
-        marche: 0, vitesse: 0, dist: 0, tenu: '', tenue: '', vehLocal: null, visible: false, vie: null, aTerre: false };
+        marche: 0, vitesse: 0, vx: 0, vy: 0, vz: 0, lu: null, ref: null, refN: 1e12, refT: 0, retard: 0, coups: 0, tirs: 0, dist: 0, tenu: '', tenue: '', vehLocal: null, visible: false, vie: null, aTerre: false };
     }
     function construire() {
       var a = ami; if (!a) return;
@@ -409,14 +426,23 @@
       if (ami.modele) g.scene.remove(ami.modele);
       ami = null;
     }
-    function lireEtat(m) {   // ['s', x, y, z, yaw, pitch, bits, véhicule, rx, ry, rz]
+    /* ['s', heure de l'ami, x, y, z, yaw, pitch, bits, véhicule, rx, ry, rz]
+       Chaque position porte l'heure à laquelle elle a été vécue : peu importe si le réseau la livre en retard ou par paquets,
+       on la rejoue au bon rythme. Le retard d'affichage suit la régularité de la liaison (direct : 0,15 s ; secours : 0,5 s). */
+    function lireEtat(m) {
       var a = ami; if (!a) return;
       for (var i = 1; i <= 7; i++) if (!nb(m[i])) return;
-      if (Math.abs(m[1]) > 1e5 || Math.abs(m[3]) > 1e5 || m[2] < -200 || m[2] > 2000 || Math.abs(m[4]) > 1e4 || Math.abs(m[5]) > 4) return;
-      var p = { t: performance.now(), x: m[1], y: m[2], z: m[3], yaw: m[4], pitch: m[5], bits: m[6] | 0, veh: m[7] | 0, vr: nb(m[8]) && nb(m[9]) && nb(m[10]) ? [m[8], m[9], m[10]] : null };
-      var d = a.points.length ? a.points[a.points.length - 1] : null;
-      if (d && Math.hypot(p.x - d.x, p.y - d.y, p.z - d.z) > 25) a.points.length = 0;   // téléportation : pas de glissade
-      a.points.push(p); if (a.points.length > 12) a.points.shift();
+      if (typeof m[8] !== 'string' || m[8].length > 40) return;
+      if (Math.abs(m[2]) > 1e5 || Math.abs(m[4]) > 1e5 || m[3] < -200 || m[3] > 2000 || Math.abs(m[5]) > 1e4 || Math.abs(m[6]) > 4) return;
+      var p = { T: m[1], x: m[2], y: m[3], z: m[4], yaw: m[5], pitch: m[6], bits: m[7] | 0, veh: m[8], vr: nb(m[9]) && nb(m[10]) && nb(m[11]) ? [m[9], m[10], m[11]] : null, saut: false };
+      var t = performance.now(), ec = t - p.T, d = a.points.length ? a.points[a.points.length - 1] : null;
+      if (d && p.T <= d.T) { if (p.T > d.T - 3000) return; d = null; }
+      if (a.ref === null || !d || ec - a.ref > 2000 || p.T - d.T > 2000) { a.points.length = 0; a.ref = ec; a.refN = ec; a.refT = t; a.lu = null; a.retard = 0; d = null; }   // il revient d'une pause : on repart de zéro
+      if (ec < a.ref) a.ref = ec; if (ec < a.refN) a.refN = ec;
+      if (t - a.refT > 5000) { a.ref = a.refN; a.refN = ec; a.refT = t; }   // le trajet le plus rapide des dernières secondes sert de repère
+      a.retard = Math.min(RETARD_MAX, Math.max(ec - a.ref, a.retard - (d ? (p.T - d.T) * .02 : 0)));
+      if (d) { var e = Math.hypot(p.x - d.x, p.y - d.y, p.z - d.z); p.saut = e > 9 && e / (p.T - d.T) * 1000 > 130; }   // téléportation : pas de glissade
+      a.points.push(p); if (a.points.length > 80) a.points.shift();
     }
     function placerAmi(dt) {
       var a = ami; if (!a || !a.modele) return;
@@ -424,16 +450,20 @@
       var memeMonde = a.monde === I.world && pts.length > 0;
       var cache = defi && defi.type === 'cache' && defi.phase === 'yeux' && defi.role === 'cherche';
       if (!memeMonde || cache) { m.visible = false; a.visible = false; lacherVehicule(); return; }
-      // position entre deux nouvelles, avec un petit retard
-      var t = performance.now() - RETARD, p0 = pts[0], p1 = pts[0];
-      for (var i = pts.length - 1; i >= 0; i--) if (pts[i].t <= t) { p0 = pts[i]; p1 = pts[Math.min(i + 1, pts.length - 1)]; break; }
-      var k = p1.t > p0.t ? Math.min(1.25, (t - p0.t) / (p1.t - p0.t)) : 1;
-      var ax = a.x, az = a.z;
+      // l'heure à laquelle on montre l'ami : elle avance au rythme du jeu et se recale en douceur, sans jamais sauter
+      var but = performance.now() - a.ref - a.retard - RETARD, i = 0, pas = dt * 1000;
+      if (a.lu === null || Math.abs(but - a.lu) > 1500) a.lu = but; else a.lu += pas + Math.max(-.25 * pas, Math.min(.25 * pas, (but - a.lu - pas) * .06));
+      while (pts.length > 2 && pts[1].T < a.lu - 300) pts.shift();
+      while (i < pts.length - 1 && pts[i + 1].T <= a.lu) i++;
+      var p0 = pts[i], p1 = pts[i + 1] || p0, k = 0, fini = p1 === p0;
+      if (!fini) k = p1.saut ? 0 : Math.max(0, Math.min(1, (a.lu - p0.T) / (p1.T - p0.T)));
+      var bouge = !fini && !p1.saut && a.lu >= p0.T, h = bouge ? 1000 / (p1.T - p0.T) : 0, l = Math.min(1, dt * 12);
       a.x = p0.x + (p1.x - p0.x) * k; a.y = p0.y + (p1.y - p0.y) * k; a.z = p0.z + (p1.z - p0.z) * k;
-      a.yaw = angleCourt(p0.yaw, p1.yaw, Math.min(1, k)); a.pitch = p0.pitch + (p1.pitch - p0.pitch) * Math.min(1, k);
-      a.bits = p1.bits; a.veh = p1.veh; a.vr = p1.vr;
-      var v = dt > 0 ? Math.hypot(a.x - ax, a.z - az) / dt : 0; if (v > 40) v = 0;
-      a.vitesse += (v - a.vitesse) * Math.min(1, dt * 10);
+      a.vx += ((p1.x - p0.x) * h - a.vx) * l; a.vy += ((p1.y - p0.y) * h - a.vy) * Math.min(1, dt * 20); a.vz += ((p1.z - p0.z) * h - a.vz) * l;
+      a.yaw = angleCourt(p0.yaw, p1.yaw, k); a.pitch = p0.pitch + (p1.pitch - p0.pitch) * k;
+      var pe = k < .5 ? p0 : p1, avant = a.bits; a.bits = pe.bits; a.veh = pe.veh; a.vr = pe.vr && p0.vr && p1.vr ? [angleCourt(p0.vr[0], p1.vr[0], k), angleCourt(p0.vr[1], p1.vr[1], k), angleCourt(p0.vr[2], p1.vr[2], k)] : pe.vr;
+      if ((avant ^ a.bits) & 512) a.coups++;   // il vient de donner un coup
+      a.vitesse = Math.hypot(a.vx, a.vz);
       a.dist = Math.hypot(a.x - P.pos.x, a.y - P.pos.y, a.z - P.pos.z);
       a.visible = true; m.visible = true;
       var sol = !!(a.bits & 1), plane = !!(a.bits & 2), n = Math.min(1, a.vitesse / 6);
@@ -441,8 +471,8 @@
       if (a.bits & 16 && P.vehicle && M) {   // il est monté à côté de moi
         lacherVehicule(); M.placePassager(P.vehicle, tmp); tmp.y -= .23; m.position.copy(tmp); P.vehicle.model.getWorldQuaternion(m.quaternion); m.rotation.y += angleCourt(0, a.yaw - m.rotation.y, 1);
         u.legL.rotation.x = u.legR.rotation.x = 1.45; u.armL.rotation.x = u.armR.rotation.x = Math.PI / 2.2 + a.pitch; u.armL.rotation.z = -.4; u.head.rotation.x = a.pitch * .7; if (u.wings) u.wings.visible = false;
-      } else if (a.aTerre) { lacherVehicule(); m.position.set(a.x, a.y + .25, a.z); m.rotation.set(-1.45, a.yaw, 0); u.legL.rotation.x = u.legR.rotation.x = u.armL.rotation.x = u.armR.rotation.x = .1; }
-      else if (a.veh !== -1) { asseoir(a, m, u); }
+      } else if (a.aTerre) { lacherVehicule(); m.position.set(a.x, a.y, a.z); m.rotation.set(-1.45, a.yaw, 0); u.legL.rotation.x = u.legR.rotation.x = u.armL.rotation.x = u.armR.rotation.x = .1; }
+      else if (a.veh) { asseoir(a, m, u); }
       else {
         lacherVehicule();
         a.marche += dt * a.vitesse * 1.6;
@@ -455,8 +485,10 @@
         if (a.bulleT > 0 && a.bulleSigne === 0) { u.armL.rotation.x = 0; u.armL.rotation.z = -2.5 + Math.sin(I.time * 10) * .35; }   // coucou de la main
         u.head.rotation.x = a.pitch * .7;
         m.scale.x !== 1 && m.scale.setScalar(1);
-        m.position.set(a.x, a.y + (sol ? Math.abs(Math.sin(a.marche)) * .05 * n : 0), a.z);
-        m.rotation.set(plane ? -.5 : 0, a.yaw, 0);
+        m.position.set(a.x, a.y, a.z);
+        var vole = !sol && a.ailes && !(a.bits & 32), dy = angleCourt(0, a.yaw - (a.yawAv == null ? a.yaw : a.yawAv), 1) / Math.max(dt, .001); a.yawAv = a.yaw;
+        a.pique = (a.pique || 0) + ((plane ? -.5 : vole ? -.2 : 0) - (a.pique || 0)) * Math.min(1, dt * 6); a.penche = (a.penche || 0) + ((vole ? Math.max(-.55, Math.min(.55, dy * .22)) : 0) - (a.penche || 0)) * Math.min(1, dt * 5);   // comme mon propre héros
+        m.rotation.set(a.pique, a.yaw, a.penche);
         if (u.scarfTail) u.scarfTail.rotation.x = .2 + n * .6;
         if (u.wingL && u.wingR && u.wings) {
           var pli = !sol && plane ? .05 : !sol && a.ailes ? .35 : 1.45;
@@ -473,33 +505,37 @@
       }
     }
     /* l'ami conduit : s'il est dans un véhicule que j'ai aussi, mon exemplaire suit le sien */
-    // la liste des véhicules, dans le même ordre chez les deux : ceux que chacun peut avoir en plus (voiture de sport, dino) vont à la fin
-    function vehicules() {
-      var l = g.vehicles.list; if (!l.some(function (v) { return v.bqId || v.kind === 'dino' || v.kind === 'grisdino'; })) return l;
-      var perso = function (v) { return v.bqId ? 2 : v.kind === 'dino' || v.kind === 'grisdino' ? 1 : 0; }; return l.filter(function (v) { return !perso(v); }).concat(l.filter(function (v) { return perso(v) === 1; }), l.filter(function (v) { return perso(v) === 2; }));
+    // chaque véhicule a un nom fixe, le même chez les deux (sorte + numéro) : la liste, elle, peut changer d'ordre
+    function nommer() {
+      var l = g.vehicles.list, pris = null, i, v, n;
+      for (i = 0; i < l.length; i++) { v = l[i]; if (v.duoNom) continue; if (!pris) { pris = {}; l.forEach(function (x) { if (x.duoNom) pris[x.duoNom] = 1; }); } n = 0; var q = (v.bqId ? 'bq-' : '') + v.kind; while (pris[q + '#' + n]) n++; v.duoNom = q + '#' + n; pris[v.duoNom] = 1; }
+      return l;
     }
+    function vehicule(nom) { var l = nommer(); for (var i = 0; i < l.length; i++) if (l[i].duoNom === nom) return l[i]; return null; }
+    nommer();
     function asseoir(a, m, u) {
-      var liste = vehicules(), v = a.veh >= 0 && a.veh < liste.length ? liste[a.veh] : null;
+      var v = a.veh.indexOf('bq-') ? vehicule(a.veh) : null;   // la voiture de sport de la boutique n'existe pas chez moi
       if (v && P.vehicle === v) v = null;
       if (a.vehLocal && a.vehLocal !== v) lacherVehicule();
       u.legL.rotation.x = u.legR.rotation.x = 1.45; u.armL.rotation.x = u.armR.rotation.x = 1.05; u.armL.rotation.z = 0; u.head.rotation.x = 0;
       if (u.wings) u.wings.visible = false;
       if (!v) { m.position.set(a.x, a.y + .4, a.z); m.rotation.set(0, a.yaw, 0); return; }
       a.vehLocal = v;
+      var nv = v.kind === 'bat-goeland' && window.MCOcean.navire; if (nv && !nv.autre && nv.suivre() && M) M.monter(v, true);   // le Goéland appareille chez moi aussi, et m'emmène si je suis à bord
       v.pos.set(a.x, a.y, a.z); v.yaw = a.yaw; if (v.vel && v.vel.set) v.vel.set(0, 0, 0); if (typeof v.vy === 'number') v.vy = 0;
       if (typeof v.visY === 'number') v.visY = a.y;
       var mo = v.model;
       mo.position.set(a.x, a.y, a.z);
       if (a.vr) mo.rotation.set(a.vr[0], a.vr[1], a.vr[2], 'YXZ'); else mo.rotation.set(0, a.yaw, 0, 'YXZ');
       if (v._p0) { v._p0.copy(v._p1); v._q0.copy(v._q1); v._p1.copy(mo.position); v._q1.copy(mo.quaternion); if (v._p0.distanceToSquared(v._p1) > 36) { v._p0.copy(v._p1); v._q0.copy(v._q1); } }
-      var s = SIEGES[v.kind], sm = !s && v.d && v.d.siege; if (sm) s = [sm.x, sm.y, sm.z];   // les bateaux portent leur siège avec eux
+      var s = SIEGES[v.kind], sm = !s && v.d && v.d.siege; if (sm && nb(sm.x)) s = [sm.x, sm.y, sm.z];   // les bateaux portent leur siège avec eux
       if (!s) { m.visible = false; return; }
       mo.updateMatrixWorld(true);
       tmp.set(s[0], s[1] - .78, s[2]); mo.localToWorld(tmp); m.position.copy(tmp);
       mo.getWorldQuaternion(m.quaternion);
       if (s[3]) { u.legL.rotation.x = u.legR.rotation.x = 0; u.armL.rotation.x = u.armR.rotation.x = 1.2; }
     }
-    function lacherVehicule() { if (ami && ami.vehLocal) { var v = ami.vehLocal; ami.vehLocal = null; if (v.vel && v.vel.set) v.vel.set(0, 0, 0); if (ami.modele) ami.modele.quaternion.identity(); } }
+    function lacherVehicule() { if (ami && ami.vehLocal) { var v = ami.vehLocal; ami.vehLocal = null; if (v.kind === 'bat-goeland') window.MCOcean.navire.lacher(); if (v.vel && v.vel.set) v.vel.set(0, 0, 0); if (ami.modele) ami.modele.quaternion.identity(); } }
     // on ne monte pas dans le véhicule que l'ami conduit
     var monter0 = g.vehicles.enter;
     g.vehicles.enter = function (v) {
@@ -534,16 +570,24 @@
       if (!ami.nomFixe) { var nom = typeof p.n === 'string' ? p.n.replace(/[^A-Za-zÀ-ÖØ-öø-ÿ\-]/g, '').slice(0, 12) : ''; ami.nom = nom || HEROS[ami.perso]; ami.nomFixe = true; }
       ami.armure = nb(p.a) ? p.a : 0; ami.or = p.o ? 1 : 0; ami.ailes = !!p.w;
       ami.objet = typeof p.i === 'string' && K.armes[p.i] ? p.i : 'pickaxe';
-      ami.monde = typeof p.m === 'string' && /^[a-z0-9_]{1,20}$/.test(p.m) ? p.m : 'iles'; ami.pause = !!p.p;
+      var mo = typeof p.m === 'string' && /^[a-z0-9_]{1,20}$/.test(p.m) ? p.m : 'iles'; if (mo !== ami.monde) { ami.points.length = 0; ami.ref = null; ami.monde = mo; } ami.pause = !!p.p;
       ami.look = lookPropre(p.l); ami.lookS = ami.look ? JSON.stringify(ami.look) : '';
       construire();
     }
     var tirs = 0, tirT = 0;
+    var horloge = 0, viseT = 0, swingAv = 0, coup = 0, mondeDit = '';
+    function gestes(dt) {   // ce que fait mon héros, regardé à chaque calcul pour ne rater aucun coup
+      horloge += dt * 1000; var w = K.armes[P.item], gun = w && w.kind === 'gun', s = P.swing || 0;
+      if (gun && !P.vehicle && (g.input.mouse.left || P.zoom || (P.recoil || 0) > .3)) viseT = 1.9; else viseT = Math.max(0, viseT - dt);
+      if (s > swingAv + .1 && !gun) coup ^= 1; swingAv = s;
+    }
     function envoyerEtat() {
-      var v = P.vehicle, vi = v ? vehicules().indexOf(v) : -1; if (v && (vi < 0 || v.bqId)) vi = -2;   // la voiture de sport de la boutique n'existe pas chez l'ami
-      var p = v ? v.pos : P.pos;
-      var bits = (P.onGround ? 1 : 0) | (P.gliding ? 2 : 0) | (P.swing > .05 || (P.breaking && P.breaking.p > 0) ? 4 : 0) | (M && M.aTerre() ? 8 : 0) | (M && M.passager() ? 16 : 0);
-      var m = ['s', r2(p.x), r2(p.y), r2(p.z), r3(v ? v.yaw : P.yaw), r3(P.pitch), bits, vi];
+      if (I.world !== mondeDit) { mondeDit = I.world; envoyerProfil(true); }
+      var v = P.vehicle; if (v) nommer();
+      var p = v ? v.pos : P.pos, ng = g.nager, ch = g.plus && g.plus.chargeur ? g.plus.chargeur(P.item) : null;
+      var bits = (P.onGround ? 1 : 0) | (P.gliding ? 2 : 0) | (P.breaking && P.breaking.p > 0 ? 4 : 0) | (M && M.aTerre() ? 8 : 0) | (M && M.passager() ? 16 : 0) |
+        (!v && ng && ng.nage ? 32 : 0) | (!v && ng && ng.surface ? 64 : 0) | (viseT > 0 ? 128 : 0) | (ch && ch.recharge > 0 ? 256 : 0) | (coup ? 512 : 0);
+      var m = ['s', Math.round(horloge), r2(p.x), r2(p.y), r2(p.z), r3(v ? v.yaw : P.yaw), r3(P.pitch), bits, v ? v.duoNom : ''];
       if (v && v.model) { var r = v.model.rotation; m.push(r3(r.x), r3(r.y), r3(r.z)); }
       envoyer(m);
     }
@@ -621,6 +665,7 @@
       if (!ami.points.length) return;
       if (I.time < rejoindreT) return dire('⏳ Encore ' + Math.ceil(rejoindreT - I.time) + ' s avant de pouvoir rejoindre ' + nomAmi(), '#ffd34d');
       var p = ami.points[ami.points.length - 1];
+      if (ami.vehLocal && ami.vehLocal.kind === 'bat-goeland' && ami.monde === I.world && M) { if (P.vehicle) return dire('⚓ Descends d\'abord de ton véhicule', '#ffd34d'); if (M.monter(ami.vehLocal)) rejoindreT = I.time + REJOINDRE; return; }   // en pleine mer : on arrive sur le pont
       if (allerVers(p.x, p.y, p.z, ami.monde)) { rejoindreT = I.time + REJOINDRE; dire('🚀 Te voilà à côté de ' + nomAmi() + ' !', '#5bd75b'); }
     }
 
@@ -854,6 +899,7 @@
       var t = m[0]; if (!ami) return;
       ami.vu = performance.now();
       if (t === 's') { if (D.etat === 'jeu') lireEtat(m); return; }
+      if (t === 'S') { if (D.etat === 'jeu' && Array.isArray(m[1])) m[1].slice(0, 12).forEach(function (x) { if (Array.isArray(x)) lireEtat(x); }); return; }
       if (t === 'k') return;
       if (t === 'h') {
         var h = m[1] || {};
@@ -867,19 +913,20 @@
         if (t === 'w0') { if (!vierge() || !ent(m[1]) || m[1] < 1 || m[1] * 9000 > MAX_MONDE) return arreter('serveur'); mondeRecu = []; mondeRecu.total = m[1]; mondeT = performance.now(); ecran.etat('🌍 Le monde de ' + nomAmi() + ' arrive…'); return; }
         if (t === 'w' && mondeRecu && typeof m[1] === 'string' && m[1].length <= 9000 && mondeRecu.length < mondeRecu.total) { mondeRecu.push(m[1]); mondeT = performance.now(); if (mondeRecu.length % 10 === 0) ecran.etat('🌍 Le monde de ' + nomAmi() + ' arrive… ' + Math.round(mondeRecu.length / mondeRecu.total * 100) + ' %'); return; }
         if (t === 'w1' && mondeRecu) { if (mondeRecu.length !== mondeRecu.total) { mondeRecu = null; return; } var texte = mondeRecu.join(''); mondeRecu = null; ecran.etat('🌍 Le monde de ' + nomAmi() + ' se prépare…'); mondeT = 0; installe = true; setTimeout(function () { installe = false; if (D.etat === 'lie') arriver(texte, m[1]); }, 60); return; }
-        if (installe && enAttente.length < 3000 && (t === 'e' || t === 'f' || t === 'q' || t === 'mi' || t === 'r' || t === 's')) enAttente.push(m);
+        if (installe && enAttente.length < 3000 && (t === 'e' || t === 'f' || t === 'q' || t === 'mi' || t === 'r' || t === 's' || t === 'S' || t === 'na')) enAttente.push(m);
         return;
       }
       if (D.etat !== 'jeu') return;
       if (M && M.recevoir(m)) return;
       if (t === 'e' && Array.isArray(m[1])) {
-        var l = m[1], poserRecus = function () { distant++; try { poserListe(l); } finally { distant--; } }; if (MM && MM.recevoir) MM.recevoir(ami.monde, poserRecus); else poserRecus();
+        var l = m[1], poserRecus = function () { distant++; try { poserListe(l); } finally { distant--; } }; var ou = typeof m[2] === 'string' && /^[a-z0-9_]{1,20}$/.test(m[2]) ? m[2] : ami.monde;
+        if (MM && MM.garderBlocs && MM.ailleurs(ou)) garderAilleurs(ou, l); else if (MM && MM.recevoir) MM.recevoir(ou, poserRecus); else poserRecus();
         if (l.length <= 16 && ami.visible) for (var i = 0; i + 3 < l.length; i += 4) if (l[i + 3] === 0 && nb(l[i]) && Math.hypot(l[i] - P.pos.x, l[i + 2] - P.pos.z) < 30) { try { g.effects.burst(tmp.set(l[i] + .5, l[i + 1] + .5, l[i + 2] + .5), [0xffffff, 0xcfcfcf], 8, 4, .5, .13); } catch (e) { } }
       }
       else if (t === 'f') recevoirMeubles(m[1], m[2]);
       else if (t === 'm') recevoirSigne(m[1] | 0);
       else if (t === 'g' && nb(m[1]) && nb(m[2]) && nb(m[3])) { if (m[4] === I.world) { repere(m[1], m[2], m[3], false); dire('📍 ' + nomAmi() + ' te montre un endroit : suis le rayon bleu !', '#7fe6ff'); son('coin', .5); } }
-      else if (t === 't') { if (ami.visible && ami.dist < 60 && typeof m[1] === 'string' && K.armes[m[1]]) { try { tmp.set(ami.x - Math.sin(ami.yaw) * .9, ami.y + 1.35, ami.z - Math.cos(ami.yaw) * .9); g.effects.muzzle(tmp); g.audio.play('shot', { weapon: m[1], vol: Math.max(.08, .6 * (1 - ami.dist / 60)) }); } catch (e) { } } }
+      else if (t === 't') { ami.tirs++; if (ami.visible && ami.dist < 60 && typeof m[1] === 'string' && K.armes[m[1]]) { try { tmp.set(ami.x - Math.sin(ami.yaw) * .9, ami.y + 1.35, ami.z - Math.cos(ami.yaw) * .9); g.effects.muzzle(tmp); g.audio.play('shot', { weapon: m[1], vol: Math.max(.08, .6 * (1 - ami.dist / 60)) }); } catch (e) { } } }
       else if (t === 'j' && nb(m[1])) { if (D.role === 'i') I.dayT = m[1]; }
       else if (t === 'qe' && typeof m[1] === 'string' && /^[a-z0-9_]{1,20}$/.test(m[1]) && window.MCEpoques && MCEpoques.recu) MCEpoques.recu(m[1], m[2], D.role);   // l'avancement d'une époque (epoques.js)
       else if (t === 'd') recevoirDefi(m);
@@ -897,9 +944,9 @@
       if (pret !== moiPret) { moiPret = pret; envoyer(['h', { v: VERSION, pret: pret, p: profil() }]); commencer(); }
       if (D.etat !== 'jeu') return;
       var jeu = I.mode === 'playing';
-      if (tic % ENVOI === 0 && jeu) envoyerEtat();
+      gestes(dt); if (tic % ENVOI === 0 && I.mode !== 'menu') envoyerEtat();   // même pendant une scène ou une annonce : l'ami doit savoir où je suis
       if (tic % 30 === 0) envoyerProfil(false);
-      if (tic % 6 === 0 && fileBlocs.length) { var f = fileBlocs; fileBlocs = []; for (var i = 0; i < f.length; i += 3200) envoyer(['e', f.slice(i, i + 3200)]); }
+      if (tic % 6 === 0 && fileBlocs.length) envoyerBlocs();
       if (tic % 90 === 0) envoyerMeubles();
       if (tic % 1200 === 0 && D.role === 'h') envoyer(['j', r3(I.dayT || 0)]);
       if (jeu && P.stats && P.stats.shots !== tirs) { tirs = P.stats.shots; if (I.time - tirT > .09) { tirT = I.time; envoyer(['t', P.item]); } }
@@ -1071,7 +1118,7 @@
     if (window.MCDuoMissions) M = window.MCDuoMissions(g, K, { D: D, envoyer: envoyer, ami: function () { return ami; }, nomAmi: nomAmi, dire: dire, annonce: annonce, son: son, monstres: K.monstres,
       defi: function () { return !!defi; }, degager: degager, sansEcho: function (f) { distant++; try { f(); } finally { distant--; } } });
 
-    g.duo = { etat: function () { return { etat: D.etat, role: D.role, mode: D.mode, ami: ami ? { nom: ami.nom, monde: ami.monde, x: ami.x, y: ami.y, z: ami.z, veh: ami.veh, visible: ami.visible, dist: ami.dist, pause: ami.pause, aTerre: ami.aTerre, vie: ami.vie } : null, score: score.slice(), defi: defi ? { type: defi.type, phase: defi.phase, role: defi.role || '', pts: defi.pts || null } : null, invite: !!visite, code: D.lien && D.lien.code, missions: M ? M.etat() : null }; },
+    g.duo = { actif: function () { return D.etat === 'jeu'; }, passager: function () { return M ? M.passager() : null; }, etat: function () { return { etat: D.etat, role: D.role, mode: D.mode, ami: ami ? { nom: ami.nom, monde: ami.monde, x: ami.x, y: ami.y, z: ami.z, veh: ami.veh, retard: Math.round(ami.retard + RETARD), visible: ami.visible, dist: ami.dist, pause: ami.pause, aTerre: ami.aTerre, vie: ami.vie } : null, score: score.slice(), defi: defi ? { type: defi.type, phase: defi.phase, role: defi.role || '', pts: defi.pts || null } : null, invite: !!visite, code: D.lien && D.lien.code, missions: M ? M.etat() : null }; },
       inviter: function () { demarrer('h'); }, rejoindre: entrer, quitter: function () { if (D.etat !== 'off') { envoyer(['b']); arreter('moi'); } },
       signe: signe, montrer: montrer, retrouver: rejoindre, defi: proposer,
       // pour les autres fichiers du jeu : est-on deux ici, qui viser, mon rôle, partager un avancement
