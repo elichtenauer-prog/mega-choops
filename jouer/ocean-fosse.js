@@ -389,7 +389,8 @@
       // une partie vient d'être chargée : personne ne reste coincé dans la Fosse
       if (charge && I.mode === 'playing') {
         charge = false;
-        if (O.dansFosse && !AB.act) { if (pl.vehicle) g.vehicles.exit(true); O.tp(RETOUR.x + .5, 23.3, RETOUR.z + .5, 0); O.s.air = O.airMax(); O.toast('⚓ Le Commandant Hublot t\'a remonté à la plateforme', '#ffd34d'); }
+        if (O.dansFosse && !AB.act && p.x < -3200 && OC.atlantide) { var as = OC.atlantide.module.asc; O.tp(as.x, as.y + .2, as.z + 3, 0); O.s.air = O.airMax(); O.toast('🐠 Te voilà au petit dôme d\'Atlantis. L\'ascenseur t\'attend', '#ffd34d'); }
+        else if (O.dansFosse && !AB.act) { if (pl.vehicle) g.vehicles.exit(true); O.tp(RETOUR.x + .5, 23.3, RETOUR.z + .5, 0); O.s.air = O.airMax(); O.toast('⚓ Le Commandant Hublot t\'a remonté à la plateforme', '#ffd34d'); }
         if (!conduit || sub.fosse) { if (hyp(sp.x - QUAI.x, sp.z - QUAI.z) > 70 || sub.fosse) sub.reset(); }
         this.sync(O); return;
       }

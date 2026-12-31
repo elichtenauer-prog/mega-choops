@@ -386,12 +386,7 @@
     },
     // la berceuse : 4 notes à refaire dans le même ordre, 3 tours
     berceuse: function (O) {
-      var m = this, s = this.s; if (this.panneau) return; var suite = [], tour = 0, i = 0, bloque = true;
-      var el = this.ouvrir('🎻 LA BERCEUSE DE BARNABÉ', 'Écoute, puis rejoue les notes dans le même ordre'), z = document.createElement('div'); z.className = 'ab-n'; var B = ['#ff7a6a', '#ffd34d', '#5fe0a8', '#6fb8ff'].map(function (c, n) { var b = document.createElement('button'); b.style.background = c; b.textContent = '♪'; b.addEventListener('click', function () { if (!bloque) jouer(n); }); z.append(b); return b; }); el.append(z);
-      function son(n, d) { AB.note(O, NOTES[n], NOTES[n] * .998, d || .7, .16, 'triangle', 4000); B[n].classList.add('on'); setTimeout(function () { B[n].classList.remove('on'); }, 330); }
-      function montrer() { bloque = true; i = 0; if (suite.length < 3 + tour) while (suite.length < 3 + tour) suite.push(bas(alea() * 4)); suite.forEach(function (n, k) { setTimeout(function () { if (m.panneau === el) { son(n); if (k === suite.length - 1) setTimeout(function () { bloque = false; }, 380); } }, 700 + k * 560); }); }
-      function jouer(n) { son(n); if (n !== suite[i]) { bloque = true; O.son('hit'); setTimeout(function () { if (m.panneau === el) montrer(); }, 700); return; } if (++i === suite.length) { tour++; if (tour >= 3) { bloque = true; setTimeout(function () { if (m.panneau !== el) return; m.fermer(O); m.amis(O); }, 600); } else { bloque = true; setTimeout(montrer, 500); } } }
-      montrer(); void s;
+      var m = this; AB.simon(O, '🎻 LA BERCEUSE DE BARNABÉ', 'Écoute, puis rejoue les notes dans le même ordre', 3, function () { m.amis(O); });
     },
     // le code du coffre : 4 roues
     code: function (O) {
@@ -411,9 +406,9 @@
     attaque: function (O) {
       var s = this.s, b = this.bernard, q = pb(222, 32, 0), m = this;
       AB.cine('titanic-pilleurs', [
-        { duree: 4.6, de: { p: [b.x - 17, b.y + 8, b.z + 15], l: [b.x, b.y + 7, b.z], f: 50 }, a: { p: [b.x - 15, b.y + 7, b.z + 13], l: [b.x, b.y + 7, b.z], f: 48 }, qui: 'Barnabé', texte: '« Merci, vieil ami, garde mon trésor pour quelqu\'un de gentil. » Il a pensé à moi... Oh ! Tu entends ces petites pattes ?' },
+        { duree: 4.6, de: { p: [b.x - 17, b.y + 8, b.z + 15], l: [b.x, b.y + 7, b.z], f: 50 }, a: { p: [b.x - 15, b.y + 7, b.z + 13], l: [b.x, b.y + 7, b.z], f: 48 }, qui: 'Barnabé', texte: '« Merci, vieil ami, garde mon trésor pour quelqu\'un de gentil. » Il a pensé à moi... Oh ! Tu entends ces petites pattes ?', debut: function () { b.film = 1; b.yaw = Math.atan2(17, -15); } },
         { duree: 4.2, secousse: .15, de: { p: [q.x - 24, q.y + 14, q.z + 18], l: [q.x, q.y, q.z], f: 62 }, a: { p: [q.x - 14, q.y + 7, q.z + 12], l: [q.x, q.y, q.z], f: 54 }, texte: 'Les pilleurs d\'épaves ! Des crabes-boulons montent sur le pont avant !', debut: function () { O.son('wave', { pitch: .6 }); } }
-      ], function () { s.q = max(s.q, 7); O.popup({ title: 'TOUS SUR LE PONT !', text: '⚔️ Défends le Titanic avec Barnabé : 3 vagues de crabes-boulons', color: '#ff9a5a', legendary: true }); O.sync(); O.sauver(); void m; });
+      ], function () { b.film = 0; s.q = max(s.q, 7); O.popup({ title: 'TOUS SUR LE PONT !', text: '⚔️ Défends le Titanic avec Barnabé : 3 vagues de crabes-boulons', color: '#ff9a5a', legendary: true }); O.sync(); O.sauver(); void m; });
     },
     pillage: function (dt, O) {
       var s = this.s, L = this.pilleurs || (this.pilleurs = []), b = this.bernard, p = O.game.player.pos, q = pb(222, 30, 0), vif = L.filter(function (e) { return !e.dead; }), m = this; if (!OC.betes) return;

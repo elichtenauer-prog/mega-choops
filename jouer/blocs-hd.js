@@ -598,7 +598,7 @@
         skM.uniforms.bottom.value.lerp(brume, 0.75 * jour); skM.uniforms.top.value.lerp(azur, 0.7 * jour); S.fog.color.lerp(brouillard.copy(skM.uniforms.bottom.value).lerp(peche, 0.58), 0.8 * jour);
         R.toneMappingExposure *= 1 - 0.07 * jour; g.clouds.material.color.setRGB(0.68, 0.64, 0.60).multiplyScalar(1 - 0.6 * g.night); g.clouds.material.emissiveIntensity *= 0.85;
       }
-      Uc.uNua.value = iles ? 1 - g.night * 0.55 : 0;
+      Uc.uNua.value = iles ? (window.MCOcean && MCOcean.abysses && MCOcean.abysses.act ? (g.camera.position.y < MCOcean.abysses.act.niveau ? 0 : .3) : 1 - g.night * 0.55) : 0;
       U.uCielH.value.copy(skM.uniforms.top.value); U.uCielB.value.copy(skM.uniforms.bottom.value); U.uSolC.value.copy(g.sun.color).multiplyScalar(g.sun.intensity);
     };
 

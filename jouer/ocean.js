@@ -304,7 +304,7 @@
     // la lumière sous l'eau
     var tp0 = game.targetPalette.bind(game); game.targetPalette = function () { var p = tp0(); self.palActive = false; if (I.world !== 'iles') return p; try { return self.palette(p); } catch (e) { return p; } };
     // sous l'eau, la nuit du jeu ne doit pas rallonger la vue : on assombrit nous-mêmes (voir palette)
-    var di0 = game.dayInfo.bind(game); this.jour = di0; game.dayInfo = function () { var d = di0(); if (self.enCiel && self.palActive) { d.night = 0; d.dusk = 0; } return d; };
+    var di0 = game.dayInfo.bind(game); this.jour = di0; game.dayInfo = function () { var d = di0(); if (self.palActive && (self.enCiel || (OC.abysses && OC.abysses.act))) { d.night = 0; d.dusk = 0; } return d; };
     var as0 = game.applySky.bind(game); game.applySky = function (t) { self.enCiel = true; try { return as0(t == null ? 1 : t); } finally { self.enCiel = false; if (self.cielOff && game.clouds && I.world === 'iles') game.clouds.visible = false; } };
     var mz0 = game.musicZone && game.musicZone.bind(game); if (mz0) game.musicZone = function () { var z = mz0(); if (I.world !== 'iles' || z === 'menu' || z === 'boss') return z; return self.dansFosse ? 'secret' : self.teteSousEau ? 'glace' : z; };
     // revenir à la vie au bord de l'eau quand on était en mer
