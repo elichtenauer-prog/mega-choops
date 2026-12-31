@@ -41,8 +41,10 @@
   function u(v) { return { value: v }; }
   function ici(t) { return { get value() { if (I.world !== 'iles') t[0] = 0; return t; } }; }   // éteint tout seul dans les autres mondes
 
-  // ==============================================================================  //  1. LA PETITE IMAGE DE BRUIT (elle se répète sans bord) : pentes des vaguelettes, hauteur, filet de lumière
-  // ==============================================================================  function texture(data, n, repete) {
+  // =====================================================================================
+  //  1. LA PETITE IMAGE DE BRUIT (elle se répète sans bord) : pentes des vaguelettes, hauteur, filet de lumière
+  // =====================================================================================
+  function texture(data, n, repete) {
     var Tx = Object.getPrototypeOf(K.CanvasTex), t = new Tx({ data: data, width: n, height: n });
     t.isDataTexture = true; t.flipY = false; t.unpackAlignment = 1; t.magFilter = 1006; t.minFilter = repete ? 1008 : 1006; t.generateMipmaps = !!repete; t.wrapS = t.wrapT = repete ? 1000 : 1001; t.needsUpdate = true; return t;
   }
@@ -79,8 +81,10 @@
     var t = texture(d, n, true); t.anisotropy = tel ? 2 : 8; return t;
   }
 
-  // ==============================================================================  //  2. LES CARTES DE PROFONDEUR : rouge = profondeur (0 à 21 m), vert = distance au bord (0 à 32 m), bleu = il y a de l'eau, alpha = mer (255) ou eau douce (0)
-  // ==============================================================================  function doux(x, z) { return hyp(x - OC.REG.DESERT.x, z - OC.REG.DESERT.z) < OC.REG.DESERT.r - 22 ? 0 : 255; }
+  // =====================================================================================
+  //  2. LES CARTES DE PROFONDEUR : rouge = profondeur (0 à 21 m), vert = distance au bord (0 à 32 m), bleu = il y a de l'eau, alpha = mer (255) ou eau douce (0)
+  // =====================================================================================
+  function doux(x, z) { return hyp(x - OC.REG.DESERT.x, z - OC.REG.DESERT.z) < OC.REG.DESERT.r - 22 ? 0 : 255; }
   // à partir de prof (en m, négatif = terre) : la distance au bord, puis la profondeur adoucie. L'étape 0 à 4 permet de répartir sur plusieurs images.
   function etape(C, e) {
     var n = C.n, p = C.p, d = C.d, i, j, q, v, D = 1.414;
@@ -140,8 +144,10 @@
     if (C.e > 4) { C.e = -1; C.quand = T; }
   }
 
-  // ==============================================================================  //  3. LES PROGRAMMES DE DESSIN (tout est calculé par rapport à la caméra : pas de tremblement sur téléphone)
-  // ==============================================================================  // trois couches de vaguelettes : taille en mètres, angle, vitesse
+  // =====================================================================================
+  //  3. LES PROGRAMMES DE DESSIN (tout est calculé par rapport à la caméra : pas de tremblement sur téléphone)
+  // =====================================================================================
+  // trois couches de vaguelettes : taille en mètres, angle, vitesse
   var COUCHES = [{ s: 34, a: .35, vx: .010, vz: .006 }, { s: 12.7, a: -.62, vx: -.020, vz: .026 }, { s: 4.6, a: 1.17, vx: .045, vz: -.030 }];
   // quatre houles : direction, longueur, part
   var HOULE = [[.35, 27, .42], [1.05, 17.5, .27], [-.55, 11.3, .19], [2.0, 7.4, .12]];
@@ -251,8 +257,10 @@
     'vec3 eO=uCl*uLum*(.8+.35*eA.b+.9*eL);outgoingLight=mix(eO,eC,eF)+uSunC*eG;diffuseColor.a=mix(.70,1.,eF);}\n#include <opaque_fragment>'
   ].join('\n');
 
-  // ==============================================================================  //  4. CONSTRUIRE (une fois, pendant le menu)
-  // ==============================================================================  function nappe() {   // une grille fine (cases de 2 m, 128 m de côté) puis trois anneaux qui s'agrandissent jusqu'à 420 m : aucun trou
+  // =====================================================================================
+  //  4. CONSTRUIRE (une fois, pendant le menu)
+  // =====================================================================================
+  function nappe() {   // une grille fine (cases de 2 m, 128 m de côté) puis trois anneaux qui s'agrandissent jusqu'à 420 m : aucun trou
     var n = tel ? 48 : 128, c = tel ? 2.5 : 1, d = n / 2 * c, P = [], X = [], i, j, k, a, b;
     for (j = 0; j <= n; j++) for (i = 0; i <= n; i++) P.push(i * c - d, 0, j * c - d);
     for (j = 0; j < n; j++) for (i = 0; i < n; i++) { a = j * (n + 1) + i; X.push(a, a + n + 1, a + 1, a + 1, a + n + 1, a + n + 2); }
@@ -330,8 +338,10 @@
     if (!M.on) { M.rayons.visible = M.grains.visible = false; U.uCau.value[0] = 0; M.ond.value[0] = 0; }
   }
 
-  // ==============================================================================  //  5. À CHAQUE IMAGE
-  // ==============================================================================  function lum(c) { return c.r * .3 + c.g * .59 + c.b * .11; }
+  // =====================================================================================
+  //  5. À CHAQUE IMAGE
+  // =====================================================================================
+  function lum(c) { return c.r * .3 + c.g * .59 + c.b * .11; }
   function avantDessin(cam) {   // juste avant de dessiner la nappe : la vraie position de la caméra
     var p = cam.position, s = M.surface, a, i, q, t = T, c = M.pas, G = M.G, F = M.F; if (cam.parent && cam.parent.type !== 'Scene') p = c0.setFromMatrixPosition(cam.matrixWorld);
     var sx = Math.round(p.x / c) * c, sz = Math.round(p.z / c) * c, e = s.matrixWorld.elements; e[12] = sx; e[13] = MER; e[14] = sz;
