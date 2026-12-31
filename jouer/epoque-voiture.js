@@ -88,7 +88,7 @@
       var s = this.s, p = O.game.player.pos, d = hyp(p.x - HO.x, p.z - HO.z), self = this; if (s.ok && !this.voiture) this.garer(); if (this.voiture) s.choix = this.voiture.choix; this.cadran.visible = d < 320; if (!this.cadran.visible) return;
       if (this.ta == null || (this.ta -= dt) < 0) { this.ta = 2; this.ont = EPO.map(function (e) { return finies(e.id); }); } this.tour = max(0, (this.tour || 0) - dt); this.h = (this.h || 0) + dt * (this.tour > 0 ? 30 : 1);
       this.aig.forEach(function (a, i) { a.visible = self.ont[i]; a.rotation.x = -(s.fin ? self.h * [.002, .02, TAU / 60][i] + i : .4 + i * 2); });
-      if (!s.vu && d < 130 && !this.eclair) { this.eclair = 1; O.toast('⏰ Une horloge arrêtée ? Va voir la Professeure Tocante, à l\'atelier du temps', '#7fe0ff', true); }
+      if (!s.vu && d < 130 && !this.eclair) { this.eclair = 1; O.toast('⏰ L\'horloge est arrêtée ! Parle à Tocante', '#7fe0ff', true); }
       // en duo : l'ami est parti dans une époque, on peut le suivre
       var a = O.game.duo && O.game.duo.etat(), m = a && a.ami && a.etat === 'jeu' && a.ami.monde, e = m && EPO.filter(function (q) { return q.id === m; })[0]; if (e && d < 60 && !O.game.player.vehicle && O.pressE('rejoindre ton ami : ' + e.nom + ' ' + e.ico)) MM.aller(e.id, { retour: { x: ROUTE.x + 5, y: this.y + .3, z: ROUTE.z + 6, yaw: -PI / 2 } });
     }
