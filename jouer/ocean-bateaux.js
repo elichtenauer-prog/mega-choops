@@ -90,7 +90,8 @@
     for (x = RX - 3; x <= RX + 3; x++) { S(x, 26, RZ + 3, (x & 1) ? v.SNOW : NOIR); S(x, 25, RZ + 3, (x & 1) ? NOIR : v.SNOW); }
     S(RX + 4, 22, RZ - 3, PL); S(RX + 4, 22, RZ - 2, WD);
 
-    // ---- le porte-avions ----
+    // ---- le porte-avions (l'ancien, en blocs : seulement si le grand navire de navire-plan.js n'est pas là) ----
+    if (!OC.navireModele) {
     var CX = PA.x, CZ = PA.z, ROUTE = v.ROAD || GRIS, h;
     for (w = -48; w <= 48; w++) {
       h = hwPA(w);
@@ -115,7 +116,8 @@
     B(CX + 8, 34, CZ - 9, CX + 12, 36, CZ - 1, GRIS); B(CX + 8, 35, CZ - 8, CX + 8, 35, CZ - 2, v.WINDOW); B(CX + 9, 35, CZ - 1, CX + 11, 35, CZ - 1, v.WINDOW); B(CX + 9, 35, CZ - 9, CX + 11, 35, CZ - 9, v.WINDOW); B(CX + 12, 35, CZ - 8, CX + 12, 35, CZ - 2, v.WINDOW);
     B(CX + 8, 37, CZ - 9, CX + 12, 37, CZ - 1, v.SNOW); for (y = 38; y <= 43; y++) S(CX + 10, y, CZ - 5, GRIS); S(CX + 10, 44, CZ - 5, LAMPE);
     B(CX + 8, 28, CZ - 4, CX + 8, 29, CZ - 4, v.GATE || NOIR);
-    C.poi.pa = { x: CX, z: CZ };
+    }
+    C.poi.pa = { x: PA.x, z: PA.z };
 
     // ---- l'Île du Crâne : le rocher en forme de crâne ----
     var IX = ILE.x, IZ = ILE.z; C.poser(IX - 8, IZ - 8, IX + 8, IZ + 8);
@@ -371,7 +373,7 @@
       [.1, 2.2, .1, X0 + 14, 24.1, PZ + 8.3, BOIS], [.1, 2.2, .1, X0 + 17, 24.1, PZ + 8.3, BOIS], [3.1, 1.4, .04, X0 + 15.5, 24.3, PZ + 8.3, 0x6a8a6a]]));
     M.decors.push(etiquette('⚓ PORT DES COQUILLAGES', X0 + 12.5, 30.6, PZ - 2, 2.4, '#ffd34d'), etiquette('🤿 Chez Mamie Bernique', X0 + 12, 27.9, PZ + 4.6, 1.5, '#9fe8ff'), etiquette('⚓ Port des Sables', SX + 20.5, 27.5, REG.SABLE_Z, 1.7, '#ffd34d'), etiquette('🏁 Circuit des Bouées', RX, 29, RZ + 3, 1.8, '#7cf0ff'));
     // le porte-avions : radar, antennes, numéro, flèches du pont
-    M.decors.push(decor(CX, CZ, [[3, .2, .6, 10, 38.4, -7.5, 0xa8b0ba], [.2, 1, .2, 10, 37.9, -7.5, 0x5a626c], [.1, 3, .1, 11.5, 39.5, -2, 0x5a626c], [.1, 2.4, .1, 9, 39.2, -2.5, 0x5a626c], [.05, .8, 1.2, 10, 43.2, -4.2, 0x2a6ac8], [.05, .4, 1.2, 10, 42.6, -4.2, BLANC],
+    if (!OC.navireModele) M.decors.push(decor(CX, CZ, [[3, .2, .6, 10, 38.4, -7.5, 0xa8b0ba], [.2, 1, .2, 10, 37.9, -7.5, 0x5a626c], [.1, 3, .1, 11.5, 39.5, -2, 0x5a626c], [.1, 2.4, .1, 9, 39.2, -2.5, 0x5a626c], [.05, .8, 1.2, 10, 43.2, -4.2, 0x2a6ac8], [.05, .4, 1.2, 10, 42.6, -4.2, BLANC],
       [.3, .02, 3, -4.5, 28.02, -26, 0xffd34d], [1.4, .02, .3, -4.5, 28.02, -24.6, 0xffd34d, 0, .6, 0], [.3, .02, 3, -4.5, 28.02, -10, 0xffd34d], [1.4, .02, .3, -4.5, 28.02, -8.6, 0xffd34d, 0, .6, 0],
       [1.6, .9, 2.4, 5, 28.45, 26, 0xffd34d], [1.2, .5, 1, 5, 29.1, 26.4, 0x30343c], [.3, .5, .5, 4.2, 28.25, 25.2, FER], [.3, .5, .5, 5.8, 28.25, 25.2, FER], [.3, .5, .5, 4.2, 28.25, 26.9, FER], [.3, .5, .5, 5.8, 28.25, 26.9, FER],
       [.1, 1.6, .5, 7.94, 30, 0, BLANC], [.1, .3, 1, 7.94, 30.65, -.25, BLANC], [.1, 1.6, .5, 7.94, 30, -9.6, BLANC], [.1, 1.6, .5, 7.94, 30, -10.6, BLANC], [.1, .3, 1.5, 7.94, 30.65, -10.1, BLANC], [.1, .3, 1.5, 7.94, 29.35, -10.1, BLANC]]));
@@ -660,7 +662,7 @@
       if (pres && !s.vu[pres] && O.I.mode === 'playing') {
         s.vu[pres] = 1;
         if (pres === 'port') O.popup({ title: 'LE PORT DES COQUILLAGES', text: '⚓ Des bateaux à piloter, un capitaine, et la boutique de Mamie Bernique', sub: 'Parle au capitaine Bigorneau, sur le quai', color: '#ffd34d' });
-        else if (pres === 'pa') O.popup({ title: 'LE PORTE-AVIONS', text: '✈️ Le Goéland, le plus grand navire de la mer !', sub: 'Monte par le ponton (côté ouest), puis par l\'escalier du hangar', color: '#cfe8ff' });
+        else if (pres === 'pa') O.popup({ title: OC.navireModele ? 'LE GOÉLAND' : 'LE PORTE-AVIONS', text: '✈️ Le Goéland, le plus grand navire de la mer !', sub: OC.navireModele ? '180 mètres, 4 niveaux, une vraie base militaire ! Monte par le ponton et parle au Commandant' : 'Monte par le ponton (côté ouest), puis par l\'escalier du hangar', color: '#cfe8ff' });
         else if (pres === 'ile') O.popup({ title: "L'ÎLE DU CRÂNE", text: '💀 Le repaire des pirates du Requin Noir', sub: s.ami ? 'Barbe-Corail t\'attend sur le pont de son galion' : 'Un grand galion noir est amarré au ponton', color: '#ff9a8a' });
         else if (pres === 'bouees') O.popup({ title: 'LE CIRCUIT DES BOUÉES', text: '🏁 Une course chronométrée en bateau de course', sub: 'Parle à Zélie Turbine, sur le radeau', color: '#7cf0ff' });
       }
@@ -677,7 +679,7 @@
     if (M.course) majCourse(dt, O);
     if (s.am === 1 || s.am === 3 || M.anneaux || M.cibles) { if (O.dist(PA.x, PA.z) < 420) majAmirale(dt, O); else { if (M.anneaux) cacherAnneaux(); if (M.cibles) finCibles(); } }
   }
-  OC.bateaux = M;
+  OC.bateaux = M; M.REG = REG;
   /* FAIT : ports, bateaux (5 types, 9 bateaux), porte-avions + avion/jet/hélico + 2 missions, Requin Noir mobile + amitié (perroquet ou canon),
      Île du Crâne + galion en blocs + 4 épreuves + boussole + trésor, Circuit des Bouées + médailles.
      RESTE / FRAGILE : pas de carte ni de boussole à l'écran pour trouver les lieux lointains (on suit les rayons) ; les marches dans l'eau se montent en tapotant Espace ;
