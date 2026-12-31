@@ -8,21 +8,25 @@
 
   /* ---------- la matière commune : grain du tissu, peau douce, cuir et métal qui accrochent la lumière ---------- */
   var mat0 = null;
+  // la façon dont chaque matière prend la lumière, commune aux héros sculptés (heros-sculptes.js)
+  M.eclat = {
+    matieres: function (w) { return 'float tP=1.-smoothstep(.0,.12,abs(' + w + '-.25)),tC=1.-smoothstep(.0,.12,abs(' + w + '-.5)),tM=1.-smoothstep(.0,.12,abs(' + w + '-.75)),tH=smoothstep(.88,1.,' + w + '),tT=1.-smoothstep(.0,.12,' + w + ');'; },
+    lumiere: 'vec3 vB=normalize(vViewPosition),nB=normalize(normal);float ri=1.-max(dot(nB,vB),0.);vec3 lB=normalize((viewMatrix*vec4(.35,.8,.32,0.)).xyz);float sp=max(dot(nB,normalize(lB+vB)),0.);' +
+      'float hB=.5+.5*dot(nB,(viewMatrix*vec4(0.,1.,0.,0.)).xyz);outgoingLight+=diffuseColor.rgb*pow(ri,2.6)*hB*(.42+tP*.3);' +
+      'outgoingLight+=tP*diffuseColor.rgb*vec3(.20,.09,.06)*(1.-ri)*.55;' +
+      'outgoingLight+=vec3(1.,.97,.9)*(tM*pow(sp,46.)*.75+tC*pow(sp,22.)*.16+tH*pow(sp,18.)*.14+tP*pow(sp,16.)*.05)*(.25+dot(outgoingLight,vec3(.4)));' +
+      'outgoingLight=mix(outgoingLight,outgoingLight*.75+diffuseColor.rgb*mix(vec3(.12,.11,.10),vec3(.95,1.,1.1),smoothstep(.25,.9,hB+(nB.x)*.18))*.5,tM*.6);\n'
+  };
   M.matiere = function () {
     if (mat0) return mat0; var K = _.kit(), m = mat0 = new K.Lambert({ vertexColors: true });
     m.onBeforeCompile = function (s) {
       s.vertexShader = 'attribute vec4 aE;varying vec4 vE;varying vec3 vO;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvE=aE;vO=position;');
       s.fragmentShader = 'varying vec4 vE;varying vec3 vO;\n' + (tel ? '' : 'float hH(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}\nfloat nH(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hH(i),hH(i+vec3(1,0,0)),f.x),mix(hH(i+vec3(0,1,0)),hH(i+vec3(1,1,0)),f.x),f.y),mix(mix(hH(i+vec3(0,0,1)),hH(i+vec3(1,0,1)),f.x),mix(hH(i+vec3(0,1,1)),hH(i+vec3(1,1,1)),f.x),f.y),f.z);}\n') +
-        s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nfloat tP=1.-smoothstep(.0,.12,abs(vE.w-.25)),tC=1.-smoothstep(.0,.12,abs(vE.w-.5)),tM=1.-smoothstep(.0,.12,abs(vE.w-.75)),tH=smoothstep(.88,1.,vE.w),tT=1.-smoothstep(.0,.12,vE.w);' +
-          (tel ? '' : 'diffuseColor.rgb*=1.+tT*((nH(vO*vec3(150.,210.,150.))-.5)*.16+(nH(vO*22.)-.5)*.13)+tC*(nH(vO*60.)-.5)*.2+tH*(nH(vO*vec3(120.,14.,120.))-.5)*.20;'))
-          .replace('#include <opaque_fragment>', 'vec3 vB=normalize(vViewPosition),nB=normalize(normal);float ri=1.-max(dot(nB,vB),0.);vec3 lB=normalize((viewMatrix*vec4(.35,.8,.32,0.)).xyz);float sp=max(dot(nB,normalize(lB+vB)),0.);' +
-            'float hB=.5+.5*dot(nB,(viewMatrix*vec4(0.,1.,0.,0.)).xyz);outgoingLight+=diffuseColor.rgb*pow(ri,2.6)*hB*(.42+tP*.3);' +
-            'outgoingLight+=tP*diffuseColor.rgb*vec3(.20,.09,.06)*(1.-ri)*.55;' +
-            'outgoingLight+=vec3(1.,.97,.9)*(tM*pow(sp,46.)*.75+tC*pow(sp,22.)*.16+tH*pow(sp,18.)*.14+tP*pow(sp,16.)*.05)*(.25+dot(outgoingLight,vec3(.4)));' +
-            'outgoingLight=mix(outgoingLight,outgoingLight*.75+diffuseColor.rgb*mix(vec3(.12,.11,.10),vec3(.95,1.,1.1),smoothstep(.25,.9,hB+(nB.x)*.18))*.5,tM*.6);' +
-            'outgoingLight+=vE.rgb;\n#include <opaque_fragment>');
+        s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + M.eclat.matieres('vE.w') +
+          (tel ? '' : 'diffuseColor.rgb*=1.+tT*((nH(vO*vec3(150.,210.,150.))-.5)*.16+(nH(vO*22.)-.5)*.13)+tC*(nH(vO*60.)-.5)*.2+tH*(nH(vO*vec3(120.,14.,120.))-.5)*.20;{float us=(tT+tC)*smoothstep(.35,.75,nH(vO*9.)*.6+nH(vO*24.)*.4);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.30,.215,.13),us*(.07+.34*smoothstep(.62,.0,vO.y)));diffuseColor.rgb*=1.-(tT+tC)*.16*(nH(vO*13.+4.)-.3);}'))
+          .replace('#include <opaque_fragment>', M.eclat.lumiere + 'outgoingLight+=vE.rgb;\n#include <opaque_fragment>');
     };
-    m.customProgramCacheKey = function () { return 'mcHeros2' + tel; }; m.userData.mcHeros = 1; return m;
+    m.customProgramCacheKey = function () { return 'mcHeros3' + tel; }; m.userData.mcHeros = 1; return m;
   };
 
   /* ---------- lire une pièce de l'ancien modèle ---------- */
@@ -220,7 +224,7 @@
     F.tuyau(N([[0, H + .30, -.198], [0, H + .39, -.165], [0, H + .462, -.08], [0, H + .492, .02], [0, H + .46, .12], [0, H + .37, .185]], [[0, H + .30, -.198], [0, H + .44, -.11], [0, H + .492, .02], [0, H + .37, .185]]).map(function (p) { return p.concat([.013]); }), 6, cl, { part: 'tete', m: METAL, haut: [1, 0, 0] });
   }
   M.heros = function (m, cache) {
-    var u = m.userData, mm = u.mats, F = new _.Forme(1), nu = u.deco.visible && u.body.material === mm.jacket, v = u.variant || 0, C = _.carte(MES, 1), pris = new Set(), limbes = [m, u.head, u.armL, u.armR, u.legL, u.legR], bout = u.bqM || {};
+    var u = m.userData, mm = u.mats, F = new _.Forme(1); F.sculptes = []; var nu = u.deco.visible && u.body.material === mm.jacket, v = u.variant || 0, C = _.carte(MES, 1), pris = new Set(), limbes = [m, u.head, u.armL, u.armR, u.legL, u.legR], bout = u.bqM || {};
     function dit(l) { (l || []).forEach(function (x) { if (x) pris.add(x); }); }
     dit([u.body, u.vest, u.pack, u.scarf, u.scarfTail]); dit(u.armMeshes); dit(u.legMeshes); dit(u.decoLimbs); u.deco.traverse(function (x) { pris.add(x); }); u.cap.traverse(function (x) { pris.add(x); }); u.visor.traverse(function (x) { pris.add(x); });
     var bottes = [], semelles = [], gan = []; ['armL', 'armR', 'legL', 'legR'].forEach(function (k) { u[k].children.forEach(function (x) { if (!x.isMesh || pris.has(x)) return; pris.add(x); (k[0] === 'a' ? gan : x.position.y < -.7 ? semelles : bottes).push(x); }); });
@@ -229,11 +233,14 @@
     var peau = mm.skin.color, casque = u.helmet.visible, ferme = casque;
     u.head.traverse(function (x) { if (x.isMesh && x.visible && !pris.has(x) && x.geometry.boundingBox == null) x.geometry.computeBoundingBox(); });
     var iris = [mm.iris.color, 0x9a6228, 0x4f8294, 0x8a5426][v], PAL = nu && [null, { jacket: 0xc9402f, sleeve: 0xc9402f, cuff: 0xc9402f }, null, { vest: 0x64499f, jacket: 0xe4b143, sleeve: 0xe4b143, cuff: 0xe4b143, scarf: 0x45aeb5, emblem: 0x45aeb5 }][v]; if (PAL) { mm = Object.assign({}, mm); Object.keys(PAL).forEach(function (k) { mm[k] = { color: new (_.kit().Couleur)(PAL[k]) }; }); }
-    if (nu) HAB[v](F, mm);
+    var sculpte = nu && u.cap.visible && !casque && M.demander; if (sculpte) { M.demander(v); if (M.pret(v)) F.sculptes.push({ v: v }); else sculpte = false; }
+    var blinde = !nu && u.pads[0].visible && M.demander; if (blinde) { M.demander(4); blinde = M.pret(4); }
+    var visageS = !sculpte && !casque && !u.cap.visible && M.demander; if (visageS) { M.demander(5 + v); visageS = M.pret(5 + v); if (visageS) F.sculptes.push({ v: 5 + v }); }
+    if (sculpte) { } else if (nu) HAB[v](F, mm);
     else {
       var tb = etoffe(F, u.body.material, {}), tm = etoffe(F, u.armMeshes[0].material, {}), tj = etoffe(F, u.legMeshes[0].material, {}), tg = etoffe(F, u.vest.material, {}), ar = casque || u.pads[0].visible ? METAL : TISSU; if (u.pads[0].visible) [tb, tm, tj, tg].forEach(function (t) { if (t.texture) { t.col = fonce(moyenne(t.texture), .8); t.texture = null; } });
-      if (tb.texture) { tb.m = ar; } TX_(F, tb, function () { SC.torse(F, tb.col, { bas: tb.texture ? null : tj.col, m: ar, lueur: tb.lueur }); }); if (u.vest.material !== u.body.material) TX_(F, tg, function () { F.tour(_.P_TORSE, N([[1.02, .002], [1.023, .012], [1.1, .012], [1.2, .012], [1.3, .012], [1.36, .012], [1.395, 0]], [[1.02, .002], [1.023, .012], [1.2, .012], [1.35, .012], [1.395, 0]]), N(20, 12), tg.col, { part: 'corps', m: ar, lueur: tg.lueur }); });
-      deux(function (s) {
+      if (tb.texture) { tb.m = ar; } if (!blinde) { TX_(F, tb, function () { SC.torse(F, tb.col, { bas: tb.texture ? null : tj.col, m: ar, lueur: tb.lueur }); }); if (u.vest.material !== u.body.material) TX_(F, tg, function () { F.tour(_.P_TORSE, N([[1.02, .002], [1.023, .012], [1.1, .012], [1.2, .012], [1.3, .012], [1.36, .012], [1.395, 0]], [[1.02, .002], [1.023, .012], [1.2, .012], [1.35, .012], [1.395, 0]]), N(20, 12), tg.col, { part: 'corps', m: ar, lueur: tg.lueur }); });
+      } if (!blinde) deux(function (s) {
         TX_(F, tm, function () { SC.bras(F, s, tm.col, { m: ar, lueur: tm.lueur }); }); TX_(F, tj, function () { SC.jambe(F, s, tj.col, { m: ar, lueur: tj.lueur }); });
         var g = gan[0] ? etoffe(F, gan[0].material, {}) : { col: peau }, estPeau = gan[0] && gan[0].material === mm.skin; SC.main(F, s, g.texture ? moyenne(g.texture) : g.col, estPeau ? PEAU : CUIR);
         var bm = bottes[0] ? etoffe(F, bottes[0].material, {}) : { col: [.2, .1, .05] }, sm = semelles[0] ? etoffe(F, semelles[0].material, {}) : { col: [.8, .8, .8] }; SC.chaussure(F, s, bm.texture ? moyenne(bm.texture) : bm.col, sm.texture ? moyenne(sm.texture) : sm.col, { haut: u.pads[0].visible ? .13 : .24, lueur: bm.lueur, lueurS: sm.lueur });
@@ -241,12 +248,12 @@
       if (u.pack.visible) sac(F, etoffe(F, u.pack.material).col, mm.strap.color, mm.metal.color, null, u.pads[0].visible);
       if (u.scarf.visible && !casque) echarpe(F, mm.scarf.color, u.scarfTail.visible);
     }
-    if (!nu && u.pads[0].visible) { var vl = u.hVisor.material, lv = lumiere(vl) || [vl.color.r, vl.color.g, vl.color.b], ec = etoffe(F, u.body.material); var cu = ec.texture ? moyenne(ec.texture) : ec.col; if (u.body.material === u.goldArmorMat || cu[0] > cu[2] * 2.6 && cu[1] > cu[2] * 1.7 && cu[1] > cu[0] * .5 && look_(u)) { cu = coul(0xffc42e); } armure(F, cu, lv, casque); dit(u.pads); C = _.carte(Object.assign({}, MES, { pousse: .034 }), 1); dit([u.helmet, u.hVisor, u.hTrim, u.chestGlow, u.chestGlow2]); }
-    SC.cou(F, peau);
-    if (!ferme) {
-      SC.crane(F, peau); SC.nez(F, peau, v === 2 && u.cap.visible ? .5 : v === 0 || v === 2 ? 1 : .88); SC.yeux(F, { peau: peau, iris: iris, poil: mm.hair.color, cils: v === 1 || v === 3, taille: v === 1 || v === 3 ? 1.05 : 1, sourcil: v === 1 || v === 3 ? .85 : 1.1 });
-      if (!(v === 2 && u.cap.visible)) SC.bouche(F, peau); if (u.cap.visible) TETE[v](F, mm);
-      if (v === 0) deux(function (s) { [[.055, .118], [.075, .108], [.068, .126]].forEach(function (p) { SC.pastille(F, s * p[0], p[1], .0042, .0036, .0016, melange(peau, 0x9a4a24, .45), { part: 'tete', m: PEAU, ombre: false, n: 6 }); }); });
+    if (!nu && u.pads[0].visible) { var vl = u.hVisor.material, lv = lumiere(vl) || [vl.color.r, vl.color.g, vl.color.b], ec = etoffe(F, u.body.material); var cu = ec.texture ? moyenne(ec.texture) : ec.col; if (u.body.material === u.goldArmorMat || cu[0] > cu[2] * 2.6 && cu[1] > cu[2] * 1.7 && cu[1] > cu[0] * .5 && look_(u)) { cu = coul(0xffc42e); } if (blinde) { F.sculptes.push({ v: 4, sansTete: !casque, teintes: [cu, fonce(cu, .74), melange(fonce(cu, 1.35), [1, 1, 1], .10), lv] }); } else armure(F, cu, lv, casque); dit(u.pads); C = _.carte(Object.assign({}, MES, { pousse: .034 }), 1); dit([u.helmet, u.hVisor, u.hTrim, u.chestGlow, u.chestGlow2]); }
+    if (!sculpte && !visageS && !(blinde && casque)) SC.cou(F, peau);
+    if (!ferme && !sculpte) {
+      if (!visageS) { SC.crane(F, peau); SC.nez(F, peau, v === 2 && u.cap.visible ? .5 : v === 0 || v === 2 ? 1 : .88); SC.yeux(F, { peau: peau, iris: iris, poil: mm.hair.color, cils: v === 1 || v === 3, taille: v === 1 || v === 3 ? 1.05 : 1, sourcil: v === 1 || v === 3 ? .85 : 1.1 });
+      if (!(v === 2 && u.cap.visible)) SC.bouche(F, peau); } if (u.cap.visible) TETE[v](F, mm);
+      if (v === 0 && !visageS) deux(function (s) { [[.055, .118], [.075, .108], [.068, .126]].forEach(function (p) { SC.pastille(F, s * p[0], p[1], .0042, .0036, .0016, melange(peau, 0x9a4a24, .45), { part: 'tete', m: PEAU, ombre: false, n: 6 }); }); });
     }
     // tout le reste (tenues, armures, chapeaux) est repris et posé sur le corps
     var restes = [], coif = null; u.head.traverse(function (x) { var q = x.userData.mcCoif; if (q && x.visible && x.parent === u.head) { coif = q; q.pieces.forEach(function (y) { pris.add(y); }); } });
@@ -351,7 +358,7 @@
   function copie(m) { var c = copies.get(m); if (!c) { c = m.clone(); c.vertexColors = false; c.onBeforeCompile = m.onBeforeCompile; copies.set(m, c); } return c; }
   // rend une liste de { geo, mat }
   M.pieces = function (F, garde) {
-    var K = _.kit(), r = [], lots = new Set(), a; F.t.forEach(function (t) { if (t.o.texture) lots.add(t.o.texture); });
+    var K = _.kit(), r = [], lots = new Set(), a; (F.sculptes || []).forEach(function (q) { var x = M.sculpture(q, !!garde); if (x) r.push(x); }); F.t.forEach(function (t) { if (t.o.texture) lots.add(t.o.texture); });
     a = F.fin(garde ? function (o) { return !o.texture && garde(o); } : null); if (a.n) r.push({ geo: geo(K, a), mat: M.matiere() });
     lots.forEach(function (t) { var b = F.fin(function (o) { return o.texture === t && (!garde || garde(o)); }); if (b.n) r.push({ geo: geo(K, b), mat: copie(t) }); }); return r;
   };

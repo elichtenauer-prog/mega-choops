@@ -122,14 +122,14 @@
     /* --- lisser, puis poser les os --- */
     var kl = this.neuf ? 1 : vers(dt, mix(26, 60, bouge * (1 - air))); for (i = 0; i < A0; i++) { this.ang[i] += (a[i] - this.ang[i]) * kl; } for (i = 0; i < NB; i++) qe(this.ang[i * 3], this.ang[i * 3 + 1], this.ang[i * 3 + 2], s.q[i]);
     /* --- hauteur du bassin : le pied le plus bas touche le sol --- */
-    s.p[0][0] = -sin(T * .55) * .022 * (1 - bouge) * (S.assis ? 0 : 1); s.p[0][1] = .90; s.p[0][2] = 0; s.fk();
-    if (S.assis) this.haut = -.06; else {
+    s.p[0][0] = -sin(T * .55) * .022 * (1 - bouge) * (S.assis ? 0 : 1); s.p[0][1] = OS[0].r[1]; s.p[0][2] = 0; s.fk();
+    if (S.assis) this.haut = .84 - OS[0].r[1]; else {
       var bas = 9; ['G', 'D'].forEach(function (k) { var q = s.wq[IX['pied' + k]], p = s.wp[IX['pied' + k]]; [[0, -.095, .075], [0, -.095, -.105]].forEach(function (d) { bas = min(bas, p[1] + qv(q, d)[1]); }); var q2 = s.wq[IX['orteils' + k]]; bas = min(bas, s.wp[IX['orteils' + k]][1] + qv(q2, [0, -.03, -.085])[1]); });
       var vol = max(0, cos(4 * PI * (ph - .455))) * mix(.0, mix(.045, .06, sprint), course) * bouge, but = -bas + vol; but = mix(but, .03, max(air, this.nage)); this.haut = this.neuf ? but : this.haut + (but - this.haut) * vers(dt, 38);
     }
     // réception d'un saut : ressort
     if (S.sol && this.solAv === false && this.vyMin < -4) { this.ecV = min(7.5, -this.vyMin * .52); } if (!S.sol) this.vyMin = min(this.vyMin || 0, S.vy); else this.vyMin = 0; this.solAv = S.sol; this.ecV += (-this.ecrase * 150 - this.ecV * 17) * dt; this.ecrase = borne(this.ecrase + this.ecV * dt, -.08, .6);
-    s.p[0][1] = .90 + this.haut; s.fk();
+    s.p[0][1] = OS[0].r[1] + this.haut; s.fk();
 
     /* --- l'arme à feu, tenue à deux mains --- */
     this.vise += ((S.vise && gun ? 1 : 0) - this.vise) * vers(dt, S.vise ? 17 : 5.5); if (S.objet !== this.objet) { this.objet = S.objet; this.chg = 0; } this.chg = min(1, this.chg + dt / .32); this.gun = mix(this.gun || 0, gun ? 1 : 0, this.neuf ? 1 : vers(dt, 14)); this.recul = max(0, this.recul - dt * 9); if (S.tir > (this.tirAv || 0) + .05) this.recul = 1; this.tirAv = S.tir;
@@ -199,7 +199,7 @@
   // mobile.js remet lui-même layers.mask à 1 quand on approche : une pièce remplacée garde donc un calque qui répond toujours « non »
   function calque(x, vu) { if (vu) { if (x.mcL) { x.layers = x.mcL; x.mcL = null; } } else if (!x.mcL) { var L = x.mcL = x.layers, f = Object.create(Object.getPrototypeOf(L)); Object.defineProperty(f, 'mask', { get: function () { return 0; }, set: function (v) { L.mask = v; } }); x.layers = f; } }
   function signature(m) {
-    var u = m.userData, h = 7; function mel(n) { h = (h * 31 + n) | 0; }
+    var u = m.userData, h = 7 + (M.prets ? M.prets(u.variant || 0) : 0); function mel(n) { h = (h * 31 + n) | 0; }
     (function voir(x) { if (x === u.hand || x === u.wings || x.userData.mcAv || x.userData.mcNoeud || x === u.bqAura || x.isSprite || x.isLight) return; if (!x.visible) { mel(3); return; } if (x.isMesh) { mel(x.id); mel(x.material.id || 1); } var c = x.children; for (var i = 0; i < c.length; i++) voir(c[i]); })(m); return h;
   }
   var tmpM, tmpG, tmpV;
@@ -215,9 +215,9 @@
   function accrocher(m, a) {
     var u = m.userData, s = a.s; tmpM = tmpM || new K.Mat4(); tmpG = tmpG || new K.Group();
     function lie(g, os, x, y, z, k) { g.matrixAutoUpdate = false; s.mat(IX[os], g.matrix); tmpG.position.set(x, y, z); tmpG.rotation.set(0, 0, 0); tmpG.scale.setScalar(k); tmpG.updateMatrix(); g.matrix.multiply(tmpG.matrix); g.matrixWorldNeedsUpdate = true; }
-    lie(u.head, 'tete', 0, 1.51, .004, .86); lie(u.armL, 'brasG', -.226, 1.375, 0, .8); lie(u.armR, 'brasD', .226, 1.375, 0, .8); lie(u.legL, 'cuisseG', -.097, .86, 0, 1); lie(u.legR, 'cuisseD', .097, .86, 0, 1);
-    (a.groupes || []).forEach(function (g) { lie(g, 'torse', 0, .15, -.038, .86); });
-    if (u.wings) { var d = a.noeud('dos'); if (u.wings.parent !== d) d.add(u.wings); lie(d, 'torse', 0, .10, -.10, .92); }
+    [['head', 'tete', .86 * _.TT], ['armL', 'brasG', .8], ['armR', 'brasD', .8], ['legL', 'cuisseG', 1], ['legR', 'cuisseD', 1]].forEach(function (q) { var r = OS[IX[q[1]]].r; lie(u[q[0]], q[1], r[0], r[1], r[2], q[2]); });
+    (a.groupes || []).forEach(function (g) { lie(g, 'torse', 0, .24, -.038, .86); });
+    if (u.wings) { var d = a.noeud('dos'); if (u.wings.parent !== d) d.add(u.wings); lie(d, 'torse', 0, .19, -.10, .92); }
     var w = a.noeud('porte'); if (u.hand.parent !== w) { w.add(u.hand); u.hand.position.set(0, 0, 0); } u.hand.rotation.set(PI / 2, 0, 0);
   }
   function animer(m, S, dt) {
@@ -225,7 +225,7 @@
     a.bouge(S, dt); if (!S.gun || S.assis || S.nage) a.enMain(S.incl); var w = a.noeud('porte'); w.visible = !S.mainVide; accrocher(m, a); return a;
   }
   var REPOS = { vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, sol: true, tir: 0, fixe: true };
-  M.pose = function (m, opt) { K = _.kit(); if (!K || !REG.ACTIF) return m; var a = monter(m), S = Object.assign({}, REPOS, { mainVide: !m.userData.hand.children.length, outil: false }, opt); a.neuf = true; a.beau = true; a.t = 3.1; a.clin = 9; for (var i = 0; i < 3; i++) animer(m, S, .016); return a; };
+  M.pose = function (m, opt) { K = _.kit(); if (!K || !REG.ACTIF) return m; var a = monter(m), S = Object.assign({}, REPOS, { mainVide: !m.userData.hand.children.length, outil: false }, opt); a.neuf = true; a.beau = true; a.tic = 5; a.t = 3.1; a.clin = 9; for (var i = 0; i < 3; i++) animer(m, S, .016); return a; };
 
   /* ---------- ce que fait le joueur ---------- */
   var tirT = 9, cpt = {};
@@ -280,7 +280,7 @@
     }
     if (!g.vivant) { g.caches.forEach(function (x) { calque(x, 0); }); a.mailles.forEach(function (x) { x.visible = true; }); g.vivant = true; a.neuf = true; }
     a.bouge(etatPnj(g, a, dt), dt);
-    if (g.extras.length) { tM1 = tM1 || new K.Mat4(); tM2 = tM2 || new K.Mat4(); u.root.updateMatrix(); tM1.copy(u.root.matrix).invert(); tmpG = tmpG || new K.Group(); var S = me.S, e = u.root.scale.x / me.ech; g.extras.forEach(function (q) { var o = q[2], os = q[1]; o.matrixAutoUpdate = false; a.s.mat(IX[os], tM2); if (os === 'tete') tmpG.position.set(0, 1.51 - S.ty * .9, .004); else if (os === 'torse') tmpG.position.set(0, .86 - (S.y0 - me.by) * .9, 0); else tmpG.position.set(OS[IX[os]].r[0], .80 + (S.bl - .08) * e, 0); tmpG.rotation.set(0, 0, 0); tmpG.scale.setScalar(e); tmpG.updateMatrix(); o.matrix.copy(tM1).multiply(tM2).multiply(tmpG.matrix); o.matrixWorldNeedsUpdate = true; }); }
+    if (g.extras.length) { tM1 = tM1 || new K.Mat4(); tM2 = tM2 || new K.Mat4(); u.root.updateMatrix(); tM1.copy(u.root.matrix).invert(); tmpG = tmpG || new K.Group(); var S = me.S, e = u.root.scale.x / me.ech; g.extras.forEach(function (q) { var o = q[2], os = q[1]; o.matrixAutoUpdate = false; a.s.mat(IX[os], tM2); if (os === 'tete') { tmpG.position.set(0, OS[IX.tete].r[1] - S.ty * .9 * _.TT, .004); } else if (os === 'torse') tmpG.position.set(0, .96 - (S.y0 - me.by) * .9, 0); else tmpG.position.set(OS[IX[os]].r[0], OS[IX[os]].r[1] - .06 + (S.bl - .08) * e, 0); tmpG.rotation.set(0, 0, 0); tmpG.scale.setScalar(os === 'tete' ? e * _.TT : e); tmpG.updateMatrix(); o.matrix.copy(tM1).multiply(tM2).multiply(tmpG.matrix); o.matrixWorldNeedsUpdate = true; }); }
   }
   function endormir(g) { if (!g.vivant) return; g.vivant = false; g.caches.forEach(function (x) { calque(x, 1); }); g.a.mailles.forEach(function (x) { x.visible = false; }); (g.extras || []).forEach(function (q) { q[2].matrixAutoUpdate = true; }); }
   function tousLesGens(dt) {

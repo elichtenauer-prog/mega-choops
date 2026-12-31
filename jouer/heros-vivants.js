@@ -48,8 +48,17 @@
     os('paup' + k, 'tete', s * .079, 1.735, 0); os('sourcil' + k, 'tete', s * .08, 1.775, 0); os('iris' + k, 'tete', s * .079, 1.70, 0);
   });
   os('bouche', 'tete', 0, 1.594, -.17); os('pan1', 'cou', .05, 1.42, .13); os('pan2', 'pan1', .06, 1.22, .16); os('nat1', 'tete', 0, 1.78, .19); os('nat2', 'nat1', 0, 1.62, .23);
+  /* =============================== les proportions réalistes (style « aventurier réaliste », 31.12.2026) ===============================
+     Tout est dessiné sur le premier squelette, puis ramené ici à de vraies proportions : tête plus petite, jambes et bras plus longs, corps plus fin. */
+  var TT = .74, Y0 = 1.51, Y1 = 1.585, LX = .92;
+  var ZC = [[0, 0], [.475, .53], [.86, .96], [1.375, 1.47], [1.51, 1.585], [2.51, 2.385]], ZJ = [[0, 0], [.095, .095], [.475, .53], [.86, .96], [1.86, 1.96]], ZB = [[-.135, -.035], [.865, .885], [1.105, 1.165], [1.375, 1.47], [2.375, 2.47]];
+  function palier(T, y, inv) { var a = inv ? 1 : 0, b = 1 - a, i = 0; while (i < T.length - 2 && y > T[i + 1][a]) i++; return T[i][b] + (y - T[i][a]) * (T[i + 1][b] - T[i][b]) / (T[i + 1][a] - T[i][a]); }
+  function table(part) { return part === 'corps' ? ZC : /^jambe/.test(part) ? ZJ : ZB; }
+  function reel(p, part) { return part === 'tete' ? [p[0] * TT, Y1 + (p[1] - Y0) * TT, .004 + (p[2] - .004) * TT] : [p[0] * LX, palier(table(part), p[1]), p[2] * LX]; }
+  function plan(p, part) { return part === 'tete' ? [p[0] / TT, Y0 + (p[1] - Y1) / TT, .004 + (p[2] - .004) / TT] : [p[0] / LX, palier(table(part), p[1], 1), p[2] / LX]; }
+  OS.forEach(function (o) { var n = o.n; o.part = /^(tete|paup|sourcil|iris|bouche|nat)/.test(n) ? 'tete' : /^(bras|av|main|doigts|bouts|pouce)/.test(n) ? 'bras' : /^(cuisse|tibia|pied|orteils)/.test(n) ? 'jambe' : 'corps'; o.a = o.r; o.r = reel(o.r, o.part); });
   var NB = OS.length, TX = 4 * Math.ceil(sqrt(NB * 4) / 4);
-  var LB = 1.375 - 1.105, LA = 1.105 - .865, LC = .86 - .475, LT = .475 - .095;
+  var LB = 1.47 - 1.165, LA = 1.165 - .885, LC = .96 - .53, LT = .53 - .095;
 
   /* =============================== les formes du corps =============================== */
   // profils : [y, demi-largeur, demi-profondeur, décalage z, carré (2 = rond, 4 = carré)]
@@ -147,7 +156,7 @@
             var co = T[i][3 + j], uv = T[i][6 + j], cle = kk + '|' + Math.round(s[0] * 30) + ',' + Math.round(s[1] * 30) + ',' + Math.round(s[2] * 30) + '|' + Math.round(co[0] * 200) + ',' + Math.round(co[1] * 200) + ',' + Math.round(co[2] * 200) + (uv ? '|' + uv[0].toFixed(3) + ',' + uv[1].toFixed(3) : ''), id = vus.get(cle);
             if (id === undefined) {
               id = nv++; vus.set(cle, id); var om = o.ombre === false ? 1 : ombre(p, s, o.part), w = poids(o.part, p, o.os);
-              P.push(p[0], p[1], p[2]); N.push(s[0], s[1], s[2]); C.push(co[0] * om, co[1] * om, co[2] * om); E.push(em[0], em[1], em[2], ma); if (uv) UV.push(uv[0], uv[1]);
+              var pr = reel(p, o.part || 'corps'); P.push(pr[0], pr[1], pr[2]); N.push(s[0], s[1], s[2]); C.push(co[0] * om, co[1] * om, co[2] * om); E.push(em[0], em[1], em[2], ma); if (uv) UV.push(uv[0], uv[1]);
               for (var z = 0; z < 4; z++) { S.push(w[z] ? w[z][0] : 0); W.push(w[z] ? w[z][1] : 0); }
             }
             X.push(id);
@@ -256,7 +265,7 @@
       var n = o.n || N(16, 10), T = [], i, c = visage(x, y, g), P = []; for (i = 0; i <= n; i++) { var t = i / n * PI * 2, u = cos(t), v = sin(t), e = forme ? forme(u, v) : 1; P.push(visage(x + u * a * e, y + v * b * e, g)); } col = coul(col); for (i = 0; i < n; i++) T.push([c, P[i + 1], P[i], col, col, col]); F.morceau(T, o);
     },
     yeux: function (F, o) {
-      var y = .19, e = o.taille || 1;
+      var y = .19, e = (o.taille || 1) * .84;
       [-1, 1].forEach(function (s) {
         var k = s < 0 ? 'G' : 'D', x = s * .079, A = .047 * e, B = .038 * e, am = function (u, v) { return v > 0 ? 1 : .93; };
         SC.pastille(F, x, y, A * 1.1, B * 1.16, .0012, fonce(o.peau, .62), { part: 'tete', m: PEAU, ombre: false }, am);
@@ -286,5 +295,5 @@
       o = o || {}; var P = pts.map(function (p, i) { var t = i / (pts.length - 1); return [p[0], p[1], p[2], r * (t < .35 ? mix(.55, 1, t / .35) : mix(1, .04, Math.pow((t - .35) / .65, 1.3))), o.plat || .55]; }); F.tuyau(P, N(6, 4), c, { part: 'tete', m: o.m == null ? POIL : o.m, pli: 75, os: o.os, haut: o.haut || [0, 0, 1] });
     }
   };
-  window.MCHeros = { REG: REG, OS: OS, IX: IX, _: { SC: SC, Forme: Forme, carte: carte, profil: profil, P_TORSE: P_TORSE, P_BRAS: P_BRAS, P_JAMBE: P_JAMBE, P_TETE: P_TETE, bord: bord, visage: visage, coul: coul, fonce: fonce, melange: melange, N: N, qm: qm, qc: qc, qe: qe, qv: qv, qs: qs, qb: qb, vx: vx, vn: vn, va: va, vd: vd, vm: vm, borne: borne, mix: mix, doux: doux, vers: vers, tourAng: tourAng, fin: fin, TISSU: TISSU, PEAU: PEAU, CUIR: CUIR, METAL: METAL, POIL: POIL, NB: NB, TX: TX, LB: LB, LA: LA, LC: LC, LT: LT, tel: tel, kit: function (k) { if (k) K = k; return K; } } };
+  window.MCHeros = { REG: REG, OS: OS, IX: IX, _: { SC: SC, Forme: Forme, carte: carte, profil: profil, P_TORSE: P_TORSE, P_BRAS: P_BRAS, P_JAMBE: P_JAMBE, P_TETE: P_TETE, bord: bord, visage: visage, coul: coul, fonce: fonce, melange: melange, N: N, qm: qm, qc: qc, qe: qe, qv: qv, qs: qs, qb: qb, vx: vx, vn: vn, va: va, vd: vd, vm: vm, borne: borne, mix: mix, doux: doux, vers: vers, tourAng: tourAng, fin: fin, TISSU: TISSU, PEAU: PEAU, CUIR: CUIR, METAL: METAL, POIL: POIL, NB: NB, TX: TX, reel: reel, poids: poids, plan: plan, TT: TT, LB: LB, LA: LA, LC: LC, LT: LT, tel: tel, kit: function (k) { if (k) K = k; return K; } } };
 })();
