@@ -434,7 +434,8 @@
     // ---------- 1c. le Gros Escargot : il avance sur sa voie, le vent pousse la capsule ----------
     escargot: function (O) {
       var K = O.K, m = this, mo = modeleEscargot(K), v = { kind: 'escargot', name: 'le Gros Escargot', marin: true, heavy: true, radius: 4.5, enterR: 7, exitOff: 6.5, armorMul: .4, pos: new K.V3(), vel: new K.V3(), yaw: -PI / 2, model: mo, av: 0, ang: 0, vent: 0, camPos: new K.V3(), camDir: new K.V3(1, 0, 0), aimPitch: -.1 };
-      var x0 = X(HANG.u + 4), x1 = X(PAD.u - 25); v.pos.set(x0, 22, Z(PAD.w) + .5); O.game.scene.add(mo); K.sieges.escargot = { hide: true }; K.boutons.escargot = [null, null, null, null];
+      var x0 = X(HANG.u + 4), x1 = X(PAD.u - 25); v.pos.set(x0, 22, Z(PAD.w) + .5); v.spawn = { x: x0, y: 22, z: v.pos.z, yaw: v.yaw };   // le retour à la vie range les véhicules : il leur faut une place
+      O.game.scene.add(mo); K.sieges.escargot = { hide: true }; K.boutons.escargot = [null, null, null, null];
       var f = modeleFusee(K); this.charge = f.userData.caps; this.charge.position.set(0, -32, 0); var pi = new K.Group(); pi.add(this.charge); pi.position.set(0, 0, 1); mo.add(pi); v.pivot = pi;
       Object.defineProperty(v, 'speed', { get: function () { return abs(v.av); } });
       v.fwd = function (o) { return (o || new K.V3()).set(1, 0, 0); }; v.aimDir = v.fwd; v.reset = function () { };
