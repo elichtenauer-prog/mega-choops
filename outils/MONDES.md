@@ -48,3 +48,12 @@ Outils O : ceux de l'océan (pnj, objet, coffre, ennemi, tir, blocs, dire, popup
 - Armes, argent, vie, tenue et compagnon suivent le joueur. La partie est enregistrée au départ, à l'arrivée et comme d'habitude ; rechargée dans un monde, elle y revient.
 - La porte se met sur la carte avec un module `MCOcean.module` ou un pnj qui appelle `MCMondes.aller`.
 - Pour essayer : `?test=1` puis `__game.start(); MCMondes.aller('chevaliers'); advanceTime(100)`.
+
+## Les 8 anciens mondes parallèles (neant, palais, crypte, cristal, chaos, abime, grisaille, abysses)
+Rien à changer pour eux : même `I.world`, mêmes coordonnées, même `game.goTo('cristal')`. `mondes.js` les retire de la carte avant de poser la mer et ne les remet que lorsqu'on y entre. Conséquences :
+- depuis la carte, il n'y a plus que la mer à leur place (plus de rochers ni de brume : `MCOcean.interdits` et `MCOcean.vol` sont vides) : on peut y construire des îles ou des terres ;
+- pour changer un bloc d'un ancien monde depuis la carte, passer par `world.set` (rangé au bon endroit), jamais `setRaw` ;
+- `world.edits` ne contient que les blocs du monde où l'on est. La liste entière : `MCMondes.tousLesBlocs()`. La sauvegarde garde une seule liste `edits` comme avant ; `mods.mondes.mer` et `mods.mondes.anc` gardent les rares blocs dont les coordonnées prêtent à confusion.
+
+## Réunir avec une autre branche
+Conflit attendu dans `jouer/index.html` seulement : garder celui de l'autre branche, puis relancer `python3 outils/brancher-mondes.py`. Essayé avec `terres-vivantes` (1e202f7).
