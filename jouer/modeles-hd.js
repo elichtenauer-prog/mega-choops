@@ -98,6 +98,8 @@
       gelee: onde(new K.Phong({ vertexColors: true, specular: 0x444444, shininess: 80, emissive: 0x332244, transparent: true, opacity: .62, depthWrite: false, side: 2 }), 2.4),
       lueur: new K.Basic({ vertexColors: true })
     };
+    // les matières pleines se dessinent des deux côtés : plus aucun trou par lequel on voit la mer ou l'herbe (l'ombre garde le réglage habituel)
+    ['mat', 'laque', 'chrome', 'bois', 'metal'].forEach(function (k) { MAT[k].side = 2; MAT[k].shadowSide = 1; });
     return MAT;
   }
   var ECH = { bois: .5, toile: .8, metal: .34, peau: 1.2 };   // répétition de la texture, par unité
@@ -214,8 +216,9 @@
     b.nappe(d.cat, nt, ns, function (u, v) { return point(d, u, v * 2 - 1); }, function (u, v) { return d.col(abs(v * 2 - 1), u, v < .5 ? -1 : 1); }, { auto: true });
     // le tableau arrière
     var L = [], i; for (i = 0; i <= ns; i++) L.push(point(d, 1, i / ns * 2 - 1)); var c = [0, mel(d.quille(1), d.haut(1), .6), d.z1];
-    for (i = 0; i < ns; i++) b.plat(d.cat, [c, L[i], L[i + 1]], d.arriere || d.col(.7, 1, 1));
-    if (d.creux) b.nappe(d.cat2 || d.cat, nt, ns, function (u, v) { return point(d, mel(.05, .985, u), v * 2 - 1, d.creux); }, d.dedans, { inv: false, auto: false, side: 1 });
+    for (i = 0; i <= ns; i++) b.plat(d.cat, [c, L[i], L[(i + 1) % (ns + 1)]], d.arriere || d.col(.7, 1, 1));   // jusqu'au bord du haut : sinon on voit à travers la coque
+    if (d.creux) { var Q = L.map(function (p) { return [p[0] * .96, p[1], p[2] - .07]; }), q = [0, c[1], c[2] - .07]; for (i = 0; i <= ns; i++) b.plat(d.cat2 || d.cat, [q, Q[(i + 1) % (ns + 1)], Q[i]], d.dedans); }
+    if (d.creux) b.nappe(d.cat2 || d.cat, nt, ns, function (u, v) { return point(d, mel(.012, .985, u), v * 2 - 1, d.creux); }, d.dedans, { inv: false, auto: false, side: 1 });
   }
   // le bord supérieur : un boudin qui suit la coque
   function listel(b, d, cat, r, c, dy, n, s, t0) { [-1, 1].forEach(function (k) { var P = []; for (var i = 0; i <= (n || 16); i++) { var p = point(d, mel(t0 || 0, 1, i / (n || 16)), k * (s || 1)); P.push([p[0], p[1] + (dy || 0), p[2]]); } b.tube(cat, P, r, c, 6); }); }
@@ -648,6 +651,8 @@
     try {
       if (v.kind === 'gunjeep' && u.wheels && u.turret && u.lamp) habillerJeep(m);
       else if (v.kind === 'plane' && u.prop) habillerAvion(m);
+      else if (v.kind === 'tank' && window.MCEngins) window.MCEngins.tank(K, m);
+      else if (v.kind === 'heli' && window.MCEngins) window.MCEngins.heli(K, m);
       else if (u.wheels && u.wheels.length === 4 && !u.turret && !u.mcPhares && !u.barrel) habillerBuggy(m, couleurDe(m));
     } catch (e) { console.warn('habiller ' + v.kind, e); }
   }

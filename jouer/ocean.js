@@ -700,7 +700,7 @@
     this.tilt += (cibleTilt - this.tilt) * min(1, dt * 3); this.roll += (cibleRoll - this.roll) * min(1, dt * 3);
     this.model.position.set(p.x, p.y + sin(this.bob * 1.6) * (d.houle == null ? .07 : d.houle), p.z); this.model.rotation.set(this.tilt + sin(this.bob * 1.1) * .012, this.yaw, this.roll + sin(this.bob * 1.3) * .025, 'YXZ');
     if (conduit && d.moteur && g.audio.setEngine) g.audio.setEngine('car', .12 + min(.4, abs(vf) / (vmax || 1) * .4));
-    if (abs(vf) > 2.5 && g.effects.puff && Math.random() < dt * 14 && this.model.visible) { var L = (d.long || 5) / 2; g.effects.puff(new K.V3(p.x - fx * L + (Math.random() - .5), REG.MER + .1, p.z - fz * L + (Math.random() - .5)), { n: 1, color: 0xffffff, size: .35, grow: .9, life: .9, rise: .1, spread: .4, alpha: .6 }); }
+    if (abs(vf) > 2.5 && !(window.MCSillage && MCSillage.pret) && g.effects.puff && Math.random() < dt * 14 && this.model.visible) { var L = (d.long || 5) / 2; g.effects.puff(new K.V3(p.x - fx * L + (Math.random() - .5), REG.MER + .1, p.z - fz * L + (Math.random() - .5)), { n: 1, color: 0xffffff, size: .35, grow: .9, life: .9, rise: .1, spread: .4, alpha: .6 }); }
     if (d.update) d.update(this, dt, inp, conduit, this.O);
     if (conduit && !this.dedans) { this.dedans = true; this.camYaw = 0; if (d.entre) d.entre(this, this.O); } else if (!conduit && this.dedans) { this.dedans = false; if (d.sort) d.sort(this, this.O); }
   };
