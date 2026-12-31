@@ -426,7 +426,7 @@
   M.charger = function (f) { if (cour) { attente.push([null, f]); return; } var v = enChargement; enChargement = true; try { return f(); } finally { enChargement = v; } };
   function rattraper() { var L = attente; attente = []; L.forEach(function (q) { try { if (q[0]) M.vers(q[0], q[1]); else M.charger(q[1]); } catch (e) { console.error('mondes', e); } }); }
   // loin du centre, ou juste au bord avec quelques blocs seulement (un bout de l'abîme qui dépasse, voir ocean-cotes.js)
-  function ancienMorceau(c, x, z) { var d = hyp(x, z), i, n; if (d >= 372) return true; if (d < 360 || c.cy < 1) return false; for (i = 0, n = 0; i < c.data.length && n < 41; i++) if (c.data[i]) n++; return n > 0 && n < 41; }
+  function ancienMorceau(c, x, z) { var d = hyp(x, z), i, n; if (d >= 365) return true; if (d < 360 || c.cy < 1) return false; for (i = 0, n = 0; i < c.data.length && n < 41; i++) if (c.data[i]) n++; return n > 0 && n < 41; }
   function mondeEn(x, z) { return x > 1000 ? (z < 250 ? 'grisaille' : 'abysses') : x > 200 ? (z < 64 ? 'chaos' : 'cristal') : x < -200 ? (z < 200 ? 'palais' : 'crypte') : z < 0 ? 'abime' : 'neant'; }
   function cleDe(cx, cy, cz) { return ((cx + 64) * 8 + cy) * 128 + (cz + 64); }
   function sortirAnciens(world) {
@@ -454,7 +454,7 @@
     return n && loin ? n : 'iles';
   }
   function dansBoite(b, x, z, m) { var cx = x >> 5, cz = z >> 5; return !!b && cx >= b[0] - m && cx <= b[2] + m && cz >= b[1] - m && cz <= b[3] + m; }
-  function region(x, z) { if (hyp(x, z) < 372) return null; var n = mondeEn(x, z); return dansBoite(ANC[n].b, x, z, 3) ? n : null; }
+  function region(x, z) { if (hyp(x, z) < 365) return null; var n = mondeEn(x, z); return dansBoite(ANC[n].b, x, z, 3) ? n : null; }
   function ici() { return ancien ? ancien.id : 'iles'; }
   function morceau(id, x, y, z, creer) {   // un morceau d'un monde qui n'est pas chargé
     var k = cleDe(x >> 5, y >> 5, z >> 5), L = id === 'iles' ? ancien.cote : ANC[id].chunks, c = L.get(k); if (!c && id === 'iles') c = W.chunks.get(k);
@@ -477,7 +477,7 @@
   function arrivee(t) { var m = G.meta, a = (m.worldSpawns || {})[t] || { neant: m.neantSpawn, palais: m.palaceSpawn, chaos: m.chaosSpawn }[t] || m.spawn; return a; }
   function ouvrirAncien(id) {
     var A = ANC[id], cote = new Map(); A.id = id;
-    W.chunks.forEach(function (c, k) { if (hyp(c.cx * 32 + 16, c.cz * 32 + 16) >= 372 && c.cx >= A.b[0] - 4 && c.cx <= A.b[2] + 4 && c.cz >= A.b[1] - 4 && c.cz <= A.b[3] + 4) cote.set(k, c); });
+    W.chunks.forEach(function (c, k) { if (hyp(c.cx * 32 + 16, c.cz * 32 + 16) >= 365 && c.cx >= A.b[0] - 4 && c.cx <= A.b[2] + 4 && c.cz >= A.b[1] - 4 && c.cz <= A.b[3] + 4) cote.set(k, c); });
     cote.forEach(function (c, k) { W.chunks.delete(k); if (W.dirty.delete(c)) c.sale = true; (c.meshes || []).forEach(function (m) { G.scene.remove(m); }); });
     principalEdits = W.edits; W.edits = A.edits; ancien = { id: id, cote: cote, file: null };
     A.chunks.forEach(function (c, k) { W.chunks.set(k, c); }); ancien.file = Array.from(A.chunks.values()); A.decor.forEach(function (o) { G.scene.add(o); }); A.decor.clear();
@@ -485,7 +485,7 @@
   function fermerAncien() {
     var A = ANC[ancien.id], B = A.b;
     // les morceaux créés sur place (le joueur a construit plus loin) appartiennent aussi à ce monde
-    W.chunks.forEach(function (c, k) { if (!A.chunks.has(k) && hyp(c.cx * 32 + 16, c.cz * 32 + 16) >= 372 && c.cx >= B[0] - 4 && c.cx <= B[2] + 4 && c.cz >= B[1] - 4 && c.cz <= B[3] + 4) { c.etr = c.anc = true; A.chunks.set(k, c); } });
+    W.chunks.forEach(function (c, k) { if (!A.chunks.has(k) && hyp(c.cx * 32 + 16, c.cz * 32 + 16) >= 365 && c.cx >= B[0] - 4 && c.cx <= B[2] + 4 && c.cz >= B[1] - 4 && c.cz <= B[3] + 4) { c.etr = c.anc = true; A.chunks.set(k, c); } });
     A.chunks.forEach(function (c, k) { (c.meshes || []).forEach(function (m) { G.scene.remove(m); m.geometry.dispose(); }); c.meshes = null; c.range = false; W.dirty.delete(c); W.chunks.delete(k); });
     rangerDecor(ancien.id);
     ancien.cote.forEach(function (c, k) { W.chunks.set(k, c); (c.meshes || []).forEach(function (m) { G.scene.add(m); }); if (c.sale || !c.meshes) { c.sale = false; if (!c.range) W.dirty.add(c); } });
