@@ -23,10 +23,10 @@
       '#fut-voile{position:fixed;inset:0;z-index:40;pointer-events:none;opacity:0}';
     document.head.appendChild(st);
     ui.choix = el('fut-choix'); ui.cine = el('fut-cine'); ui.cine.innerHTML = '<p></p><span></span>'; ui.voile = el('fut-voile');
-    ui.cine.addEventListener('pointerdown', function () { if (cin && cin.t > 1) cin.saute = true; });
+    ui.cine.addEventListener('pointerdown', function () { if (cin && !cin.commun && cin.t > 1) cin.saute = true; });
     window.addEventListener('keydown', function (e) {
       if (chx) { var n = /^(?:Digit|Numpad)([1-4])$/.exec(e.code); if (n && chx.r[n[1] - 1]) { e.preventDefault(); e.stopImmediatePropagation(); repondre(n[1] - 1); } return; }
-      if (cin && cin.t > 1 && (e.code === 'Space' || e.code === 'KeyE' || e.code === 'Enter')) { e.preventDefault(); e.stopImmediatePropagation(); cin.saute = true; }
+      if (cin && !cin.commun && cin.t > 1 && (e.code === 'Space' || e.code === 'KeyE' || e.code === 'Enter')) { e.preventDefault(); e.stopImmediatePropagation(); cin.saute = true; }
     }, true);
   }
   // un voile de couleur sur l'écran : F.voile('#0f0', .4, 1.2) puis il s'efface
@@ -50,16 +50,23 @@
   F.enDialogue = function () { return !!dia; };
 
   /* ---------- cinématiques : F.cine(O, [{ d: 3, de: [x,y,z], a: [x,y,z], vise: [x,y,z], viseA: [x,y,z], txt, son, fx: function (k, dt) {}, debut: function () {} }], fin) ---------- */
-  F.cine = function (O, plans, fin) {
-    interfaceF(); F.fermer(); O.finDire(); var p = O.game.player, v = p.vehicle;
+  // utilise l'outil commun (cine.js) s'il est là ; sinon, la petite caméra d'ici
+  F.cine = function (O, plans, fin, o) {
+    interfaceF(); F.fermer(); O.finDire(); var p = O.game.player, v = p.vehicle, C = window.MCCine;
+    if (C && C.jouer && !F.simple) {
+      var c = cin = { commun: true, P: plans, O: O, fin: fin }, ap = function (q) { if (q.fini) try { q.fini(); } catch (e) { console.error('fut cine', e); } };
+      C.jouer(Object.assign({ id: 'fut-' + (F.nCine = (F.nCine || 0) + 1), priorite: true, entiere: true, heros: true, ancre: plans[0].vise, plans: plans.map(function (q) {
+        return { de: { p: q.de, l: q.vise, f: q.f || 60 }, a: { p: q.a || q.de, l: q.viseA || q.vise, f: q.fA || q.f || 60 }, duree: q.d, doux: q.lin ? 'lin' : 'doux', texte: q.txt, qui: q.qui, titre: q.titre, effet: q.effet, mur: false, heros: q.heros, debut: function (S) { if (q.son) O.son(q.son); if (q.debut) q.debut(C.FX, C, S); }, image: function (k, dt) { if (F.vie) F.vie(dt, O); if (q.fx) q.fx(k, dt, C.FX, C); } };
+      }), fin: function () { if (cin === c) cin = null; plans.forEach(ap); p.invuln = 1.5; if (fin && !c.coupe) fin(); } }, o || {})); return;
+    }
     cin = { O: O, P: plans, i: -1, t: 0, tp: 0, fin: fin, v: v, x: p.pos.x, y: p.pos.y, z: p.pos.z, pos: new O.K.V3(), vise: new O.K.V3() }; if (v) { cin.vx = v.pos.x; cin.vy = v.pos.y; cin.vz = v.pos.z; }
     document.body.classList.add('fut-film'); ui.cine.classList.add('on'); ui.cine.querySelector('span').textContent = document.documentElement.classList.contains('touch') ? 'Touche pour passer' : 'Espace pour passer'; plan(0);
   };
   F.enCine = function () { return !!cin; };
   function plan(i) { var c = cin, q; c.i = i; c.tp = 0; q = c.P[i]; if (!q) return finCine(); ui.cine.querySelector('p').textContent = q.txt ? (c.O.K.tx ? c.O.K.tx(q.txt) : q.txt) : ''; if (q.son) c.O.son(q.son); if (q.debut) q.debut(); }
-  function finCine(coupe) { var c = cin; if (!c) return; cin = null; document.body.classList.remove('fut-film'); ui.cine.classList.remove('on'); c.O.game.player.invuln = 1.5; c.P.forEach(function (q) { if (q.fini) try { q.fini(); } catch (e) { console.error('fut cine', e); } }); if (c.fin && !coupe) c.fin(); }
+  function finCine(coupe) { var c = cin; if (!c) return; if (c.commun) { if (coupe) c.coupe = true; cin = null; return; } cin = null; document.body.classList.remove('fut-film'); ui.cine.classList.remove('on'); c.O.game.player.invuln = 1.5; c.P.forEach(function (q) { if (q.fini) try { q.fini(); } catch (e) { console.error('fut cine', e); } }); if (c.fin && !coupe) c.fin(); }
   function ticCine(dt) {
-    var c = cin, q = c.P[c.i], p = c.O.game.player, L = F.lisse; c.t += dt; c.tp += dt; if (c.saute) { finCine(); return; }
+    if (cin.commun) return; var c = cin, q = c.P[c.i], p = c.O.game.player, L = F.lisse; c.t += dt; c.tp += dt; if (c.saute) { finCine(); return; }
     if (c.v && p.vehicle === c.v) { c.v.pos.set(c.vx, c.vy, c.vz); if (c.v.vel) c.v.vel.set(0, 0, 0); } else { p.pos.set(c.x, c.y, c.z); p.vel.set(0, 0, 0); } p.invuln = 1; p.cd = .3;
     var k = min(1, c.tp / q.d), e = q.lin ? k : L(k), a = q.a || q.de, w = q.viseA || q.vise;
     c.pos.set(q.de[0] + (a[0] - q.de[0]) * e, q.de[1] + (a[1] - q.de[1]) * e, q.de[2] + (a[2] - q.de[2]) * e); c.vise.set(q.vise[0] + (w[0] - q.vise[0]) * e, q.vise[1] + (w[1] - q.vise[1]) * e, q.vise[2] + (w[2] - q.vise[2]) * e);
@@ -91,7 +98,7 @@
         tic(dt, O); var s = this.s, q = this.cour, i = s.m; if (q && q.i !== i) { q.nettoie(); q = this.cour = null; } if (i >= L.length || (cin && !(q && q.et && q.et.enCine))) return;
         if (!q) q = this.cour = new Q(O, this, L[i], i); var e = s['e' + i] || 0;
         if (e >= L[i].etapes.length) { this.finir(q); return; }
-        if (q.e !== e) { q.nettoie(); q.e = e; q.et = L[i].etapes[e]; q.mem = {}; q.t = 0; var et = q.et; if (et.debut) et.debut(O, q); if (et.cine) F.cine(O, et.cine(O, q), function () { q.suite(e); }); O.sync(); return; }
+        if (q.e !== e) { q.nettoie(); q.e = e; q.et = L[i].etapes[e]; q.mem = {}; q.t = 0; var et = q.et; if (et.debut) et.debut(O, q); if (et.bip) F.dialogue(O, O.persos.bip, typeof et.bip === 'function' ? et.bip(O, q) : et.bip, function () { q.suite(e); }); if (et.cine) F.cine(O, et.cine(O, q), function () { q.suite(e); }); O.sync(); return; }
         q.t += dt; var c = q.et; if (cin) return; if (c.va) { var v = typeof c.va === 'function' ? c.va(O, q) : c.va; if (O.pres(v.x, v.y, v.z, v.r || 5, v.h || 5)) { q.suite(); return; } } if (c.update) c.update(dt, O, q);
       },
       finir: function (q) {
@@ -176,6 +183,13 @@
     g.userData = { root: r, yeux: my, height: 1.4, antenne: ant, anses: ha }; r.position.y = casse ? .35 : 1.05; return g;
   };
 
+  // Bip suit le joueur dans les deux mondes
+  F.compagnon = function (O) { var g = F.bip(O.K), p = O.game.player.pos; g.visible = false; O.racine.add(g); (O.persos || (O.persos = {})).bip = { id: 'bip', nom: 'Bip', ico: '🤖', col: '#c05a10', pitch: 1.9, m: g, x: p.x, y: p.y, z: p.z, h: 1.4, talkT: 0 }; };
+  F.ticCompagnon = function (dt, O, oui) {
+    var b = O.persos.bip; if (!b) return; var P = O.game.player, p = P.pos, a = P.yaw, x = p.x + cos(a) * 1.5 + sin(a) * .5, z = p.z - sin(a) * 1.5 + cos(a) * .5, d = hyp(x - b.x, z - b.z), k = min(1, dt * 4); if (d > 25 || abs(b.y - p.y) > 25) k = 1; b.x += (x - b.x) * k; b.z += (z - b.z) * k; b.y += (p.y + .35 - b.y) * min(1, k * 1.3); b.talkT = max(0, b.talkT - dt);
+    b.m.visible = oui && !P.vehicle; b.m.position.set(b.x, b.y + sin(O.t * 2.3) * .12, b.z); var r = (b.talkT > 0 ? Math.atan2(-(p.x - b.x), -(p.z - b.z)) : a) - b.m.rotation.y; b.m.rotation.y += Math.atan2(sin(r), cos(r)) * min(1, dt * 6); b.m.userData.yeux.color.set(b.talkT > 0 && bas(O.t * 9) % 2 ? 0xffffff : 0x6ff0ff); b.m.userData.anses.rotation.x = b.talkT > 0 ? sin(O.t * 12) * .5 : 0;
+  };
+
   /* ---------- déplacer un ennemi au sol ---------- */
   F.marche = function (O, e, dt, tx, tz, v, haut) {
     var W = O.W, dx = tx - e.pos.x, dz = tz - e.pos.z, d = hyp(dx, dz) || .001, h = haut || 1.6; e.yaw = Math.atan2(-dx, -dz); var a = e.yaw - e.model.rotation.y; e.model.rotation.y += Math.atan2(sin(a), cos(a)) * min(1, dt * 7); if (e.slow > 0) { e.slow -= dt; v *= .4; }
@@ -241,9 +255,9 @@
       mat.onBeforeCompile = function (s) {
         for (var k in U) s.uniforms[k] = U[k];
         s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFW,vFN,vFC;varying vec4 vFD;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFW=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;vFN=normal;vFC=instanceColor;vFD=vec4(position.x,position.z,instanceMatrix[0][0],position.y);');
-        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFW,vFN,vFC;varying vec4 vFD;uniform float uT,uNuit,uGris,uPanne,uBug,uRuine;uniform vec3 uCH,uCB;float fh(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}')
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFW,vFN,vFC;varying vec4 vFD;uniform float uT,uNuit,uGris,uPanne,uBug,uRuine;uniform vec3 uCH,uCB;float fh(vec2 p){p=mod(p,289.);return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}')
           .replace('#include <color_fragment>', [
-            'vec3 fE=vec3(0.);{vec3 n=normalize(vFN);float se=vFC.r*91.,st=vFC.g,ne=vFC.b;', rond ? 'float u=atan(vFD.y,vFD.x)*vFD.z*.5;' : 'float u=abs(n.x)>.5?vFW.z:vFW.x;',
+            'vec3 fE=vec3(0.);{vec3 n=normalize(vFN);float se=floor(vFC.r*91.+.5),st=vFC.g,ne=vFC.b;', rond ? 'float u=atan(vFD.y,vFD.x)*vFD.z*.5;' : 'float u=abs(n.x)>.5?vFW.z:vFW.x;',
             'float dist=length(cameraPosition-vFW);vec2 gr=vec2(u/(st>.66?2.4:3.2),vFW.y/(st>.33?3.:4.));vec2 id=floor(gr),f=fract(gr);float bl=clamp(1.-dist/420.,0.,1.);',
             'vec2 bo=vec2(st>.33?.10:.05,st>.33&&st<.66?.24:.09);vec2 aw=fwidth(gr)*1.2+.001;float ca=smoothstep(bo.x-aw.x,bo.x+aw.x,f.x)*(1.-smoothstep(1.-bo.x-aw.x,1.-bo.x+aw.x,f.x))*smoothstep(bo.y-aw.y,bo.y+aw.y,f.y)*(1.-smoothstep(1.-bo.y-aw.y,1.-bo.y+aw.y,f.y));',
             'vec3 V=normalize(cameraPosition-vFW),Rf=reflect(-V,n);float fr=pow(1.-max(0.,dot(V,n)),3.);vec3 ci=mix(uCB,uCH,clamp(Rf.y*1.4+.25,0.,1.));float h=fh(id+floor(se)+3.);',
@@ -271,6 +285,10 @@
   };
   F.halo = function (O, x, y, z, r, couleur, op) { var K = O.K, m = new K.Mesh(new K.Sphere(r, 20, 14), new K.Basic({ color: couleur, transparent: true, opacity: op || .25, depthWrite: false, blending: 2 })); m.position.set(x, y, z); O.racine.add(m); return m; };
   F.anneau = function (O, x, y, z, r, couleur, plat) { var K = O.K, m = new K.Mesh(new K.Tore(r, .18, 8, 40), new K.Basic({ color: couleur })); m.position.set(x, y, z); if (plat) m.rotation.x = PI / 2; O.racine.add(m); return m; };
+  // au moins une arme à distance pour un combat
+  F.arme = function (O) { var p = O.game.player, A = O.K.armes; if (!p.items.some(function (i) { return A[i] && A[i].kind === 'gun'; })) p.giveWeapon('smg', false, { auto: true }); };
+  F.jauge = function (v, m, c) { var k = max(0, min(1, v / m)); return '<span style="display:inline-block;width:130px;height:12px;border:2px solid #fff;border-radius:8px;overflow:hidden;vertical-align:middle"><span style="display:block;height:100%;width:' + Math.round(k * 100) + '%;background:' + (c || '#5be07a') + '"></span></span>'; };
+  F.balise = function (O, q, x, y, z, couleur, h) { var g = new O.K.Group(); g.add(O.K.beam(couleur || 0xffd34d, h || 26, .5)); g.position.set(x, y, z); return q.temp(g); };
   F.secondes = function (t) { t = max(0, Math.ceil(t)); return t >= 60 ? bas(t / 60) + ' min ' + ('0' + t % 60).slice(-2) : t + ' s'; };
   F.O = function () { return window.MCMondes.outils(); };
 })();

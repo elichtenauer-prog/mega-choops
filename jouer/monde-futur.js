@@ -96,7 +96,7 @@
     } },
     { id: 'usine', x: -242, z: 154, r: 32, f: function (C, v) { C.boite(-264, S, 138, -220, S + 11, 172, v.METALF); C.vide(-263, S, 139, -221, S + 10, 171); C.boite(-263, S - 1, 139, -221, S - 1, 171, v.PANNEAU); C.vide(-245, S, 138, -238, S + 6, 138); C.boite(-246, S + 7, 138, -237, S + 7, 138, v.NEONM); for (var x = -260; x < -222; x += 7) { C.boite(x, S + 3, 172, x + 3, S + 8, 172, v.VERREL); C.boite(x, S + 11, 145, x + 2, S + 11, 165, v.VERREF); } C.boite(-262, S, 156, -222, S, 158, v.CONCRETE); C.boite(-262, S, 160, -256, S + 6, 168, v.IRON); C.boite(-228, S, 160, -222, S + 5, 168, v.IRON); [[-258, 144], [-228, 144], [-258, 168], [-228, 168], [-242, 168]].forEach(function (p) { C.set(p[0], S + 10, p[1], v.LAMP); }); [-262, -225].forEach(function (x) { C.boite(x + 1, S + 12, 162, x + 3, S + 22, 164, v.CONCRETE); }); } },
     { id: 'ordo', x: 242, z: -198, r: 40, f: function (C, v) {
-      var h = MF.ORDO, a, b; for (a = -26; a <= 26; a++) for (b = -26; b <= 26; b++) { var d = hyp(a, b); if (d > 26.3 || (d < 19 && d > 12 && abs(a) < 4 && b > 0)) continue; C.set(242 + a, h - 1, -198 + b, d > 25 ? v.NEONC : d > 23.5 ? v.PANNEAU : (bas(d) % 6 === 0 ? v.NEONM : v.METALF)); C.set(242 + a, h - 2, -198 + b, v.METALF); if (d > 25.3 && (a + b) % 3) C.set(242 + a, h, -198 + b, v.VERREF); }
+      var h = MF.ORDO, a, b; for (a = -26; a <= 26; a++) for (b = -26; b <= 26; b++) { var d = hyp(a, b); if (d > 26.3 || hyp(242 + a - MF.repos[3].x, -198 + b - MF.repos[3].z) < 3.4) continue; C.set(242 + a, h - 1, -198 + b, d > 25 ? v.NEONC : d > 23.5 ? v.PANNEAU : (bas(d) % 6 === 0 ? v.NEONM : v.METALF)); C.set(242 + a, h - 2, -198 + b, v.METALF); if (d > 25.3 && (a + b) % 3) C.set(242 + a, h, -198 + b, v.VERREF); }
       MF.marches.forEach(function (m) { for (var i = -1; i <= 1; i++) for (var j = -1; j <= 1; j++) C.set(m.x + i, m.y - 1, m.z + j, m.repos ? v.PANNEAU : m.n % 2 ? v.NEONC : v.DALLEF); if (m.repos) for (i = -3; i <= 3; i++) for (j = -3; j <= 3; j++) if (hyp(m.x + i - 242, m.z + j + 198) > 12.6) C.set(m.x + i, m.y - 1, m.z + j, abs(i) === 3 || abs(j) === 3 ? v.NEONM : v.PANNEAU); });
     } },
     { id: 'serre', x: 222, z: 220, r: 30, f: function (C, v) { var y = MF.SERRE, a, b; C.boite(209, y - 1, 204, 235, y - 1, 236, v.GRASS); C.boite(209, y - 2, 204, 235, y - 2, 236, v.METALF); for (a = 209; a <= 235; a++) for (b = 204; b <= 236; b++) { var e = a === 209 || a === 235, g = b === 204 || b === 236; if (e || g) C.set(a, y, b, (a + b) % 5 ? v.PANNEAU : v.NEONC); else if (h2(a, b) > .8) C.set(a, y, b, v.TUFT + bas(h2(b, a) * 4)); } C.vide(219, y, 204, 225, y + 3, 204); C.boite(216, y - 1, 192, 228, y - 1, 203, v.METALF); C.boite(216, y - 1, 192, 228, y - 1, 192, v.NEONC); C.boite(221, y, 219, 223, y + 1, 221, v.DIRT); C.boite(222, y + 2, 220, 222, y + 8, 220, v.WOOD); for (a = -5; a <= 5; a++) for (b = -5; b <= 5; b++) for (var k = 0; k < 7; k++) { var r = hyp(a, b, (k - 3) * 1.3); if (r < 4.6 && h2(a * 9 + k, b) > .1 && C.get(222 + a, y + 6 + k, 220 + b) === 0) C.set(222 + a, y + 6 + k, 220 + b, v.LEAVES); } } },
@@ -122,7 +122,7 @@
   MF.CIELS = CIELS;
 
   window.MCMondes.monde({
-    id: 'futur', nom: 'Néo-Choops, an 2226', texte: '200 ans plus tard, au même endroit...', couleur: '#5fe6ff', rayon: 690, arrivee: { x: .5, z: 20.5, yaw: 0 }, terrain: terrain, zones: ZONES, nuages: true, texteLimite: '🌊 La mer de Néo-Choops. Les robots n\'aiment pas l\'eau, fais demi-tour !',
+    id: 'futur', nom: 'Néo-Choops, an 2226', texte: '200 ans plus tard, au même endroit...', couleur: '#5fe6ff', rayon: 690, arrivee: { x: .5, z: 20.5, yaw: 0 }, terrain: terrain, zones: ZONES, nuages: false, texteLimite: '🌊 La mer de Néo-Choops. Les robots n\'aiment pas l\'eau, fais demi-tour !',
     palette: function () { return CIELS[MF.ciel()]; }, musique: function (O) { var n = m().m; return n >= 12 && n < 15 ? 'neant' : n < 9 ? 'base' : 'depart'; },
     protege: function (x, y, z, O) { var b = O.W.get(x, y, z), v = O.v; if (b === v.FURN || hyp(x, z) < 47) return true; for (var k in L) if (k.slice(0, 3) !== 'lac' && hyp(x - L[k][0], z - L[k][1]) < L[k][2] + 2) return true; return false; },
     mission: function (O) { return F.M && F.M.O === O ? F.M.mission(O) : null; }
@@ -167,7 +167,7 @@
       this.oeil = MF.oeilO = oeil(K); this.oeil.position.set(242, MF.ORDO + 20, -198); O.racine.add(this.oeil);
       // les passants
       this.pas = []; for (i = 0; i < 12; i++) (function (i) { var q = PASSANTS[i % PASSANTS.length], n = F.perso(O, { id: 'p' + i, nom: ['Boulon', 'Vis', 'Écrou', 'Piston', 'Rouage', 'Ressort', 'Dynamo', 'Transistor', 'Fusible', 'Clé de 12', 'Joint', 'Cadran'][i], ico: '🤖', col: '#2a6a9a', pitch: .8 + h2(i, 2) * .9, modele: F.robot(K, { forme: q[0], c: q[1], c2: q[2] }), x: 0, y: S, z: 0, bla: [BLA[i % 6], BLA[(i + 2) % 6], BLA[(i + 4) % 6]] }); self.pas.push({ n: n, a: i * PI / 6, r: 12 + 24 * h2(i, 6), v: (i % 2 ? 1 : -1) * (.9 + h2(i, 4) * .7) }); })(i);
-      this.chat = chat(K); this.chat.visible = false; O.racine.add(this.chat); MF.decor = this;
+      this.chat = chat(K); this.chat.visible = false; O.racine.add(this.chat); MF.decor = this; F.vie = function (dt, O) { self.update(dt, O); };
     },
     update: function (dt, O) {
       var K = O.K, t = this.t += dt, u = this.tours.U, ci = MF.ciel(), k = min(1, dt * .8), p = O.game.player.pos, self = this, i, m4 = this.m4 || (this.m4 = new K.Mat4()), n = m().m;
@@ -182,6 +182,7 @@
       if (n >= 3 && n < 15) { this.cT = (this.cT || 20) - dt; if (this.cT < 0 && !this.cp) { this.cp = { n: 0, k: 0, x: p.x, z: p.z, a: O.game.player.yaw }; } if (this.cp) { var c = this.cp; c.k += dt * .33; var av = 9, la = (c.k - .5) * 16, fx = -sin(c.a), fz = -cos(c.a), X = c.x + fx * av - fz * la, Z = c.z + fz * av + fx * la, y = O.W.topAt(bas(X), bas(Z), bas(p.y + 3), max(0, bas(p.y - 6))) + 1; this.chat.visible = y > 0; this.chat.position.set(X, y, Z); this.chat.rotation.y = Math.atan2(fz, -fx); patte(this.chat, t); if (c.k >= 1) { c.k = 0; c.n++; if (c.n === 1) F.voile('#1aff6a', .18, .35); if (c.n >= 2) { this.cp = null; this.chat.visible = false; this.cT = 70 + 50 * Math.random(); if (!this.vuChat && O.persos.bip) { this.vuChat = 1; O.dire(O.persos.bip, 'Bip ? Ce chat... il vient de passer DEUX fois. Exactement pareil. Bizarre.'); } } } } }
       this.secrets(O, p);
     },
+    fin: function () { F.vie = null; MF.decor = null; MF.gel = MF.combatOrdo = false; MF.bug = MF.grisForce = null; },
     // les zones cachées : le métro abandonné, le bureau du 99e étage, le magasin de jeux vidéo
     secrets: function (O, p) {
       var s = this.s, pl = O.game.player; if (pl.vehicle || F.enChoix() || F.enCine()) return;
