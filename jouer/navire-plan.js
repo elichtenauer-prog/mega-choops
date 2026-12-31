@@ -116,6 +116,7 @@
   // le puits secret : de la réserve au laboratoire (la trappe est ouverte par navire-missions.js)
   escalier(-5, -4, -48, Y.A, 5, 'labo');
   for (w = -52; w <= -49; w++) boite(-5, Y.B - 1, w, -4, Y.B - 1, w, DUR);          // trappe fermée au départ
+  for (y = Y.B; y <= Y.B + 3; y++) for (w = -58; w <= -46; w++) for (u = -7; u <= -3; u++) { i = idx(u, y, w); if (G[i] === 0) R[i] = PAR.reserve.n; }
   var TRAPPE = [-5, Y.B - 1, -52, -4, Y.B - 1, -49];
 
   // 7. LE PONTON (à l'ancre seulement) : bois, à fleur d'eau, puis deux marches jusqu'au hangar

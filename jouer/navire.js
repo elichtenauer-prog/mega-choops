@@ -126,7 +126,7 @@
     if (conduit && inp.hit && (inp.hit('KeyV') || inp.hit('AltLeft'))) { N.vuePont = !N.vuePont; O.toast(N.vuePont ? '👁 Vue de la passerelle' : '👁 Vue de dehors', '#cfe8ff'); }
     var cd = b.camDir, ay = angle(Math.atan2(-cd.x, -cd.z) - b.yaw), el = borne(cd.y + .1, -.06, .5);
     S.tourelles.forEach(function (T) { var c = borne(ay, -2.35, 2.35); T.rotation.y += borne(angle(c - T.rotation.y), -dt * 1.5, dt * 1.5); var q = T.userData.tubes; q.rotation.x += (el - q.rotation.x) * min(1, dt * 4); q.position.z += (-2 - q.position.z) * min(1, dt * 3); });
-    if (conduit && inp.mouse.left && O.I.mode === 'playing' && !N.film) {
+    if (conduit && inp.mouse.left && O.I.mode === 'playing' && !N.filme) {
       if (abs(ay) > 2.4) { if (O.I.time > (m.dit || 0)) { m.dit = O.I.time + 3; O.toast('🔫 Les canons sont à l\'avant : tourne le navire pour viser par là', '#ffd0a0'); } }
       else if (m.cd <= 0) {
         m.cd = C.cadence; m.k = ((m.k || 0) + 1) % 2; var T = S.tourelles[m.k], dx = 0, dz = 0, V = new K.V3(); 
@@ -169,7 +169,7 @@
   N.but = null;
   function fil(dt) {
     var F = N.fil; if (!F) { F = N.fil = { g: new K.Group(), L: [], t: 0 }; var mt = new K.Basic({ color: 0xffd34d, transparent: true, opacity: .9, depthWrite: false }); for (var i = 0; i < 14; i++) { var c = new K.Group(); K.Ln(c, [[.42, .03, .13, -.13, 0, .05, 0xffd34d, 0, -.75, 0], [.42, .03, .13, .13, 0, .05, 0xffd34d, 0, .75, 0]], 0, 0, 0, mt); F.g.add(c); F.L.push(c); } O.racine.add(F.g); F.bal = K.beam(0xffd34d, 60, .6); O.racine.add(F.bal); F.bal2 = K.beam(0xffd34d, 3.4, .35); O.racine.add(F.bal2); }
-    var b = N.but, l = N.dedans(), i2, vis = b && O.I.mode === 'playing' && !N.film && !N.mer; F.g.visible = false; F.bal.visible = false; F.bal2.visible = false; if (!vis) { return; }
+    var b = N.but, l = N.dedans(), i2, vis = b && O.I.mode === 'playing' && !N.filme && !N.mer; F.g.visible = false; F.bal.visible = false; F.bal2.visible = false; if (!vis) { return; }
     if (b.u != null) {
       var q = N.monde(b.u, b.y, b.w); F.bal2.visible = !!l; if (l) F.bal2.position.set(q.x, q.y, q.z);
       if (!l || l.y < 21) { if (!l) { var e = N.monde(-20, 22, 38); F.bal.visible = O.dist(e.x, e.z) > 14 && O.dist(e.x, e.z) < 900; F.bal.position.set(e.x, 22, e.z); return; } }
@@ -179,33 +179,25 @@
     }
   }
 
-  // ================= les petits films : N.jouer([{ d: durée, f: function (k, cam) {}, txt: '' }], fin) =================
+  // ================= ce qui s'affiche =================
   var DOM = null;
   function dom() {
-    if (DOM) return DOM; var st = document.createElement('style'); st.textContent = '.nv-b{position:fixed;left:0;right:0;height:0;background:#000;z-index:38;transition:height .5s;pointer-events:none}.nv-b.h{top:0}.nv-b.b{bottom:0}.nv-film .nv-b{height:12vh}#nv-txt{position:fixed;left:50%;bottom:calc(12vh + 14px);transform:translateX(-50%);z-index:39;max-width:min(760px,86vw);text-align:center;font:800 22px var(--text,system-ui);color:#fff;text-shadow:0 2px 6px #000,0 0 2px #000;pointer-events:none}#nv-pas{position:fixed;right:16px;bottom:calc(12vh + 12px);z-index:41;font:800 15px var(--text,system-ui);color:#fff;background:rgba(0,0,0,.55);border:2px solid rgba(255,255,255,.6);border-radius:12px;padding:8px 14px;cursor:pointer;display:none}.nv-film #nv-pas{display:block}.nv-film #hud,.nv-film .hud,.nv-film #oc-dialog,.nv-film #oc-info,.nv-film #nv-but,.nv-film #touch{visibility:hidden}#nv-but{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:6;background:rgba(8,24,44,.85);color:#fff;border:3px solid #ffd34d;border-radius:14px;padding:5px 14px;font:800 16px var(--text,system-ui);pointer-events:none;display:none;max-width:min(560px,60vw);text-align:center}#nv-but i{display:inline-block;font-style:normal;color:#ffd34d;margin-right:8px}#nv-but small{opacity:.85;margin-left:8px}.touch #nv-but{font-size:12.5px;padding:3px 10px;max-width:44vw}#nv-coque{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:6;width:min(420px,50vw);display:none;font:800 14px var(--text,system-ui);color:#fff;text-align:center;text-shadow:0 1px 3px #000;pointer-events:none}#nv-coque div{height:14px;border:3px solid #dfeaf2;border-radius:9px;background:rgba(0,20,40,.6);overflow:hidden;margin-top:3px}#nv-coque b{display:block;height:100%;background:linear-gradient(#8ff0b0,#2fb86a)}#nv-vise{position:fixed;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border:2px solid rgba(255,255,255,.85);border-radius:50%;z-index:5;pointer-events:none;display:none;box-shadow:0 0 0 1px rgba(0,0,0,.4)}#nv-vise:after{content:"";position:absolute;left:13px;top:13px;width:4px;height:4px;border-radius:50%;background:#ffd34d}'; document.head.appendChild(st);
+    if (DOM) return DOM; var st = document.createElement('style'); st.textContent = '.mc-cine-on #nv-but,.mc-cine-on #nv-coque{display:none!important}#nv-but{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:6;background:rgba(8,24,44,.85);color:#fff;border:3px solid #ffd34d;border-radius:14px;padding:5px 14px;font:800 16px var(--text,system-ui);pointer-events:none;display:none;max-width:min(560px,60vw);text-align:center}#nv-but i{display:inline-block;font-style:normal;color:#ffd34d;margin-right:8px}#nv-but small{opacity:.85;margin-left:8px}.touch #nv-but{font-size:12.5px;padding:3px 10px;max-width:44vw}#nv-coque{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:6;width:min(420px,50vw);display:none;font:800 14px var(--text,system-ui);color:#fff;text-align:center;text-shadow:0 1px 3px #000;pointer-events:none}#nv-coque div{height:14px;border:3px solid #dfeaf2;border-radius:9px;background:rgba(0,20,40,.6);overflow:hidden;margin-top:3px}#nv-coque b{display:block;height:100%;background:linear-gradient(#8ff0b0,#2fb86a)}#nv-vise{position:fixed;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border:2px solid rgba(255,255,255,.85);border-radius:50%;z-index:5;pointer-events:none;display:none;box-shadow:0 0 0 1px rgba(0,0,0,.4)}#nv-vise:after{content:"";position:absolute;left:13px;top:13px;width:4px;height:4px;border-radius:50%;background:#ffd34d}'; document.head.appendChild(st);
     var mk = function (id, cl) { var e = document.createElement('div'); if (id) e.id = id; if (cl) e.className = cl; document.body.appendChild(e); return e; };
-    DOM = { h: mk('', 'nv-b h'), b: mk('', 'nv-b b'), txt: mk('nv-txt'), pas: mk('nv-pas'), but: mk('nv-but'), coque: mk('nv-coque'), vise: mk('nv-vise') }; DOM.pas.textContent = 'Passer ▶'; DOM.pas.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); if (N.film) N.film.saute = true; });
+    DOM = { but: mk('nv-but'), coque: mk('nv-coque'), vise: mk('nv-vise') };
     DOM.coque.innerHTML = '<span></span><div><b></b></div>'; return DOM;
   }
-  N.jouer = function (plans, fin) {
-    if (N.film) finFilm(); var d = dom(); N.film = { P: plans, i: 0, t: 0, fin: fin, pos: g.player.pos.clone(), yaw: g.player.yaw, pitch: g.player.pitch, hp: g.player.hp, ne: 0 }; document.body.classList.add('nv-film'); d.txt.textContent = plans[0].txt || ''; O.finDire(); if (plans[0].debut) plans[0].debut();
+  // une scène de cinéma à bord (outil commun cine.js). plans : { a, b : la caméra du début à la fin, c, d : ce qu'elle regarde, en mètres du navire ; t, f, txt, qui, titre, debut, image, monde }
+  // Tout ce qui change le jeu va dans « fin » : elle est appelée même si la scène est passée ou coupée.
+  N.jouer = function (id, plans, fin, o) {
+    var C = window.MCCine; if (!C || !C.jouer) { if (fin) fin(true); return; } O.finDire(); o = o || {};
+    var pt = function (q) { return q.x != null ? [q.x, q.y, q.z] : (function (m) { return [m.x, m.y, m.z]; })(N.monde(q[0], q[1], q[2])); };
+    var S = { id: 'navire-' + id, monde: o.monde == null ? .6 : o.monde, heros: o.heros, entiere: true, fin: function (p) { if (N.b) N.b._camInit = false; if (fin) fin(p); }, plans: plans.map(function (p, i) { return { de: { p: pt(p.a), l: pt(p.c), f: p.f || 56 }, a: { p: pt(p.b || p.a), l: pt(p.d || p.c), f: p.f2 || p.f || 56 }, duree: p.t || 3, doux: 'doux', texte: p.txt, qui: p.qui, titre: p.titre, titreA: .5, mur: false, main: .3, debut: p.debut, image: p.image, effet: p.effet, fonduE: p.fonduE, heros: p.heros, versJeu: i === plans.length - 1 ? .6 : undefined }; }) };
+    C.jouer(S);
   };
-  function finFilm() { var F = N.film; if (!F) return; N.film = null; document.body.classList.remove('nv-film'); DOM.txt.textContent = ''; if (N.b) N.b._camInit = false; g.player.yaw = F.yaw; g.player.pitch = F.pitch; if (F.fin) try { F.fin(); } catch (e) { console.error('navire film', e); } g.applySky(1); }
-  function tournerFilm(dt, cam) {
-    var F = N.film, p = F.P[F.i]; F.t += dt; F.tot = (F.tot || 0) + dt; if (F.saute || (F.tot > .8 && g.input.hit && (g.input.hit('Space') || g.input.hit('KeyE') || g.input.hit('Enter')))) { while (F.i < F.P.length) { p = F.P[F.i]; if (p.debut && F.i > F.ne) p.debut(); if (p.apres) p.apres(); F.i++; F.ne = F.i; } finFilm(); return false; }
-    var k = min(1, F.t / p.d); cam.up.set(0, 1, 0); if (abs(cam.fov - (p.fov || 58)) > .1) { cam.fov = p.fov || 58; cam.updateProjectionMatrix(); } p.f(k * k * (3 - 2 * k) * .6 + k * .4, cam, F.t); var sh = g.effects.shake; if (sh > 0) { cam.position.x += (Math.random() - .5) * sh * .5; cam.position.y += (Math.random() - .5) * sh * .5; }
-    if (F.t >= p.d) { if (p.apres) p.apres(); F.i++; F.t = 0; if (F.i >= F.P.length) { finFilm(); return true; } p = F.P[F.i]; F.ne = F.i; DOM.txt.textContent = p.txt || ''; if (p.debut) p.debut(); }
-    return true;
-  }
-  // une caméra qui va de A à B en regardant de C à D (en mètres du navire)
-  N.vue = function (a, b, c, d) { var A = {}, C = {}; return function (k, cam) { N.monde(P.mel(a[0], b[0], k), P.mel(a[1], b[1], k), P.mel(a[2], b[2], k), A); d = d || c; N.monde(P.mel(c[0], d[0], k), P.mel(c[1], d[1], k), P.mel(c[2], d[2], k), C); cam.position.set(A.x, A.y, A.z); cam.lookAt(C.x, C.y, C.z); }; };
+  N.enFilm = function () { var C = window.MCCine, e = C && C.etat && C.etat(); return !!(e && e.plan != null); };
   N.dom = dom;
   function cameras() {
-    var pl = g.player, u0 = pl.updateCamera.bind(pl); pl.updateCamera = function (cam, dt) { if (N.film && tournerFilm(dt, cam)) return; u0(cam, dt); };
-    var c0 = N.b.camera; N.b.camera = function (cam, dt) { if (N.film && tournerFilm(dt, cam)) return; c0(cam, dt); };
-    // pendant un film le joueur ne bouge pas et ne craint rien
-    var st = g.step.bind(g); g.step = function (dt) { if (N.film) { var i = g.input, F = N.film, sp = i.hit && (i.hit('Space') || i.hit('KeyE') || i.hit('Enter')); if (sp && F.tot > .8) F.saute = true; i.keys && i.keys.clear(); i.pressed && i.pressed.clear(); i.mouse.left = false; i.mouse.dx = i.mouse.dy = 0; if (i.stick) i.stick.x = i.stick.y = 0; } st(dt); if (N.film) { var p = g.player; if (!p.vehicle) { p.pos.copy(N.film.pos); p.vel.set(0, 0, 0); } if (p.hp < N.film.hp) p.hp = N.film.hp; } };
-    var r0 = g.render.bind(g); g.render = function (dt) { r0(dt); };
     var ob = g.scene.onBeforeRender; g.scene.onBeforeRender = function (r, s, cam) { if (ob) ob.apply(this, arguments); try { avantDessin(g.camera); } catch (e) { if (!N.err) { N.err = 1; console.error('navire dessin', e); } } };
   }
 
@@ -218,6 +210,7 @@
     else { V[2] = (u < -10 && u > -90 && y < 40 && w > 8 && w < 70) || (w < -34 && w > -75 && abs(u) < 20 && y < 34) || (y > 30 && abs(u) < 24 && w > -20 && w < 26); V[3] = hyp(u - 13, w - 2) < 90 && y > 26 || N.mer && loin < 160; }
     for (var d = 0; d < 4; d++) { var q = S.ponts[d]; if (V[d] && !q) { q = X.pont(S, d); } if (q) q.visible = !!V[d]; }
     S.dehors.visible = !(coque && y < 23.2 && !(w < -30));
+    X.plaques.forEach(function (q) { var a = q.position; q.visible = abs(a.x - u) < 9 && abs(a.y - y) < 4 && abs(a.z - w) < 13; });
     // la mer dans la cale
     var cale = coque && y < 23.9, e = OC.eauM || null; void e; if (O.eau) { if (cale && O.eau.visible) O.eau.visible = false; } S.masque.visible = !cale;
     N.cam = l; N.enCale = coque;
@@ -235,7 +228,7 @@
     return true;
   };
   N.maj = function (dt) {
-    var S = N.S; if (!S) return; N.t += dt; var t = O.t, m = S.modele, b = N.b;
+    var S = N.S; if (!S) return; N.filme = N.enFilm(); N.t += dt; var t = O.t, m = S.modele, b = N.b;
     if (N.mer) {
       var v = min(1, b.speed / N.REG.VITESSE); m.position.set(b.pos.x, MER + sin(t * .5) * .22, b.pos.z); m.rotation.set(sin(t * .42) * .008 + v * .006, b.yaw, sin(t * .37) * .012 - b.yawRate * .16, 'YXZ');
       N.bord.forEach(poser); N.quais.forEach(function (q) { if (!q.abord) return; var o = q.v.model, k = N.monde(q.u, q.y, q.w, TM); o.position.set(k.x, k.y, k.z); o.rotation.set(0, N.yaw() + q.yaw, 0); o.visible = q.y > 25; });
@@ -248,7 +241,7 @@
     fil(dt);
     var D = DOM, e = N.but, vu = e && e.txt && O.I.mode === 'playing' && (N.mer || !e.pres || N.dedans() || O.dist(N.ox, N.oz) < 260); D.but.style.display = vu ? 'block' : 'none';
     if (vu) { var p = g.player.pos, l = N.dedans(), dd = '', ic = '⚓'; if (e.u != null && l) { var dy = rond((e.y - l.y) / 5); ic = dy > 0 ? '⬆' : dy < 0 ? '⬇' : '➤'; dd = dy ? (abs(dy) + ' pont' + (abs(dy) > 1 ? 's' : '') + (dy > 0 ? ' plus haut' : ' plus bas')) : rond(hyp(e.u - l.u, e.w - l.w)) + ' m'; } else if (e.x != null) { var cm = g.camera, f = b.camDir, an = angle(Math.atan2(-(e.x - p.x), -(e.z - p.z)) - Math.atan2(-f.x, -f.z)); ic = abs(an) < .4 ? '⬆' : abs(an) > 2.6 ? '⬇' : an > 0 ? '⬅' : '➡'; dd = rond(hyp(e.x - p.x, e.z - p.z)) + ' m'; void cm; } var h = '<i>' + ic + '</i>' + (typeof e.txt === 'function' ? e.txt() : e.txt) + (dd ? '<small>' + dd + '</small>' : ''); if (h !== N.butH) { N.butH = h; D.but.innerHTML = h; } }
-    D.vise.style.display = N.mer && g.player.vehicle === b && !N.film && O.I.mode === 'playing' ? 'block' : 'none';
-    D.coque.style.display = N.coque && !N.film && O.I.mode === 'playing' ? 'block' : 'none'; if (N.coque) { var q2 = N.coque, r2 = max(0, q2.v / q2.max); D.coque.firstChild.textContent = q2.nom; D.coque.lastChild.firstChild.style.width = (r2 * 100).toFixed(0) + '%'; D.coque.lastChild.firstChild.style.background = r2 < .35 ? 'linear-gradient(#ffb08a,#e0442c)' : ''; }
+    D.vise.style.display = N.mer && g.player.vehicle === b && !N.filme && O.I.mode === 'playing' ? 'block' : 'none';
+    D.coque.style.display = N.coque && !N.filme && O.I.mode === 'playing' ? 'block' : 'none'; if (N.coque) { var q2 = N.coque, r2 = max(0, q2.v / q2.max); D.coque.firstChild.textContent = q2.nom; D.coque.lastChild.firstChild.style.width = (r2 * 100).toFixed(0) + '%'; D.coque.lastChild.firstChild.style.background = r2 < .35 ? 'linear-gradient(#ffb08a,#e0442c)' : ''; }
   };
 })();
