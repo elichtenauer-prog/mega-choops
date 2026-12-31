@@ -235,7 +235,9 @@
     S.vise = gun && tirT < 1.9; S.plane = !!p.gliding && !p.onGround; S.assis = !!ve; S.debout = !!(sg && sg.stand); S.selle = ve && /dino/.test(ve.kind); S.vVeh = ve ? abs(ve.speed || (ve.vel && Math.hypot(ve.vel.x, ve.vel.z)) || 0) : 0; S.outil = !gun; S.vif = true; S.mal = p.lastHurt != null && I.time - p.lastHurt < .25;
     S.nage = !ve && !!(oc && oc.nage || p.nage || p.swimming || p.inWater) && !p.onGround; var br = p.breaking && p.breaking.p > 0; S.creuse = br; S.frappe = br || (p.swing || 0) > (S.swAv || 0) + .1 && !gun; S.swAv = p.swing || 0; S.braque = 0; if (ve) { var y = ve.yaw || 0, d = tourAng(y - (S.yv == null ? y : S.yv)) / max(dt, .001); S.yv = y; S.br = mix(S.br || 0, borne(d * .5, -1, 1), vers(dt, 8)); S.braque = S.br; } else S.yv = null;
     p.model.userData.hand.visible = !ve || S.debout; // au volant, les deux mains conduisent
-    if (gun && p.held3) S.prise = prise(p.item, p.held3); return S;
+    if (gun && p.held3) S.prise = prise(p.item, p.held3);
+    // pendant une cinématique (cine.js), le héros prend l'attitude demandée
+    S.bras = null; S.teteX = 0; if (window.MCCine && window.MCCine.pose) Object.assign(S, window.MCCine.pose); return S;
   }
 
   /* ---------- la vue à la première personne : deux vrais bras qui tiennent l'arme ---------- */
