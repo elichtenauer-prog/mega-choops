@@ -213,17 +213,23 @@
     cine = { L: L, i: -1, t: 0, fin: fin, p: pl.pos.clone(), hp: pl.hp, T: 0 }; document.documentElement.classList.add('ep-film'); cineEl.classList.add('on'); cineEl.querySelector('button').style.display = ''; suite(O);
   }
   function suite(O) { cine.i++; cine.t = 0; var p = cine.L[cine.i]; if (!p) return finCine(O); cineEl.querySelector('p').textContent = p.txt || ''; if (p.debut) p.debut(); }
-  function finCine(O) { var c = cine; if (!c) return; cine = null; gros(''); document.documentElement.classList.remove('ep-film'); cineEl.classList.remove('on'); cineEl.querySelector('button').style.display = 'none'; var cam = O.game.camera; cam.up.set(0, 1, 0); O.game.input.keys.clear && O.game.input.keys.clear(); if (c.fin) c.fin(); }
+  function finCine(O) { var c = cine; if (!c) return; cine = null; O.game.hud.popupT = .4; gros(''); document.documentElement.classList.remove('ep-film'); cineEl.classList.remove('on'); cineEl.querySelector('button').style.display = 'none'; var cam = O.game.camera; cam.up.set(0, 1, 0); O.game.input.keys.clear && O.game.input.keys.clear(); if (c.fin) c.fin(); }
+  var regle = 0;
   function vivreCine(O, dt) {
-    if (!cine) return; var pl = O.game.player, inp = O.game.input; pl.pos.copy(cine.p); pl.vel.set(0, 0, 0); pl.hp = max(pl.hp, cine.hp); cine.t += dt; cine.T += dt;
+    // ces annonces ont déjà leur scène, ou arrivent pendant qu'on pilote : elles restent de simples annonces
+    if (!regle && window.MCCine && window.MCCine.surAnnonce) { regle = 1; window.MCCine.surAnnonce(/EN ROUTE VERS LA LUNE|TU PILOTES UNE SOUCOUPE|TU MARCHES SUR LA LUNE|^GRIGNOTROU$|RENDEZ-NOUS NOS VACHES/, function () { return null; }); }
+    if (!cine) return; O.game.hud.popupT = 3; var pl = O.game.player, inp = O.game.input; pl.pos.copy(cine.p); pl.vel.set(0, 0, 0); pl.hp = max(pl.hp, cine.hp); cine.t += dt; cine.T += dt;
     if (cine.T > 1.2 && (inp.hit('Space') || inp.hit('KeyE') || inp.hit('Enter'))) return finCine(O);
     var p = cine.L[cine.i]; if (p.maj) p.maj(min(1, cine.t / p.d), cine.t, dt); if (cine && cine.t >= p.d) suite(O);
   }
   ES.cinema = jouerCine;
+  // effets de l'outil commun (cine.js) quand il est là ; sans lui, la scène marche quand même
+  function fx(nom, p, o) { var C = window.MCCine; if (C && C.FX && C.FX[nom]) try { C.FX[nom](p, o); } catch (e) { console.warn('effet', nom, e); } }
+  function coup(v, d) { var C = window.MCCine; if (C && C.coup) C.coup(v, d); }
   function vers(cam, x, y, z, tx, ty, tz, fov) { cam.position.set(x, y, z); cam.up.set(0, 1, 0); cam.fov = fov || 60; cam.lookAt(tx, ty, tz); }
   function doux(k) { return k * k * (3 - 2 * k); }
   // prêtés au vol et à la Lune (monde-espace.js, monde-lune.js)
-  ES.film = { vivre: vivreCine, vers: vers, doux: doux, gros: gros, actif: function () { return !!cine; }, stop: function (O) { if (cine) finCine(O); } };
+  ES.film = { fx: fx, coup: coup, vivre: vivreCine, vers: vers, doux: doux, gros: gros, actif: function () { return !!cine; }, stop: function (O) { if (cine) finCine(O); } };
   ES.outils = { cyl: cyl, mat: mat, toile: toile, son: function () { return son.apply(null, arguments); }, gronde: function (n) { gronde(n); } };
   ES.modeles = { fusee: modeleFusee, soucoupe: modeleSoucoupe, zoublon: modeleZoublon, vache: modeleVache, drone: modeleDrone, antenne: modeleAntenne };
 
@@ -461,7 +467,7 @@
       jouerCine(O, [
         { d: 3, txt: 'Bip bloup bip...', debut: function () { son(196, 3, .3, 'sawtooth'); }, cam: function (k, cam) { vers(cam, px + 25, 25, pz + 32, px + 50 - k * 30, 60, pz - 30, 72 - k * 6); }, maj: function (k, t) { vol(t * .7); if (bas(t * 3) !== m._b) { m._b = bas(t * 3); son(NOTES[m._b % 4] * .5, .4, .2, 'square'); } } },
         { d: 4, txt: 'Des soucoupes volantes au-dessus de Cap Choops !', cam: function (k, cam) { vers(cam, px + 30 - k * 8, 24 + k * 3, pz + 34 - k * 6, px + 8, 46, pz, 76); }, maj: function (k, t) { vol(2.1 + t); O.game.effects.addShake(.03); } },
-        { d: 4.2, txt: 'Meuuuuh ? ... MEUUUUUUH !', debut: function () { var r = L[1]; r.userData.rayon.visible = true; son(110, 1.4, .4, 'sawtooth'); O.son('portal'); }, cam: function (k, cam) { vers(cam, px + 22, 24, pz + 24, px + 10, 25 + k * 11, pz + 12, 66); }, maj: function (k, t) { vol(6.1 + t); var r = L[1]; r.position.set(px + 10, 41, pz + 12); r.userData.rayon.scale.y = 12.4; vache.position.y = 22 + doux(k) * 15; vache.rotation.y = t * 1.6; vache.rotation.z = sin(t * 3) * .4; } }
+        { d: 4.2, txt: 'Meuuuuh ? ... MEUUUUUUH !', debut: function () { var r = L[1]; coup({ aberr: .8, vig: .5 }, 2); r.userData.rayon.visible = true; son(110, 1.4, .4, 'sawtooth'); O.son('portal'); }, cam: function (k, cam) { vers(cam, px + 22, 24, pz + 24, px + 10, 25 + k * 11, pz + 12, 66); }, maj: function (k, t) { vol(6.1 + t); var r = L[1]; r.position.set(px + 10, 41, pz + 12); r.userData.rayon.scale.y = 12.4; vache.position.y = 22 + doux(k) * 15; vache.rotation.y = t * 1.6; vache.rotation.z = sin(t * 3) * .4; } }
       ], function () { L.forEach(function (o) { m.G.remove(o); }); m.G.remove(vache); avance(O, 3); var pl = O.game.player; if (pl.items && pl.items.length < 2) pl.giveWeapon('pistol', false, { auto: true }); O.popup({ title: 'RENDEZ-NOUS NOS VACHES !', text: '🛸 5 soucoupes emportent les vaches du cap', sub: 'Vise une soucoupe et tire jusqu\'à ce que son rayon s\'éteigne', color: '#9dff8a', legendary: true }); });
     },
     majVol: function (dt, O) {
@@ -491,7 +497,7 @@
     chute: function (O) {
       if (this.s.etape !== 3) return; var m = this, o = this.epave, x1 = X(CRASH.u) + .5, z1 = Z(CRASH.w), nx = 0; this.tombe = 1; o.visible = true;
       jouerCine(O, [{ d: 4, txt: 'Oh ! Une soucoupe a un problème de moteur...', debut: function () { nx = 0; son(900, 3.6, .2, 'sawtooth'); }, cam: function (k, cam) { vers(cam, x1 + 20, 27, z1 - 26, o.position.x, o.position.y, o.position.z, 60); }, maj: function (k, t, dt) { var e = k * k; o.position.set(x1 + 70 * (1 - k), 23 + 62 * (1 - e), z1 - 50 * (1 - k)); o.rotation.set(sin(t * 5) * .4, t * 4, .3 + sin(t * 7) * .3); puff(o.position.x, o.position.y + 1, o.position.z, { n: 2, color: k * 20 % 2 > 1 ? 0xff8a2a : 0x3a3a44, size: 1.2, grow: 2, life: 1.8, rise: 1, spread: .8, alpha: .7 }); } },
-        { d: 3, txt: 'BOUM !', debut: function () { o.position.set(x1, 23, z1); o.rotation.set(.22, .4, .3); m.v.set(x1, 23, z1); O.game.effects.explosion(m.v.clone(), 6, {}); O.game.effects.addShake(1); O.son('bigExplode'); }, cam: function (k, cam) { vers(cam, x1 + 13 - k * 3, 26, z1 - 15, x1, 23, z1, 55); } }],
+        { d: 3, txt: 'BOUM !', debut: function () { o.position.set(x1, 23, z1); o.rotation.set(.22, .4, .3); m.v.set(x1, 23, z1); fx('onde', [x1, 22.2, z1], { couleur: 0x9dff8a, rayon: 24, duree: 1.4 }); fx('debris', [x1, 23, z1], {}); coup({ zoom: .8, aberr: 1 }, .8); O.game.effects.explosion(m.v.clone(), 6, {}); O.game.effects.addShake(1); O.son('bigExplode'); }, cam: function (k, cam) { vers(cam, x1 + 13 - k * 3, 26, z1 - 15, x1, 23, z1, 55); } }],
         function () { m.tombe = 0; ciel.but = .35; avance(O, 4); O.bravo({ title: 'TOUTES LES VACHES SONT LIBRES !', text: '🛸 Une soucoupe est tombée près de la plage, au sud', sub: 'Va voir s\'il y a quelqu\'un dedans', color: '#9dff8a' }, REG.PIECES.vaches, 'Les vaches volantes'); });
     },
 
@@ -575,7 +581,7 @@
       jouerCine(O, [
         { d: 3.2, txt: 'La passerelle se retire. Attachez vos ceintures !', debut: function () { passerelle(O, false); O.son('gate', { pitch: .6 }); }, cam: function (k, cam) { vers(cam, px + 13 - k * 3, HAUT + 4, pz - 15 + k * 3, px, HAUT, pz, 55); } },
         { d: 5, txt: 'Compte à rebours !', cam: function (k, cam) { if (k < .55) vers(cam, px + 26, 26 + k * 8, pz + 34, px, 46, pz, 72); else vers(cam, px + 9, 31, pz + 12 - k * 2, px, 31, pz, 60); }, maj: function (k, t, dt) { var c = 5 - bas(t); if (c !== n || t < dt * 1.5) { n = c; gros(c > 0 ? c : ''); son(c > 1 ? 440 : 880, .3, .35, 'square'); } if (t > 3) { feu(t, (t - 3) * .16); fumee(dt, 0, 30); gronde((t - 3) * .3); secoue(.25); } } },
-        { d: 4.2, txt: 'DÉCOLLAGE !', debut: function () { gros(''); noyau(O, false); O.son('bigExplode'); m.flash.style.transition = 'none'; m.flash.style.opacity = .85; setTimeout(function () { m.flash.style.transition = 'opacity .8s'; m.flash.style.opacity = 0; }, 60); }, cam: function (k, cam) { vers(cam, px + 34, 27, pz + 46, px, 44 + m.fusY * .85, pz, 74); }, maj: function (k, t, dt) { vy += dt * 6; m.fusY += vy * dt; feu(t, 1); fumee(dt, m.fusY, 90); gronde(1); secoue(.7); } },
+        { d: 4.2, txt: 'DÉCOLLAGE !', debut: function () { gros(''); noyau(O, false); O.son('bigExplode'); coup({ zoom: 1, aberr: 1, vig: .4 }, 1.6); fx('onde', [px, 23, pz], { couleur: 0xffd9a0, rayon: 46, duree: 2.2, force: 1.4 }); fx('lumiere', [px, 34, pz], 0xffa040); m.flash.style.transition = 'none'; m.flash.style.opacity = .85; setTimeout(function () { m.flash.style.transition = 'opacity .8s'; m.flash.style.opacity = 0; }, 60); }, cam: function (k, cam) { vers(cam, px + 34, 27, pz + 46, px, 44 + m.fusY * .85, pz, 74); }, maj: function (k, t, dt) { vy += dt * 6; m.fusY += vy * dt; feu(t, 1); fumee(dt, m.fusY, 90); gronde(1); secoue(.7); } },
         { d: 4.2, txt: 'Regarde comme le Cap Choops est petit !', cam: function (k, cam) { var y = FUS.y + m.fusY; vers(cam, px + 9, y + 52, pz + 9, px - 2, y + 10, pz - 2, 74); }, maj: function (k, t, dt) { vy += dt * 9; m.fusY += vy * dt; feu(t, 1.1); fumee(dt, m.fusY, 40); gronde(.8); alt = k * .55; secoue(.35); } },
         { d: 5.5, txt: 'Le ciel devient noir... Bienvenue dans l\'espace !', cam: function (k, cam) { var y = FUS.y + m.fusY, a = .8 + k * 1.2; vers(cam, px + cos(a) * 44, y + 10 + k * 14, pz + sin(a) * 44, px, y + 20, pz, 62); }, maj: function (k, t, dt) { vy += dt * 6; m.fusY += vy * dt; feu(t, 1.1 - k * .5); gronde(.8 - k * .7); alt = .55 + k * .45; } }
       ], function () {
