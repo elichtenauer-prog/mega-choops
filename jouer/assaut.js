@@ -220,19 +220,30 @@
   // La Base Choops ne se creuse pas : murs, sol et bâtiments résistent aux zombies et à leurs explosions. Seul le portail peut céder.
   // Les machines et les blocs que le joueur a posés comme défenses, et les explosions du joueur, gardent leurs règles.
   function dansMurs(x, y, z) {
-    var b = D && D.base; if (!b || A.mien || I.world !== 'iles' || y < b.y - 14 || y > b.y + 40 || !dansBase(x + .5, z + .5, 2.6)) return false;
+    var b = D && D.base; if (b && D.attack && !A.mien && I.world === 'iles' && y <= b.y && y > b.y - 20 && dansBase(x, z, 90)) return true;   // ni autour : plus de trous devant le portail
+    if (!b || A.mien || I.world !== 'iles' || y < b.y - 14 || y > b.y + 40 || !dansBase(x + .5, z + .5, 2.6)) return false;
     return !(D.gateCells && D.gateCells.has(x + ',' + y + ',' + z)) && !(D.placeAt && D.placeAt(x, y, z));
   }
   // Tout le monde passe par le portail : on suit les chemins des soldats au lieu de foncer dans un mur.
+  function praticable(p, dx, dz, w) { for (var d = .9; d <= 3.3; d += .8) { var y = W.topAt(p.x + dx * (d + w), p.z + dz * (d + w), p.y + 1.5, p.y - 4); if (y < -900 || W.solid(p.x + dx * (d + w), p.y + 2.2, p.z + dz * (d + w))) return false; } return true; }
+  var DEV = [.6, -.6, 1.1, -1.1, 1.6, -1.6, 2.2, -2.2];
+  function contourner(e, x, z) {   // un vieux trou ou un rocher sur la route : on passe à côté
+    var m = e.mcA, p = e.pos, a = Math.atan2(z - p.z, x - p.x), i, k = m.sens || (m.sens = rnd() < .5 ? 1 : -1); m.essais = (m.essais || 0) + 1; if (m.essais % 5 === 0) m.sens = -k;
+    for (i = 0; i < DEV.length; i++) { var b = a + DEV[i] * k, dx = cos(b), dz = sin(b); if (praticable(p, dx, dz, e.def.w)) { m.dev = { x: p.x + dx * 60, z: p.z + dz * 60, t: I.time + .7 + rnd() * .8 }; return; } }
+  }
   function chemin(e, g) {
     var m = e.mcA, p = e.pos, z = D.zoneOf(p.x, p.z), G = g.pos, geant = e.type === 'gigaFeu', zg = geant && z === 0 ? -1 : D.zoneOf(G.x, G.z), c = m.ch;
     if (zg === z && (z > 0 || hyp(G.x - p.x, G.z - p.z) < 16)) { m.ch = null; return g; }
-    if (!c || c.z !== z || c.zg !== zg || I.time > c.t) { c = m.ch = { z: z, zg: zg, t: I.time + 5 + rnd() * 3, i: 0, L: geant && z === 0 ? D.pathTo(p, D.wp.gateFar).concat([D.wp.gateOut]) : D.pathTo(p, G) }; }
+    if (!c || c.z !== z || c.zg !== zg || I.time > c.t) { c = m.ch = { z: z, zg: zg, t: I.time + 5 + rnd() * 3, i: -1, L: geant && z === 0 ? D.pathTo(p, D.wp.gateFar).concat([D.wp.gateOut]) : D.pathTo(p, G) }; }
+    if (c.i < 0) { c.i = 0; if (c.L.length > 1 && hyp(c.L[1].x - p.x, c.L[1].z - p.z) < hyp(c.L[1].x - c.L[0].x, c.L[1].z - c.L[0].z) + 2) c.i = 1; }   // jamais de demi-tour vers un point déjà passé
     while (c.i < c.L.length - 1 && hyp(c.L[c.i].x - p.x, c.L[c.i].z - p.z) < 1.6 + e.def.w) c.i++;
-    var q = c.L[c.i]; if (!q) return g; m.vrai = g; if (!m.pc) m.pc = { pos: new K.V3(), vehicle: null, hurt: function () { } }; m.pc.pos.set(q.x, p.y, q.z); return m.pc;
+    var q = c.L[c.i]; if (!q) return g; m.vrai = g; if (!m.pc) m.pc = { pos: new K.V3(), vehicle: null, hurt: function () { } }; m.pc.pos.set(q.x, p.y, q.z);
+    if (z === 0 && e._stuck && !(m.dev && I.time < m.dev.t) && !auPortail(e)) { contourner(e, q.x, q.z); e._stuck = false; }
+    if (m.dev && I.time < m.dev.t) m.pc.pos.set(m.dev.x, p.y, m.dev.z); return m.pc;
   }
+  function auPortail(e) { var p = e.pos, w = D.wp.gateOut; return D.zoneOf(p.x, p.z) === 0 && abs(p.x - w.x) < 5.5 && abs(p.z - w.z) < 4 + e.def.w; }
   function frapperPortail(e) {
-    var p = e.pos, w = D.wp.gateOut, b = D.base; if (!D.attack || D.zoneOf(p.x, p.z) !== 0 || abs(p.x - w.x) > 5.5 || abs(p.z - w.z) > 4 + e.def.w || e.type === 'gigaFeu') return;
+    var p = e.pos, b = D.base; if (!D.attack || e.type === 'gigaFeu' || !auPortail(e)) return;
     var x = bas(p.x), y; for (y = 0; y < 3; y++) if (W.solid(min(b.gate.x + 3, max(b.gate.x - 3, x + .5)), b.gate.y + y + .5, b.gate.z)) { D.attackBlocks(e, { pos: { x: min(b.gate.x + 3, max(b.gate.x - 3, p.x)), y: p.y, z: b.gate.z + 2 } }); return; }
   }
 
@@ -250,7 +261,8 @@
     return false;
   }
   function auDessus(e, dt) {
-    var fort = e.home === 'wave', sol, p = e.pos; if (fort ? !D.wave || !dansFort(p.x, p.z, -1) : !D.attack || !dansBase(p.x, p.z, 0)) return; sol = fort ? D.fort.y : D.base.y;
+    var fort = e.home === 'wave', sol, p = e.pos; if (fort ? !D.wave || !dansFort(p.x, p.z, -1) : !D.attack || !dansBase(p.x, p.z, 80)) return; sol = fort ? D.fort.y : D.base.y;
+    if (!fort && D.zoneOf(p.x, p.z) === 0) { var mt = e.mcA; if (p.y < sol - 1.4) { mt.trou = (mt.trou || 0) + dt; if (mt.trou > 3) { mt.trou = 0; if (!degager(e, sol, 2, 16)) mt.trou = 1.5; } } else mt.trou = 0; return; }   // tombé dans un vieux trou : il en ressort
     var m = e.mcA; if (p.y < sol + .55 && p.y > sol - 40) { m.trou = (m.trou || 0) + dt; if (m.trou > REG.TROU) { m.trou = 0; if (!degager(e, sol, 1.2, 9)) m.trou = -.6; } } else m.trou = 0;
     // celui qui n'avance plus grimpe par-dessus l'obstacle
     var g = e._goal; if (!g || !g.pos || e.type === 'gigaFeu') return; var d = hyp(g.pos.x - p.x, g.pos.z - p.z), b = m.bl;

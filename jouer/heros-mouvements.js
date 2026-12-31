@@ -130,7 +130,7 @@
     s.p[0][0] = -sin(T * .55) * .022 * (1 - bouge) * (S.assis ? 0 : 1); s.p[0][1] = OS[0].r[1]; s.p[0][2] = 0; s.fk();
     if (S.assis) this.haut = .84 - OS[0].r[1]; else {
       var bas = 9; ['G', 'D'].forEach(function (k) { var q = s.wq[IX['pied' + k]], p = s.wp[IX['pied' + k]]; [[0, -.095, .075], [0, -.095, -.105]].forEach(function (d) { bas = min(bas, p[1] + qv(q, d)[1]); }); var q2 = s.wq[IX['orteils' + k]]; bas = min(bas, s.wp[IX['orteils' + k]][1] + qv(q2, [0, -.03, -.085])[1]); });
-      var vol = max(0, cos(4 * PI * (ph - .455))) * mix(.0, mix(.045, .06, sprint), course) * bouge, but = -bas + vol; but = mix(but, .03, max(air, this.nage)); if (this.nage > .01) but = mix(but, (S.surface ? mix(.62, 1.02, this.allonge || 0) : mix(.8, .85, this.allonge || 0)) / this.s.S - OS[0].r[1], this.nage); this.haut = this.neuf ? but : this.haut + (but - this.haut) * vers(dt, 38);
+      var vol = max(0, cos(4 * PI * (ph - .455))) * mix(.0, mix(.045, .06, sprint), course) * bouge, but = -bas + vol; but = mix(but, .03, max(air, this.nage)); if (this.nage > .01) but = mix(but, (S.surface ? mix(.78, 1.2, this.allonge || 0) : mix(.8, .85, this.allonge || 0)) / this.s.S - OS[0].r[1], this.nage); this.haut = this.neuf ? but : this.haut + (but - this.haut) * vers(dt, 38);
     }
     // réception d'un saut : ressort
     if (S.sol && this.solAv === false && this.vyMin < -4) { this.ecV = min(7.5, -this.vyMin * .52); } if (!S.sol) this.vyMin = min(this.vyMin || 0, S.vy); else this.vyMin = 0; this.solAv = S.sol; this.ecV += (-this.ecrase * 150 - this.ecV * 17) * dt; this.ecrase = borne(this.ecrase + this.ecV * dt, -.08, .6);

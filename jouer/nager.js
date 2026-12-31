@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   var OC = window.MCOcean; if (!OC) return;
-  var REG = { PIED: 1.3, FLOTTE: 1.22, FORCE: 7 }, bas = Math.floor, min = Math.min, max = Math.max, N = { nage: false, surface: false, prof: 0, surf: 0 }, O, G, I, W, t = 0, bloque = 0;
+  var REG = { PIED: 1.3, FLOTTE: 1.14, FORCE: 7 }, bas = Math.floor, min = Math.min, max = Math.max, N = { nage: false, surface: false, prof: 0, surf: 0 }, O, G, I, W, t = 0, bloque = 0;
 
   // hauteur de la surface au-dessus d'un point dans l'eau, ou null (plafond, ou fosse sans surface)
   function surface(p) {
@@ -24,10 +24,10 @@
   function apres(dt, x0, z0) {
     var pl = G.player, p = pl.pos, inp = G.input; if (!N.nage || pl.vehicle || I.mode !== 'playing') { bloque = 0; return; }
     var st = inp.stick, av = st && (st.x || st.y) ? -st.y : (inp.down('KeyW') ? 1 : 0) - (inp.down('KeyS') ? 1 : 0), bouge = av || inp.down('KeyA') || inp.down('KeyD') || st && st.x;
-    var but = N.surf == null ? null : N.surf - REG.FLOTTE, pique = N.plonge || av > .2 && pl.pitch < -.55, k = min(1, dt * REG.FORCE); N.surface = but != null && p.y > but - .45;
+    var but = N.surf == null ? null : N.surf - REG.FLOTTE + (I.world === 'iles' && OC.vague && Math.abs(N.surf - OC.MER) < .1 ? OC.vague(p.x, p.z) : 0), pique = N.plonge || av > .2 && pl.pitch < -.55, k = min(1, dt * REG.FORCE); N.surface = but != null && p.y > but - .45;
     t += dt;
     if (but != null && !pique && p.y > but - 1.1 && pl.vel.y < 4) {          // en surface : on flotte, avec un petit balancement
-      var v = max(-2.2, min(2.6, (but + Math.sin(t * 1.9) * .05 - p.y) * 4)); pl.vel.y += (v - pl.vel.y) * k;
+      var v = max(-2.2, min(2.6, (but + Math.sin(t * 1.9) * .05 - p.y) * 4)); pl.vel.y = v + .15;
       // le bord est là : on se hisse dessus sans devoir sauter
       var d = Math.hypot(p.x - x0, p.z - z0); bloque = bouge && d < dt * .8 ? bloque + dt : 0;
       if (bloque > .22) { bloque = 0; pl.vel.y = 6.4; }
