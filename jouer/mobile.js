@@ -17,8 +17,8 @@
   ];
   // ordinateur : on part de la plus belle image, les vieux portables descendent
   var ORDI = [
-    { mp: 99, aa: 4, halo: true, ombre: 1, loin: 400, petit: 0.0025 },
-    { mp: 2.60, aa: 4, halo: true, ombre: 1, loin: 400, petit: 0.004 },
+    { mp: 3.20, aa: 4, halo: true, ombre: 2, loin: 400, petit: 0.0025 },
+    { mp: 2.20, aa: 4, halo: true, ombre: 2, loin: 400, petit: 0.004 },
     { mp: 1.50, aa: 4, halo: true, ombre: 2, loin: 300, petit: 0.008 },
     { mp: 1.00, aa: 2, halo: true, ombre: 3, loin: 230, petit: 0.014 },
     { mp: 0.70, aa: 2, halo: false, ombre: 4, loin: 180, petit: 0.022 }
@@ -166,20 +166,40 @@
     };
   };
 
+  /* ---------- plus jamais d'écran noir ----------
+     Un seul point de l'image dont la couleur ne se calcule pas (division par zéro sur un reflet, au bon angle) était étalé
+     par l'effet de halo : un grand rectangle noir couvrait l'écran le temps d'un demi-tour. Ces points sont remplacés
+     avant le halo, puis une dernière fois avant l'affichage. Le test lit les bits du nombre : aucune carte graphique ne peut le sauter. */
+  var SAIN = '\nbool mcMal(vec3 c){uvec3 b=floatBitsToUint(c)&uvec3(0x7f800000u);return b.x==0x7f800000u||b.y==0x7f800000u||b.z==0x7f800000u;}\n' +
+    'vec4 mcSain(sampler2D t,vec2 u){vec4 c=texture2D(t,u);if(mcMal(c.rgb)){vec2 p=1.5/vec2(textureSize(t,0));c=texture2D(t,u+p);if(mcMal(c.rgb))c=texture2D(t,u-p);if(mcMal(c.rgb))c=vec4(0.,0.,0.,1.);}return vec4(clamp(c.rgb,0.,200.),c.a);}\n';
+  function pasDeNoir(g) {
+    [g.bloom && g.bloom.materialHighPassFilter, g.outputPass && g.outputPass.material].forEach(function (m) {
+      if (!m) return;
+      var s = m.fragmentShader, d = s.search(/void\s+main/), c = s.slice(d).replace(/texture2D\(\s*tDiffuse\s*,\s*vUv\s*\)/g, 'mcSain(tDiffuse,vUv)');
+      if (c.indexOf('mcSain') < 0) { console.warn('image : filtre non posé'); return; }
+      // le dernier filtre est écrit dans un langage plus ancien, sans lecture des bits : là, un simple test suffit
+      var S = m.isRawShaderMaterial ? SAIN.replace(/bool mcMal[^}]*}/, 'bool mcMal(vec3 c){return !(c.r<=1e6&&c.g<=1e6&&c.b<=1e6);}').replace('1.5/vec2(textureSize(t,0))', 'vec2(.0008)') : SAIN;
+      m.fragmentShader = s.slice(0, d) + S + c; m.needsUpdate = true;
+    });
+  }
+
   window.MCMobile = function (g) {
     if (g.low) return;
     tactile = document.documentElement.classList.contains('touch');
     if (tactile) { css(); surveillerEcran(g); ajusterEcrans(); LAMPES = 3; DETAIL = 0.008; OMBRES = 22; PRES = 32; }
-    else { NIVEAUX = ORDI; CLE = 'mc-ordi-q'; LAMPES = 6; DETAIL = 0.0022; OMBRES = 60; }
+    else { NIVEAUX = ORDI; CLE = 'mc-ordi-q'; LAMPES = 6; DETAIL = 0.0022; OMBRES = 42; }
     var DERNIER = NIVEAUX.length - 1;
     var R = g.renderer, C = g.composer, S = g.scene, W = g.world, cam = g.camera;
     var v = lire(), choix = v === 'belle' || v === 'fluide' ? v : 'auto';
     var auto = /^[0-9]$/.test(v || '') ? Math.min(+v, DERNIER) : tactile ? 1 : 0;
     var n = 0, image = 0;
+    // en jeu, on ne relit plus chaque programme graphique juste après l'avoir fabriqué : cela bloquait l'image
+    if (R.debug && !g.testMode) R.debug.checkShaderErrors = false;
+    pasDeNoir(g);
 
     /* ---------- qualité d'image ---------- */
     function taille() {
-      var N = NIVEAUX[n], r = Math.sqrt(N.mp * 1e6 / Math.max(1, innerWidth * innerHeight));
+      var N = NIVEAUX[n], r = Math.sqrt((!tactile && choix === 'belle' ? 99 : N.mp) * 1e6 / Math.max(1, innerWidth * innerHeight));
       r = Math.max(0.8, Math.min(r, 2, window.devicePixelRatio || 1));
       r = Math.floor(innerWidth * r) / innerWidth;
       if (Math.abs(R.getPixelRatio() - r) > 0.01) { R.setPixelRatio(r); C.setPixelRatio(r); }
@@ -197,7 +217,7 @@
     addEventListener('resize', taille);
 
     /* Ajustement automatique : baisse vite si ça rame, remonte une seule fois si tout va bien. */
-    var a = { t: 0, n: 0, avant: 0, essais: 0, bon: 0, fige: false, repos: 0, monte: false };
+    var a = { rates: 0, t: 0, n: 0, avant: 0, essais: 0, bon: 0, fige: false, repos: 0, monte: false };
     function moyenne0() { a.t = 0; a.n = 0; }
     g.adaptRes = function (dt) {
       if (choix !== 'auto' || document.hidden) return;
@@ -208,7 +228,7 @@
       if (a.saute) { a.saute = false; return; }        // première mesure après un changement : ignorée
       if (a.avant && m > a.avant * 0.92) {
         // baisser n'a rien apporté (mode économie d'énergie bloqué à 30 images/s) : on rend la belle image
-        if (++a.essais >= 2) { a.fige = true; a.repos = 0; if (tactile && m > 1 / 28) { regler(DERNIER); auto = n; ecrire(String(n)); return; }   // vraiment lent : on garde la plus légère
+        if (++a.essais >= 2) { a.fige = true; a.repos = a.rates++ ? -600 : 0; if (tactile && m > 1 / 28) { regler(DERNIER); auto = n; ecrire(String(n)); return; }   // vraiment lent : on garde la plus légère
           regler(a.depart); auto = n; ecrire(String(n)); return; }
       } else if (a.avant) a.essais = 0;
       if (m > 1 / 45) {
@@ -225,7 +245,7 @@
       }
     };
     function appliquer() {
-      a = { t: 0, n: 0, avant: 0, essais: 0, bon: 0, fige: false, repos: 0, monte: false };
+      a = { rates: 0, t: 0, n: 0, avant: 0, essais: 0, bon: 0, fige: false, repos: 0, monte: false };
       regler(choix === 'belle' ? 0 : choix === 'fluide' ? DERNIER : auto);
     }
 
@@ -386,7 +406,7 @@
       for (i = 0; i < LAMPES; i++) if (garde.indexOf(secours[i]) < 0 && secours[i].visible) garde.push(secours[i]);
 
       R.shadowMap.autoUpdate = false;
-      if (N.ombre === 1 || image % N.ombre === 1 || image < 3) R.shadowMap.needsUpdate = true;
+      if (N.ombre === 1 || !tactile && choix === 'belle' || image % N.ombre === 1 || image < 3) R.shadowMap.needsUpdate = true;
       C.readBuffer = C.renderTarget2; C.writeBuffer = C.renderTarget1;
       poser('garde');
       try { rendre(dt); } finally {

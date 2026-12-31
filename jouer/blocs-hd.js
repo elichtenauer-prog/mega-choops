@@ -356,11 +356,13 @@
     }
     var VOISINS = [1, -1, 32, -32, 1024, -1024];
     function enfoui(D, o) { for (var a = 0; a < 6; a++) { var q = o + VOISINS[a]; for (var b = 0; b < 6; b++) if (!solide(D[q + VOISINS[b]])) return false; } return true; }
-    function affiner(c) {
+    // le travail se fait en petites tranches (yield) quand le joueur avance, d'un seul coup quand un bloc vient d'être cassé ou posé
+    function affiner(c) { var t = tailleur(c); while (!t.next().done); }
+    function* tailleur(c, brut) {
       var me = null, i, j, k, f, u; for (i = 0; c.meshes && i < c.meshes.length; i++) if (c.meshes[i].material === M.opaque) me = c.meshes[i];
       if (!me) return; var P0 = g.player.pos, X = c.cx * 32, Y = c.cy * 32, Z = c.cz * 32;
-      if (Math.max(Math.abs(X + 16 - P0.x), Math.abs(Z + 16 - P0.z)) > 16 + mini.r || Math.abs(Y + 16 - P0.y) > 50) { fins.delete(c); return; }
-      fins.add(c); lD = c.data; lX = X; lY = Y; lZ = Z;
+      if (!brut && !pres(c, P0, fins.has(c) ? 20 : 0)) { fins.delete(c); return; }
+      if (!brut) fins.add(c); lD = c.data; lX = X; lY = Y; lZ = Z;
       var N = mini.n, T = new Array(39304), G0 = me.geometry, p = G0.attributes.position.array, co = G0.attributes.color, uv = G0.attributes.uv.array, aN = G0.attributes.aN.array, id = G0.index.array;
       if (!p || !co.array) { lD = null; return; }
       var cle = function (x, y, z) { return ((y - Y + 1) * 34 + (z - Z + 1)) * 34 + (x - X + 1); };
@@ -406,7 +408,7 @@
       }
       // les faces des blocs entiers restent celles du jeu ; seules celles touchées par la taille sont refaites
       var D = c.data, aRefaire = new Uint8Array(39304);
-      for (j = 0; j < 32; j++) for (k = 0; k < 32; k++) for (i = 0; i < 32; i++) {
+      for (j = 0; j < 32; j++) for (k = 0; k < 32; k++) { if (brut && !(k & 7)) { lD = null; yield; if (!vivant()) return; lD = D; lX = X; lY = Y; lZ = Z; } for (i = 0; i < 32; i++) {
         var v = D[(j * 32 + k) * 32 + i]; if (!solide(v)) continue;
         if (i > 1 && i < 30 && j > 1 && j < 30 && k > 1 && k < 30) { // bloc enfoui, voisins compris : rien à refaire
           var o0 = (j * 32 + k) * 32 + i; if (solide(D[o0 + 1]) && solide(D[o0 - 1]) && solide(D[o0 + 32]) && solide(D[o0 - 32]) && solide(D[o0 + 1024]) && solide(D[o0 - 1024]) && enfoui(D, o0)) continue;
@@ -418,13 +420,15 @@
           else if (plein2 && taille(x + q[0], y + q[1], z + q[2], w2)) { if (FACES[v]) face(x, y, z, v, null, f, true); else cote(x, y, z, v, f); }
         }
         if (t) aRefaire[cle(x, y, z)] = 1;
-      }
+      } }
+      function vivant() { return c.meshes && c.meshes.indexOf(me) >= 0 && me.geometry === G0; } // le morceau a été refait entre-temps : ce travail ne sert plus
       function cote(x, y, z, v, d) { // un bloc de construction derrière une arête taillée : même matière que ses autres faces
         FACES[v] = FACES_AUTRES[v] || [K.tuiles.indexOf('stone'), K.tuiles.indexOf('stone'), K.tuiles.indexOf('stone')]; face(x, y, z, v, null, d, true); delete FACES[v];
       }
-      lD = null; if (!nv) return;
+      lD = null; if (!nv) { if (brut) fins.add(c); return; }
       var gard = 0, b = [0, 0, 0], np = p.length / 3, Pz = [], Cz = [], Uz = [], Az = [], Iz = [], pc = co.itemSize, ec = co.array instanceof Uint8Array ? 1 / 255 : 1;
       for (f = 0; f < np; f += 4) {
+        if (brut && f && f % 4000 === 0) { yield; if (!vivant()) return; }
         var ax2 = aN[f * 4] ? 0 : aN[f * 4 + 1] ? 1 : 2; for (u = 0; u < 3; u++) b[u] = Math.min(p[f * 3 + u], p[f * 3 + 3 + u], p[f * 3 + 6 + u], p[f * 3 + 9 + u]);
         if (aN[f * 4 + ax2] > 0) b[ax2]--;
         if (aRefaire[cle(b[0], b[1], b[2])]) continue;
@@ -432,10 +436,11 @@
         for (u = 0; u < 4; u++) Cz.push(co.array[(f + u) * pc] * ec, co.array[(f + u) * pc + 1] * ec, co.array[(f + u) * pc + 2] * ec);
         var ib = f / 4 * 6; for (u = 0; u < 6; u++) Iz.push(id[ib + u] - f + gard); gard += 4;
       }
+      if (brut) { yield; if (!vivant()) return; }
       for (u = 0; u < In.length; u++) Iz.push(In[u] + gard);
       var G = new K.Geo(); G.setAttribute('position', new K.F32(Pz.concat(Pn), 3)); G.setAttribute('uv', new K.F32(Uz.concat(Un), 2)); G.setAttribute('color', new K.F32(Cz.concat(Cn), 3));
       var n4 = new K.Attribut(new Int8Array(Az.concat(An)), 4, true); G.setAttribute('normal', n4); G.setAttribute('aN', n4); G.setIndex(Iz); G.computeBoundingSphere();
-      G0.dispose(); me.geometry = G;
+      G0.dispose(); me.geometry = G; if (brut) fins.add(c);
     }
     var FACES_AUTRES = {}; [['PLANKS', 'planks'], ['BRICK', 'brick'], ['CONCRETE', 'concrete'], ['MARBLE', 'marble'], ['ICE', 'ice'], ['ROAD', 'concrete', 'road', 'concrete'], ['WOOD', 'woodSide', 'woodTop'], ['BARK', 'bark', 'woodTop'], ['LEAVES', 'leaves'], ['JLEAVES', 'jungleLeaves'], ['LINE', 'concrete', 'line', 'concrete'], ['LINEX', 'concrete', 'lineX', 'concrete'], ['ROOF', 'roof'], ['GOLD', 'gold'], ['GOLDBRICK', 'goldBrick'], ['OBSIDIAN', 'obsidian'], ['ICEBRICK', 'iceBrick'], ['DIAMOND', 'diamond'], ['CRYSTAL', 'crystal'], ['VOID', 'void'], ['MAGMA', 'magma'], ['FARM', 'farmSide', 'farmTop', 'dirt'], ['LAMP', 'lamp'], ['WINDOW', 'window']].forEach(function (a) { var t = function (n) { return K.tuiles.indexOf(n); }; FACES_AUTRES[V[a[0]]] = [t(a[1]), t(a[2] || a[1]), t(a[3] || a[2] || a[1])]; });
     if (PLUS) PLUS.liste.forEach(function (b) { var t = K.tuiles.indexOf(b.tuile); FACES_AUTRES[b.id] = [t, t, t]; });
@@ -452,10 +457,26 @@
       var k; for (k in MINI[0]) mini[k] = (MINI[n] || MINI[0])[k];
       fins.forEach(function (c) { W.dirty.add(c); }); fins.clear(); caseFine = ''; cases.forEach(function (c) { c.sale = true; }); if (pret) matiere(actif);
     }
-    var caseFine = '';
+    var caseFine = '', attente = [], chantier = null, repos = 0;
+    function pres(c, P, marge) { return Math.max(Math.abs(c.cx * 32 + 16 - P.x), Math.abs(c.cz * 32 + 16 - P.z)) <= 16 + mini.r + marge && Math.abs(c.cy * 32 + 16 - P.y) <= 50 + marge; }
     function suivreFins() { // quand le joueur change de place : le voisinage passe en petits blocs, le reste redevient simple
       if (!mini.f) return; var P = g.player.pos, k = Math.floor(P.x / 16) + ',' + Math.floor(P.y / 32) + ',' + Math.floor(P.z / 16);
-      if (k !== caseFine) { caseFine = k; W.chunks.forEach(function (c) { if (!c.meshes || !c.meshes.length) return; var pres = Math.max(Math.abs(c.cx * 32 + 16 - P.x), Math.abs(c.cz * 32 + 16 - P.z)) <= 16 + mini.r && Math.abs(c.cy * 32 + 16 - P.y) <= 50; if (pres !== fins.has(c)) W.dirty.add(c); }); }
+      if (k !== caseFine) {
+        caseFine = k; attente = [];
+        W.chunks.forEach(function (c) {
+          if (!c.meshes || !c.meshes.length) return; var a = fins.has(c), p = pres(c, P, a ? 20 : 0); if (p === a) return;
+          attente.push({ c: c, a: a, d: Math.max(Math.abs(c.cx * 32 + 16 - P.x), Math.abs(c.cz * 32 + 16 - P.z)) + Math.abs(c.cy * 32 + 16 - P.y) * .5 + (a ? 500 : 0) });
+        });
+        attente.sort(function (x, y) { return y.d - x.d; });   // le plus proche à la fin
+      }
+      // avant, jusqu'à neuf morceaux étaient refaits coup sur coup : l'image se figeait à chaque pas important
+      var t = performance.now(), but = K.I.mode === 'playing' ? 2.5 : 12; repos--;
+      while (performance.now() - t < but) {
+        if (chantier) { if (!chantier.next().done) continue; chantier = null; lD = null; }
+        var q = attente.pop(); if (!q) return; if (!q.c.meshes || !q.c.meshes.length || W.chunks.get(q.c.k) !== q.c || W.dirty.has(q.c) || fins.has(q.c) !== q.a) continue;
+        if (!q.a) { chantier = tailleur(q.c, true); continue; }
+        if (repos > 0) { attente.push(q); return; } repos = 12; fins.delete(q.c); W.mesh(q.c); return;
+      }
     }
 
     /* ---------- herbe et feuilles autour du joueur ---------- */

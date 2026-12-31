@@ -830,7 +830,10 @@
     // la tournée de Rondin : le colis flotte à côté du joueur, un rayon montre où aller
     var dest = { 1: 'mamie', 2: 'gaspard', 3: 'sablier' }[s.tournee], nd = dest && this.by[dest];
     this.colis.visible = !!nd; this.colisRayon.visible = !!nd;
-    if (nd) { var cx = p.x - cos(pl.yaw) * .9, cz = p.z + sin(pl.yaw) * .9; this.colis.position.set(cx, p.y + (pl.vehicle ? 1.6 : .9), cz); this.colis.userData.spin.rotation.y = t; this.colis.children[1].visible = false; this.colisRayon.position.set(nd.x, nd.y, nd.z); }
+    if (nd) { // le colis se porte contre la hanche au lieu de flotter tout seul, et on rappelle à qui il est
+      var cx = p.x - cos(pl.yaw) * .46, cz = p.z + sin(pl.yaw) * .46; this.colis.position.set(cx, p.y + .78, cz); this.colis.scale.setScalar(.62); this.colis.visible = !pl.vehicle && pl.view === 'third' && !(g.nager && g.nager.nage); this.colis.userData.spin.rotation.y = pl.yaw;
+      if (this.colisDit !== s.tournee) { this.colisDit = s.tournee; K.toast('📦 Tu portes le colis de Rondin pour ' + ['', 'Mamie Tournesol, à la ferme', 'Gaspard, au phare', 'le Professeur, à la pyramide'][s.tournee] + ' : suis le rayon orange', '#ff9a3d', true); }
+      this.colis.children[1].visible = false; this.colisRayon.position.set(nd.x, nd.y, nd.z); }
 
     // les longues-vues des îles du ciel
     this.vues.forEach(function (u) {

@@ -74,10 +74,10 @@
   function chaine(o, s) { while (o) { if (!o.visible) return false; if (o === s) return true; o = o.parent; } return false; }
   var T = 0, defaire = [];
   M.creatures = function (game, dt) {
-    if (!REG.MONSTRES) return; K = _.kit(); T -= dt; if (T <= 0) { T = 1.1; if (M.chercher && M.gens) M.chercher(); chercher(game.scene); } var c = game.camera.matrixWorld.elements, i, neufs = 0, L = tel ? 30 : 60;
+    if (!REG.MONSTRES) return; K = _.kit(); T -= dt; if (T <= 0) { T = 1.1; if (M.chercher && M.gens) M.chercher(); chercher(game.scene); } var c = game.camera.matrixWorld.elements, i, neufs = 0, L = tel ? 30 : 60; if (M.repos == null) M.repos = 0;
     for (i = liste.length - 1; i >= 0; i--) {
       var e = liste[i], m = e.m; if (e.non) continue; if (!m.parent) { e.vieux = (e.vieux || 0) + dt; if (e.vieux > 15) { vus.delete(m); liste.splice(i, 1); } continue; } if (!chaine(m, game.scene)) continue; var w = m.matrixWorld.elements, d = Math.hypot(w[12] - c[12], w[13] - c[13], w[14] - c[14]); if (d > L) continue;
-      if (!e.pret) { if (neufs >= 2) continue; neufs++; try { preparer(e); } catch (x) { e.non = true; console.error('créature', x); continue; } }
+      if (!e.pret) { if (neufs >= 1 || d > 12 && M.repos > 0) continue; neufs++; var t0 = performance.now(); try { preparer(e); M.repos = max(M.repos, min(20, (performance.now() - t0) * 1.5)); } catch (x) { e.non = true; console.error('créature', x); continue; } }
       if (d > 34) continue; var p = e.p, kd = Math.max(dt, .004);
       if (e.gG && e.gD) { [[p.legL, e.gG, 0], [p.legR, e.gD, 1]].forEach(function (q) { var r = q[0].rotation.x, v = (r - e.a[q[2]]) / kd; e.a[q[2]] = r; var f = borne(v * .20, 0, 1.15) + .10 + max(0, r) * .35; e.f[q[2]] += (f - e.f[q[2]]) * vers(dt, 16); q[1].rotation.x = -e.f[q[2]]; }); var s = (p.legL.rotation.x - p.legR.rotation.x) * .5; if (p.body && p.body.isObject3D && p.body !== m) { defaire.push(p.body, p.body.rotation.y, p.body.rotation.z); p.body.rotation.y += borne(s * .22, -.2, .2); p.body.rotation.z += borne(s * .10, -.1, .1); } }
       if (e.bG && e.bD) [[p.armL, e.bG, 2], [p.armR, e.bD, 3]].forEach(function (q) { var r = q[0].rotation.x, f = .22 + borne(r * .35 + .1, 0, .9); if (r < -.9 || r > 1.2) f = .25; e.f[q[2]] += (f - e.f[q[2]]) * vers(dt, 12); q[1].rotation.x = e.f[q[2]]; });

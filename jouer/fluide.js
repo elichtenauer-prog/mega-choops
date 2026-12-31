@@ -107,8 +107,20 @@
     }
     var vusImages = 0, demi = false, retard = 0;
 
+    // écran 120 ou 144 Hz : le jeu calcule 60 fois par seconde, dessiner plus souvent fait forcer la carte graphique et rend le rythme inégal
+    var appels = [], dernierAppel = 0, rapide = false, dessine = 0;
+    function trop(t) {
+      if (dernierAppel) { appels.push(t - dernierAppel); if (appels.length > 60) appels.shift(); }
+      dernierAppel = t;
+      if (appels.length === 60 && !(vusAppels++ % 60)) { var o = appels.slice().sort(function (a, b) { return a - b; }); rapide = o[20] < 11; }
+      if (rapide && t - dessine < 13.2) return true;
+      dessine = t; return false;
+    }
+    var vusAppels = 0;
+
     g.frame = function () {
-      var t = performance.now(), brut = Math.min(0.1, (t - this.last) / 1000), n = 0;
+      var t = performance.now(); if (trop(t)) return;
+      var brut = Math.min(0.1, (t - this.last) / 1000), n = 0;
       this.last = t;
       if (this.frozen) return;
       // en pause rien ne bouge : une image sur deux suffit, l'appareil chauffe moins
