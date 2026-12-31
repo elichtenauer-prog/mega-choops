@@ -49,6 +49,7 @@
     { id: 'ile1', ico: '🐒', r: 42 }, { id: 'ile2', ico: '🐢', r: 40 }, { id: 'ile3', ico: '✨', r: 42 }, { id: 'ile4', ico: '🌋', r: 46 }, { id: 'ile5', ico: '🗿', r: 40 }
   ];
   LIEUX.push.apply(LIEUX, OC.voyagesPlus || []);   // les Terres Vivantes (terres-vie.js)
+  OC.voyages = { L: LIEUX };   // le navire (navire.js) change de place : il met à jour son point d'arrivée
   function lieu(id) { for (var i = 0; i < LIEUX.length; i++) if (LIEUX[i].id === id) return LIEUX[i]; return null; }
   var HEROS = ['Léo', 'Maya', 'Nao', 'Zoé'];
 
@@ -479,7 +480,7 @@
   M = OC.module({
     id: 'histoire',
     etat: function () { return { v: 1, sage: 0, vus: {}, la: {}, fel: {}, finale: 0, appel: 0, pierre: 0, vortax: 0, gris: 0, place: null }; },
-    init: function (O) { this.t = 0; this.pierres = {}; this.essais = {}; this.att = 0; this.appelT = 0; LIEUX.forEach(function (l) { var q = OC.lieuDe(l.id); if (q && /^ile/.test(l.id)) { l.x = q.x; l.z = q.z; l.nom = q.nom; } }); styles(); brancherCarnet(O); },
+    init: function (O) { OC.voyages.M = M; this.t = 0; this.pierres = {}; this.essais = {}; this.att = 0; this.appelT = 0; LIEUX.forEach(function (l) { var q = OC.lieuDe(l.id); if (q && /^ile/.test(l.id)) { l.x = q.x; l.z = q.z; l.nom = q.nom; } }); styles(); brancherCarnet(O); },
     sync: function (O) { if (this.bati) { if (!this.s.place && this.p) this.s.place = { x: this.p.x, y: this.p.y, z: this.p.z }; etat(O); } },
     update: function (dt, O) {
       var g = O.game, p = g.player.pos, s = this.s, i, vh = g.player.vehicle; this.t += dt;
