@@ -307,7 +307,7 @@
 
   /* =============================== le côté cinéma pendant les actions (sans couper le jeu) =============================== */
   var lent = null, dernierLent = -99, vueA = null, dernierSaut = -99, tues = [], explo = -9;
-  function duo() { return !!(g.duo && (g.duo.connecte || g.duo.ami && g.duo.ami.present || g.duo.etat === 'jeu')); }
+  function duo() { return !!(g.duo && g.duo.actif && g.duo.actif()); }
   function ralenti(v, duree, o) { if (choix === 'non' || S || duo()) return false; if (!(o && o.force) && horloge - dernierLent < REG.REPOS_RALENTI) return false; dernierLent = horloge; lent = { v: v || REG.RALENTI, d: duree || .5, t: 0 }; return true; }
   function vitesse(dt) { if (!lent) return 1; lent.t += dt; if (lent.t >= lent.d) { lent = null; return 1; } var k = lent.t / lent.d; return lent.v + (1 - lent.v) * doux(.65, 1, k); }
   function vol(dt) {

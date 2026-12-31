@@ -254,7 +254,7 @@
     finMer(); M.rad = R.map(function (q, i) { var m = radeau(i), b = K.beam(0xff8a3a, 70, 1.4); m.add(b); m.position.set(q.x, MER, q.z); O.racine.add(m); return { m: m, x: q.x, z: q.z, i: i }; });
     var h = [N.b.pos.x, N.b.pos.z], P0 = { x: h[0], z: h[1] }, i; for (i = 0; i < nMines; i++) { var q = R[i % R.length], av = i % R.length ? R[i % R.length - 1] : P0, k = .45 + .5 * X.has(i, graine), c = (X.has(i, graine + 1) - .5) * 70, dx = q.x - av.x, dz = q.z - av.z, d = hyp(dx, dz) || 1, x = av.x + dx * k - dz / d * c, z = av.z + dz * k + dx / d * c; if (N.dansCoque(x, z, 26) || OC.type(x, z) !== 1 || hyp(x - q.x, z - q.z) < 20) continue; minePose(x, z); }
   }
-  function minePose(x, z) { var e = O.ennemi({ type: 'minemer', nom: 'Mine de ferraille', hp: 40, w: 2, h: 2.6, aggro: 0, modele: mine(), x: x, y: MER - .3, z: z, update: function (e, dt) { e.pos.y = MER - .3 + sin(e.t * 1.3 + x) * .18; e.model.rotation.y = e.t * .3; if (N.mer && !N.filme && N.dansCoque(e.pos.x, e.pos.z, 2.2)) { e.boum = 1; e.die(); degats(14, e.pos.x, e.pos.z); O.toast('💥 Une mine ! Tire dessus de loin, ou contourne-les', '#ffd0a0', true); } }, mort: function (e) { boum(e.pos.x, MER + .5, e.pos.z, 1.4); } }); M.mines.push(e); return e; }
+  function minePose(x, z) { var e = O.ennemi({ type: 'minemer', nom: 'Mine de ferraille', hp: 40, w: 2, h: 2.6, aggro: 0, modele: mine(), x: x, y: MER - .3, z: z, update: function (e, dt) { e.pos.y = MER - .3 + sin(e.t * 1.3 + x) * .18; e.model.rotation.y = e.t * .3; if (N.cap && !N.filme && N.dansCoque(e.pos.x, e.pos.z, 2.2)) { e.boum = 1; e.die(); degats(14, e.pos.x, e.pos.z); O.toast('💥 Une mine ! Tire dessus de loin, ou contourne-les', '#ffd0a0', true); } }, mort: function (e) { boum(e.pos.x, MER + .5, e.pos.z, 1.4); } }); M.mines.push(e); return e; }
   function finMer() { M.rad.forEach(function (r) { O.racine.remove(r.m); }); M.rad = []; M.mines.forEach(function (e) { if (!e.dead) e.die(true); }); M.mines = []; }
   function boum(x, y, z, k) { var v = new K.V3(x, y, z); g.effects.burst(v, [0xffd34d, 0xff8a3a, 0xffffff, 0x3a3a3a], 40 * k, 12 * k, 1, .5); g.effects.puff(v, { n: 10, color: 0xff9a4a, size: 1.6 * k, grow: 5, life: .6, rise: 2, spread: 1.6, alpha: .9 }); g.effects.puff(v, { n: 8, color: 0x3a3d42, size: 2 * k, grow: 5, life: 1.8, rise: 3, spread: 2, alpha: .6 }); N.gerbe(x, z, 1.2 * k); bruit('bigExplode', { vol: .7 }); fx('onde', [x, MER + .3, z], { couleur: 0xffc27a, rayon: 10 * k, duree: .8 }); }
   function degats(n, x, z) { V.coque = max(0, (V.coque == null ? 100 : V.coque) - n); V.calme = 5; g.effects.addShake(.6); bruit('slam'); if (x != null) g.effects.burst(new K.V3(x, 27, z), [0xffd34d, 0x8a8f94, 0xff8a3a], 24, 8, .9, .3); if (V.coque <= 0) { V.coque = 65; O.popup({ title: 'AVARIE !', text: '🔧 Boulon et son équipe réparent la coque à toute vitesse', sub: 'Reste en mouvement : un navire qui bouge est difficile à toucher', color: '#ffb04a' }); if (M.br && M.br.e) M.br.e.forEach(function (e) { if (!e.dead) e.hp = min(e.hpMax, e.hp + e.hpMax * .2); }); } }
@@ -266,7 +266,7 @@
     if (dh < 24 && N.b.speed < 11) { if ((V.corde = (V.corde || 0) + dt) > 1.2) { V.corde = 0; sauve(pr); O.eclat(pr.x, MER + 1.5, pr.z, [0xffffff, 0xffd34d, 0x7fff9a], 50); bruit('medal'); } } else V.corde = 0;
   }
   function chap5(dt, l) {
-    var s = S(); if (!N.mer) { if (M.rad.length) finMer(); N.coque = null; N.but = { u: 13.5, y: Y.I3, w: -10.5, txt: '⚓ Prends la barre du Goéland' }; return; }
+    var s = S(); if (!N.cap) { if (M.rad.length) finMer(); N.coque = null; N.but = { u: 13.5, y: Y.I3, w: -10.5, txt: '⚓ Prends la barre du Goéland' }; return; }
     if (!M.rad.length) { poserMer(trajet(), 13, 5); O.popup({ title: 'À TOI LA BARRE !', text: '⚓ 180 mètres de navire, et c\'est toi qui pilotes', sub: 'Z avancer · S freiner · Q et D tourner · Souris viser · Clic tirer · V changer de vue', color: '#7fe0ff' }); }
     majCoque(dt); secourir(dt, function (i) { return s.radeaux.indexOf(i) >= 0; }, function (r) { s.radeaux.push(r.i); O.sauver(); T('🛟 Naufragés à bord ! ' + s.radeaux.length + ' / 3'); }, function () { if (V.versDuel) return; V.versDuel = 1; finMer(); creerBroyeur(); sceneBroyeur(function () { V.versDuel = 0; if (S().ch > 5) return; aller(6); O.bravo({ title: '6 NAUFRAGÉS SAUVÉS !', text: '🛟 Tout le monde est au chaud dans la cantine', sub: 'Mais le Broyeur bloque la route !', color: '#7fff9a' }, 250, 'Sauvetage en mer'); }); });
   }
@@ -278,7 +278,7 @@
   function armerBroyeur() {
     var B = M.br, u = B.m.userData; B.arme = 1; [['Canon avant du Broyeur', 340, u.t[0]], ['Canon arrière du Broyeur', 340, u.t[1]], ['Chaudière du Broyeur', 520, u.ch]].forEach(function (q, i) { var e = O.ennemi({ type: 'broyeur' + i, nom: q[0], hp: q[1], w: 3.4, h: 4.4, aggro: 0, boss: false, modele: new K.Group(), x: B.x, y: 30, z: B.z, mort: function (e) { boum(e.pos.x, e.pos.y + 1, e.pos.z, 1.6); if (i < 2) { q[2].userData.tubes.rotation.x = -.35; q[2].rotation.z = .16; T('💥 ' + (i ? 'Canon arrière' : 'Canon avant') + ' détruit !'); } } }); e.piece = q[2]; if (i === 2) e.untargetable = true; B.e.push(e); }); }
   function chap6(dt) {
-    var B = M.br, b = N.b, s = S(), i; if (!N.mer) { if (B) retirerBroyeur(); N.coque = null; N.but = { u: 13.5, y: Y.I3, w: -10.5, txt: '⚓ Reprends la barre : le Broyeur attend' }; return; }
+    var B = M.br, b = N.b, s = S(), i; if (!N.cap) { if (B) retirerBroyeur(); N.coque = null; N.but = { u: 13.5, y: Y.I3, w: -10.5, txt: '⚓ Reprends la barre : le Broyeur attend' }; return; }
     if (!B) { B = creerBroyeur(); T('🌫️ Le Broyeur est de retour !'); } if (!B.arme) armerBroyeur(); majCoque(dt); B.t += dt;
     var dx = b.pos.x - B.x, dz = b.pos.z - B.z, d = hyp(dx, dz), can = [B.e[0], B.e[1]].filter(function (e) { return !e.dead; }), ch = B.e[2];
     // il tourne autour du joueur, à bonne distance
@@ -295,12 +295,12 @@
   }
   function dessinerBroyeur(dt) { var B = M.br; B.m.position.set(B.x, MER + sin(O.t * .6) * .25, B.z); B.m.userData.sc.rotation.x -= dt * (S().ch < 7 ? 9 : .6); B.m.rotation.set(sin(O.t * .5) * .01, B.yaw, sin(O.t * .4) * .02, 'YXZ'); if (Math.random() < dt * 7 && S().ch < 7) { var q = new K.V3(B.x + sin(B.yaw) * 18 + (Math.random() - .5) * 4, MER + 13.5, B.z + cos(B.yaw) * 18); g.effects.puff(q, { n: 1, color: V.bleu ? 0xdff8ff : 0x2a2a2e, size: 1.6, grow: 4, life: 2.4, rise: 3, spread: .6, alpha: .6 }); } }
   function retirerBroyeur() { var B = M.br; if (!B) return; B.e.forEach(function (e) { if (!e.dead) e.die(true); }); B.obus.forEach(function (o) { O.racine.remove(o.r); O.racine.remove(o.o); }); O.racine.remove(B.m); M.br = null; }
-  function gardien(dt) { var h = N.maison(), B = M.br; if (N.mer && B && hyp(B.x - N.b.pos.x, B.z - N.b.pos.z) < 300 && !B.garde) { dessinerBroyeur(dt); return; } if (B && !B.garde) retirerBroyeur(); if (!M.br) { var p = M.gp || (M.gp = large(.9, 170)), m = broyeur(); O.racine.add(m); M.br = { m: m, x: p.x, z: p.z, yaw: 2.4, e: [], obus: [], garde: 1 }; } B = M.br; B.m.visible = O.dist(B.x, B.z) < 420; if (B.m.visible) dessinerBroyeur(dt); void h; }
+  function gardien(dt) { var h = N.maison(), B = M.br; if (N.cap && B && hyp(B.x - N.b.pos.x, B.z - N.b.pos.z) < 300 && !B.garde) { dessinerBroyeur(dt); return; } if (B && !B.garde) retirerBroyeur(); if (!M.br) { var p = M.gp || (M.gp = large(.9, 170)), m = broyeur(); O.racine.add(m); M.br = { m: m, x: p.x, z: p.z, yaw: 2.4, e: [], obus: [], garde: 1 }; } B = M.br; B.m.visible = O.dist(B.x, B.z) < 420; if (B.m.visible) dessinerBroyeur(dt); void h; }
 
   // ================================================= APRÈS L'HISTOIRE : PATROUILLES ET STAND DE TIR =================================================
   function preparerPatrouille() { var a = L0() * TAU; V.patR = [large(a, 180 + L0() * 120), large(a + .8 + L0(), 260 + L0() * 160)]; V.patF = []; }
   function patrouille(dt) {
-    if (!N.mer) { if (M.rad.length) finMer(); N.coque = null; N.but = V.pat ? { u: 13.5, y: Y.I3, w: -10.5, txt: '🛟 Patrouille : prends la barre' } : null; return; } majCoque(dt); if (!V.pat) { N.but = null; if (M.rad.length) finMer(); return; }
+    if (!N.cap) { if (M.rad.length) finMer(); N.coque = null; N.but = V.pat ? { u: 13.5, y: Y.I3, w: -10.5, txt: '🛟 Patrouille : prends la barre' } : null; return; } majCoque(dt); if (!V.pat) { N.but = null; if (M.rad.length) finMer(); return; }
     if (!M.rad.length) poserMer(V.patR, 8, floor(L0() * 99)); secourir(dt, function (i) { return V.patF.indexOf(i) >= 0; }, function (r) { V.patF.push(r.i); T('🛟 Naufragés à bord ! ' + V.patF.length + ' / 2'); }, function () { V.pat = 0; finMer(); S().patr++; O.bravo({ title: 'PATROUILLE RÉUSSIE !', text: '🛟 4 naufragés sauvés', sub: 'Patrouille numéro ' + S().patr, color: '#7fff9a' }, 150, 'Patrouille en mer'); });
   }
   function poudre(n) {
@@ -336,14 +336,14 @@
       if (V.chVu !== c) { V.chVu = c; N.m.sync(O); }
       M.ca.material.color.setHex(on ? (c === 4 ? 0xffd0c0 : 0x9ff2ff) : 0x1c2a34); M.cb.visible = !!on; var e = on ? 1 + sin(t * 2.4) * .07 : .8; M.ca.scale.setScalar(e); M.cb.scale.setScalar(e * 1.05 + sin(t * 5) * .03); for (i = 2; i < M.coeur.children.length; i++) { M.coeur.children[i].rotation.x += dt * (on ? 1.4 : .05) * (i - 1); M.coeur.children[i].rotation.y += dt * (on ? .9 : .03); }
       M.vannes.forEach(function (v) { if (v.vit > 0) { v.r.rotation.x += v.vit * dt; v.vit -= dt * 6; } }); M.pads.forEach(function (q) { q.on = max(0, (q.on || 0) - dt); q.b.visible = q.on > 0; q.l.visible = c === 3 && !!V.sonar; }); if (M.mt) M.mt.opacity = .55 + sin(t * 3) * .25;
-      M.barre.rotation.z = N.mer ? N.b.yawRate * 4 : 0; M.guideBarre.visible = c >= 5 && !N.mer && (c === 5 || c === 6 || !!V.pat);
+      M.barre.rotation.z = N.cap ? N.b.yawRate * 4 : 0; M.guideBarre.visible = c >= 5 && !N.cap && (c === 5 || c === 6 || !!V.pat);
       if (O.I.mode !== 'playing') return;
       // un K.O. à bord : on revient sur le ponton du navire
       if (l) { var q = N.monde(-20, 0, 38); O.s.retour = { x: floor(q.x), z: floor(q.z), de: 'navire' }; }
       if (l && !g.player.vehicle && l.y > 38.5 && l.y < 42 && hyp(l.u - 13.5, l.w + 11.4) < 1.9) { if (c < 5) { if (O.pressE('toucher la barre ⚓')) { O.toast(c === 4 ? '🔒 La clé de la barre a disparu ! Un robot l\'a volée' : '🔒 La barre est bloquée. Le Commandant te la confiera plus tard', '#ffd0a0', true); bruit('hit'); } } else if (c !== 7 && O.pressE('prendre la barre du Goéland ⚓')) N.prendre(); }
       if (c === 0) N.but = O.dist(N.ox, N.oz) < 170 && l ? { u: -8, y: Y.H, w: 38, txt: '⚓ Parle au Commandant Cormoran, dans le hangar' } : null;
       else if (c === 1) chap1(dt, l); else if (c === 2) chap2(dt, l); else if (c === 3) chap3(dt, l); else if (c === 4) chap4(dt, l); else if (c === 5) chap5(dt, l); else if (c === 6) chap6(dt);
-      else if (c === 7) { N.but = N.mer ? { x: N.maison()[0] + 60, z: N.maison()[1], txt: '⚓ Jette l\'ancre en eau profonde : arrête-toi, puis E' } : { u: 11.8, y: Y.I3, w: -5.5, txt: '🎖️ Va voir le Commandant Cormoran sur la passerelle' }; gardien(dt); }
+      else if (c === 7) { N.but = N.cap ? { x: N.maison()[0] + 60, z: N.maison()[1], txt: '⚓ Jette l\'ancre en eau profonde : arrête-toi, puis E' } : { u: 11.8, y: Y.I3, w: -5.5, txt: '🎖️ Va voir le Commandant Cormoran sur la passerelle' }; gardien(dt); }
       else { patrouille(dt); gardien(dt); }
       stand(dt, l); void p;
     }

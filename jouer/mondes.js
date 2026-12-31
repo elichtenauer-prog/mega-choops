@@ -431,6 +431,9 @@
   // les blocs reçus en Duo : dans le monde de l'ami, pas forcément le mien. S'ils sont pour la carte pendant que je suis ailleurs, ils attendent mon retour
   var attente = [], enChargement = false;
   M.recevoir = function (id, f) { if (cour ? id === cour.id : false) return f(); if (DEFS[id]) return; if (cour) { attente.push([id, f]); return; } return M.vers(id, f); };
+  // À deux : l'ami construit dans un nouveau monde où je ne suis pas. Ses blocs m'y attendent (et partent dans la sauvegarde)
+  M.ailleurs = function (id) { return M.existe(id) && !(cour && cour.id === id); };
+  M.garderBlocs = function (id, L, max) { if (!M.ailleurs(id)) return; var e = M.etat(id), T = new Map(), i, v = e.e || []; for (i = 0; i + 3 < v.length; i += 4) T.set(v[i] + ',' + v[i + 1] + ',' + v[i + 2], v[i + 3]); for (i = 0; i + 3 < L.length; i += 4) { var k = L[i] + ',' + L[i + 1] + ',' + L[i + 2]; if (T.has(k) || T.size < (max || 60000)) T.set(k, L[i + 3]); } v = []; T.forEach(function (n, k) { var p = k.split(','); v.push(+p[0], +p[1], +p[2], n); }); e.e = v; };
   M.charger = function (f) { if (cour) { attente.push([null, f]); return; } var v = enChargement; enChargement = true; try { return f(); } finally { enChargement = v; } };
   function rattraper() { var L = attente; attente = []; L.forEach(function (q) { try { if (q[0]) M.vers(q[0], q[1]); else M.charger(q[1]); } catch (e) { console.error('mondes', e); } }); }
   // loin du centre, ou juste au bord avec quelques blocs seulement (un bout de l'abîme qui dépasse, voir ocean-cotes.js)

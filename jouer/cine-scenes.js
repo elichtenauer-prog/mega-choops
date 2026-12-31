@@ -181,7 +181,7 @@
     C.annonce = function (L) {
       surveillerChutes(); if (C.enCours) return; if (g.night > .55 && !C.vue('nuit') && I.world === 'iles' && !(g.enemies.boss && !g.enemies.boss.dead) && !g.hud.popupOpen && !L.length && I.time > 60) { nuit(); return; }
       if (!L.length || g.hud.popupOpen || g.hud.popupT > .25) return; if (window.MCBoss && window.MCBoss.chutes.length && /VICTOIRE/.test(L[0].title)) return;
-      var q = L[0]; if (q.mcVu) return; q.mcVu = 1; if (g.duo && g.duo.etat === 'jeu') return; var gros = /RÉVEILLE|SURGIT|PORTAIL|TIGE|MONDE|ROYAUME|ARÈNE/.test(q.title);
+      var q = L[0]; if (q.mcVu) return; q.mcVu = 1; if (g.duo && g.duo.actif && g.duo.actif()) return; var gros = /RÉVEILLE|SURGIT|PORTAIL|TIGE|MONDE|ROYAUME|ARÈNE/.test(q.title);
       // deux grandes scènes de suite, ce serait trop long : la deuxième devient un titre qui ne bloque pas le jeu
       if (!gros && C.depuis < C.REG.RELANCE && q.legendary && !LAISSER.test(q.title)) { L.shift(); C.carton(texte(q)); C.son('magie', .5); return; }
       var s = null; try { s = choisir(q); } catch (e) { console.error('ciné scène', q.title, e); } if (!s) return; L.shift(); if (s.avant) s.avant(); s.id = s.id || 'annonce'; if (!C.jouer(s) && s.fin && !C.enCours) { /* coupée : fin() a déjà été appelée */ }
