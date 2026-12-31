@@ -326,7 +326,7 @@
   }
   var c1, c2, c3;
   function teinte(q) {
-    var c = game.camera.position, F = OC.REG.FOSSE; if (hyp(c.x - F.x, c.z - F.z) < F.r + 40) return q;
+    var c = game.camera.position; if (c.x < -1500) return q;
     var f = lisse((MER - c.y) / 18), nuit = O.jour ? O.jour().night : 0, kn = 1 - .68 * nuit, gr = 1 - .3 * (U ? U.uGris.value : 0);
     q.fog.set(0x2fb9d3).lerp(c1.set(0x0b5a96), f).multiplyScalar(kn * gr); q.top.copy(q.fog).multiplyScalar(1.15); q.bottom.copy(q.fog);
     q.hs.set(0xb4f0ff).lerp(c1.set(0x6fb8e8), f).multiplyScalar(1 - .5 * nuit); q.hg.set(0x3f9fae).lerp(c1.set(0x174a78), f).multiplyScalar(1 - .5 * nuit);

@@ -596,6 +596,9 @@
         g.goTo(monde, monde === 'iles' ? { x: x, y: y, z: z } : undefined);
         if (I.world !== monde) return false;
       }
+      var AB = window.MCOcean && MCOcean.abysses, zone = AB && I.world === 'iles' && AB.dans(x) ? AB.zoneDe(x, z) : null;   // les abysses (Titanic, Atlantide) se construisent quand on y descend
+      if (zone && (AB.act !== zone || AB.charge)) { if (AB.charge) return false; if (P.vehicle) g.vehicles.exit(true); return AB.aller(zone.id, MCOcean.j, [x, y, z, 0]); }
+      if (zone && MCOcean.eau(x, y + .5, z)) { if (P.vehicle) g.vehicles.exit(true); P.pos.set(x + 1, y + .2, z); P.vel.set(0, 0, 0); degager(); return true; }
       var s = solSous(x, y, z), OC = window.MCOcean;
       if (s == null && OC && OC.type && I.world === 'iles' && OC.type(x, z) && y - OC.fond(x, z) < 45) s = OC.fond(x, z) - 1;   // au large et au désert, le sol n'est posé qu'autour de moi : on le calcule
       if (s == null) { if (monde !== 'iles') return true; if (!muet) dire('☁️ ' + nomAmi() + ' est dans les airs : attends qu\'il se pose', '#ffd34d'); return false; }
