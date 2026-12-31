@@ -18,7 +18,7 @@
     RAYON: 900,              // rayon du monde où l'on peut aller (mer comprise)
     DESERT: { x: 300, z: -470, r: 215 },   // le Grand Désert (rayon 215 = la carte d'origine)
     COL: [[150, -236], [300, -470]],       // la langue de sable qui relie le désert au monde
-    FOSSE: { x: -1600, z: 0, r: 120, haut: 200, sol: 9 },   // la Grande Fosse (très loin : on y arrive en plongeant)
+    FOSSE: { x: -2600, z: 0, r: 230, haut: 200, sol: 9 },   // les abysses du Titanic (très loin : on y arrive en plongeant). Tout x < -1000 est aux abysses : voir ocean-abysses.js
     AIR: 45,                 // secondes d'air sans équipement
     VUE_MER: 84, VUE_FOND: 116,   // distance où le fond est posé (au-dessus de l'eau, sous l'eau)
     PAR_IMAGE: 2,            // morceaux de terrain posés par image
@@ -98,12 +98,7 @@
     return d < c ? d : c;
   }
   function terrain(x, z) {
-    var F = REG.FOSSE, df = hyp(x - F.x, z - F.z);
-    if (df < F.r + 30) {   // la Grande Fosse : un fond de roche sombre, des pics
-      var hf = F.sol + fbm(x * .04, z * .04) * 3.2 + max(0, bruit(x * .09 + 3, z * .09) - .55) * 26;
-      if (df > F.r) hf += (df - F.r) * 1.2;
-      T.h = max(2, min(31, rond(hf))); T.t = 3; T.m = bruit(x * .13, z * .13) > .25 ? 2 : 4; T.d = 99; return T;
-    }
+    if (x < -1000) { if (OC.abysses) return OC.abysses.terrain(x, z, T); T.h = T.t = T.m = T.d = 0; return T; }   // les abysses : leur propre formule
     var R = hyp(x, z); T.h = 0; T.t = 0; T.m = 0; T.d = 0;
     if (R > REG.RAYON + 70) return T;
     var dm = R - bordMonde(x, z); if (dm <= 0) return T;                       // le monde d'en bas : pas à nous
@@ -298,9 +293,9 @@
     // l'eau : toute colonne de mer, sous la surface, là où il n'y a pas de bloc
     var w0 = W.isWater.bind(W); W.isWater = function (x, y, z) { return w0(x, y, z) || (I.world === 'iles' && OC.eau(x, y, z)); };
     OC.eau = function (x, y, z) {
-      var F = REG.FOSSE, bx = bas(x), bz = bas(z), by = bas(y);
-      if (abs(x - F.x) < F.r + 30 && abs(z - F.z) < F.r + 30) { if (y >= F.haut) return false; }
-      else { if (y >= REG.MER) return false; var c = cols.get((bx >> 5) + ',' + (bz >> 5)); if (c ? c.t[(bz & 31) * 32 + (bx & 31)] !== 1 : terrain(bx, bz).t !== 1) return false; }
+      if (x < -1000) return OC.abysses ? OC.abysses.eau(x, y, z) : false;
+      var bx = bas(x), bz = bas(z), by = bas(y);
+      { if (y >= REG.MER) return false; var c = cols.get((bx >> 5) + ',' + (bz >> 5)); if (c ? c.t[(bz & 31) * 32 + (bx & 31)] !== 1 : terrain(bx, bz).t !== 1) return false; }
       var S = OC.secs; for (var i = 0; i < S.length; i++) { var b = S[i]; if (x >= b[0] && x < b[3] && y >= b[1] && y < b[4] && z >= b[2] && z < b[5]) return false; }
       var id = W.get(bx, by, bz); return !(id > 0 && id < 100);
     };
@@ -404,16 +399,12 @@
 
   // ---------- la lumière : bleue sous l'eau, de plus en plus sombre, noire au fond de la Grande Fosse ----------
   P.palette = function (p) {
-    var K = this.K, g = this.game, c = g.camera.position, F = REG.FOSSE, fosse = hyp(c.x - F.x, c.z - F.z) < F.r + 40;
+    var K = this.K, g = this.game, c = g.camera.position, fosse = c.x < -1000 && OC.abysses;
+    if (fosse) return OC.abysses.palette(p, this);
     if (!fosse && !(c.y < REG.MER + .12 && OC.eau(c.x, min(c.y, REG.MER - .05), c.z))) return p;
     var q = this.pal; if (!q) { q = this.pal = {}; for (var k in p) q[k] = p[k]; ['top', 'bottom', 'fog', 'sun', 'hs', 'hg'].forEach(function (n) { q[n] = new K.Couleur(); }); this.palA = {}; this.palB = {}; var self = this; ['top', 'bottom', 'fog', 'sun', 'hs', 'hg'].forEach(function (n) { self.palA[n] = new K.Couleur(); self.palB[n] = new K.Couleur(); }); }
     var A = this.palA, B = this.palB, f, nA, nB;
-    if (fosse) {   // de la « surface » de la fosse (bleu nuit) jusqu'au fond (noir)
-      f = lisse((F.haut - c.y) / (F.haut - 60));
-      A.top.set(0x0b3157); A.bottom.set(0x06223f); A.fog.set(0x08294a); A.sun.set(0x8fc8ff); A.hs.set(0x5f9fd8); A.hg.set(0x0a2238);
-      B.top.set(0x010409); B.bottom.set(0x000204); B.fog.set(0x010308); B.sun.set(0x203850); B.hs.set(0x16304a); B.hg.set(0x020509);
-      nA = { near: 3, far: 48, sunI: .5, hi: .7, exp: 1.02, bloom: .8 }; nB = { near: 1.5, far: 30, sunI: .02, hi: .2, exp: 1.02, bloom: .95 };
-    } else {
+    {
       f = lisse((REG.MER - c.y) / 17);
       A.top.set(0x2aa2dc); A.bottom.set(0x1b78b4); A.fog.set(0x2390c6); A.sun.set(0xcff0ff); A.hs.set(0x9fdcff); A.hg.set(0x1d5a80);
       B.top.set(0x0f4f7c); B.bottom.set(0x0a3558); B.fog.set(0x0e456f); B.sun.set(0x9fd0f0); B.hs.set(0x6fb4e0); B.hg.set(0x0d2f4c);
@@ -433,7 +424,7 @@
     if (force || hyp(p.x - this.ref.x, p.z - this.ref.z) > 9 || this.tic % 40 === 0) {
       this.ref.x = p.x; this.ref.z = p.z;
       var fog = g.scene.fog, loin = min(300, (fog && fog.far ? max(fog.far, 120) : 260) + 30), pres = this.teteSousEau || this.dansFosse ? REG.VUE_FOND : REG.VUE_MER, n = Math.ceil(loin / 32) + 1, L = [];
-      if (this.dansFosse) loin = pres;
+      if (this.dansFosse) loin = pres = min(190, (fog && fog.far ? fog.far : 100) + 26);
       for (a = -n; a <= n; a++) for (b = -n; b <= n; b++) { var cx = cx0 + a, cz = cz0 + b; k = cx + ',' + cz; if (rempli.has(k)) continue; var cl = classer(cx, cz); if (!cl) continue; var d = hyp(max(cx * 32 - p.x, 0, p.x - cx * 32 - 32), max(cz * 32 - p.z, 0, p.z - cz * 32 - 32)); if (d < (cl === 2 ? loin : pres)) L.push([d, cx, cz]); }
       L.sort(function (u, w) { return u[0] - w[0]; }); this.file = L;
       var self = this, out = []; miens.forEach(function (k2) { var q = k2.split(','), cx2 = +q[0], cz2 = +q[1], d2 = hyp(cx2 * 32 + 16 - p.x, cz2 * 32 + 16 - p.z); if (d2 > (classer(cx2, cz2) === 2 ? loin : pres) + 96) out.push([cx2, cz2]); });
@@ -447,7 +438,7 @@
     var g = this.game, K = this.K, I = this.I, pl = g.player, p = pl.pos, W = this.W, s = this.s, F = REG.FOSSE, self = this;
     this.tic++; var iles = I.world === 'iles'; this.racine.visible = iles;
     if (!iles) { this.cielCache(false); if (this.airEl) this.airEl.style.display = 'none'; if (this.talk > 0) this.finDire(); this.vitesseNage(false); this.dansEau = this.teteSousEau = this.dansFosse = false; return; }
-    this.dansFosse = hyp(p.x - F.x, p.z - F.z) < F.r + 40;
+    this.dansFosse = p.x < -1000;
     var tete = p.y + (pl.vehicle ? .9 : 1.55), cam = g.camera.position;
     var corps = !pl.vehicle && OC.eau(p.x, p.y + .5, p.z), avant = this.teteSousEau; this.dansEau = corps;
     this.teteSousEau = OC.eau(p.x, tete, p.z) && (this.dansFosse || tete < REG.MER);
@@ -460,7 +451,7 @@
     var camSous = cam.y < REG.MER && OC.eau(cam.x, cam.y, cam.z);
     if (this.eauTex) { this.eauTex.offset.x = t * .012; this.eauTex.offset.y = sin(t * .25) * .04; this.eau.material.opacity = camSous ? .55 : .9; this.fauxFond.visible = !camSous && !this.dansFosse; this.eau.visible = !this.dansFosse; }
     if (camSous !== this.camSous) { this.camSous = camSous; g.applySky(.7); }
-    this.cielCache(camSous || this.dansFosse);
+    this.cielCache(camSous || (this.dansFosse && !(OC.abysses && OC.abysses.jour())));
     this.brumes.children.forEach(function (m, i) { m.rotation.y = t * .03 * (i % 2 ? 1 : -1); m.visible = hyp(p.x - m.position.x, p.z - m.position.z) < 420; });
 
     // la nage : on avance où l'on regarde, Espace pour monter, Maj pour plonger
@@ -521,7 +512,7 @@
     var g = this.game, K = this.K, pl = g.player, vh = pl.vehicle, e = vh || pl, q = e.pos, F = REG.FOSSE, R, self = this;
     var dire = function (txt) { if (self.I.time > (self.limT || 0)) { self.limT = self.I.time + 5; K.toast(txt, '#cfe8ff'); } };
     if (this.dansFosse) {
-      var dx = q.x - F.x, dz = q.z - F.z; R = hyp(dx, dz); if (R > F.r - 6) { q.x = F.x + dx / R * (F.r - 6); q.z = F.z + dz / R * (F.r - 6); if (e.vel) { e.vel.x *= -.2; e.vel.z *= -.2; } dire('🪨 Les parois de la Grande Fosse : impossible d\'aller plus loin'); }
+      if (OC.abysses) OC.abysses.limites(q, e, dire, dt, this);
     } else {
       R = hyp(q.x, q.z);
       if (R > REG.RAYON) { q.x *= (REG.RAYON - .2) / R; q.z *= (REG.RAYON - .2) / R; if (e.vel) { var vr = (e.vel.x * q.x + e.vel.z * q.z) / R; if (vr > 0) { e.vel.x -= q.x / R * vr * 1.4; e.vel.z -= q.z / R * vr * 1.4; } } if (vh && vh.yaw != null && !vh.vel) vh.yaw += Math.PI * dt; dire('🌫️ La Brume du Bout du Monde : ici, la mer s\'arrête. Fais demi-tour !'); }
