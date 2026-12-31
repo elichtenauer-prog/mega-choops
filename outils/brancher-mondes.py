@@ -22,7 +22,7 @@ if 'MCMondes' not in s:
 # les fichiers (relançable : ajoute seulement ce qui manque)
 for n in ['mondes.js'] + MONDES:
     if f'src="{n}?v=' in s: continue
-    m = list(re.finditer(r'<script src="(?:ocean-realisme|mondes|monde-[\w-]+)\.js\?v=\d+"></script>', s))
+    m = list(re.finditer(r'<script src="(?:ocean-realisme|espace-base|mondes|monde-[\w-]+)\.js\?v=\d+"></script>', s))
     if not m: sys.exit('balise ocean-realisme introuvable')
     i = m[-1].end(); s = s[:i] + f'<script src="{n}?v={VERSION}"></script>' + s[i:]; print('ajouté :', n)
 # ocean-realisme.js (ses effets restent visibles dans tous les mondes) et duo.js (blocs rangés par monde) ont changé
