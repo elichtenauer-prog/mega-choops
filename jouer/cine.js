@@ -336,7 +336,8 @@
     var rendu0 = g.render; g.render = function (dt) {
       var c = g.camera, s = S; if (camAv) { c.position.copy(camAv.p); c.quaternion.copy(camAv.q); c.fov = camAv.f; camAv = null; }
       if (s) { if (P.vehicle) P.model.visible = true; else P.model.visible = s.plan.heros !== false && s.o.heros !== false; API.pose = s.plan.pose || s.o.pose || POSES.calme; }
-      enRendu = true; try { rendu0.call(this, dt); } finally { enRendu = false; if (s && s.cache) { s.cache.forEach(function (x) { x.visible = true; }); s.cache = null; } }
+      var fl = s && g.missions && g.missions.arrow, fv = fl && fl.visible; if (fl) fl.visible = false; // la flèche de mission
+      enRendu = true; try { rendu0.call(this, dt); } finally { enRendu = false; if (fl) fl.visible = fv; if (s && s.cache) { s.cache.forEach(function (x) { x.visible = true; }); s.cache = null; } }
     };
     if (g.composer) { var cr = g.composer.render; g.composer.render = function (dt) { try { peindreImage(dt || .016); } catch (e) { erreur(e); } return cr.apply(this, arguments); }; } 
     // jamais de sauvegarde avec le joueur posé ailleurs pour un plan
