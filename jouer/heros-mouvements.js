@@ -114,6 +114,7 @@
       if (al > .02) [['G', 0], ['D', PI]].forEach(function (q) { var k = q[0], f = moi.brasse + q[1], j = IX['bras' + k] * 3, e = IX['av' + k] * 3, w = al * moi.nage, dehors = max(0, sin(f)); a[j] = mix(a[j], 1.45 + 1.5 * cos(f), w); a[j + 2] = mix(a[j + 2], (k === 'G' ? -1 : 1) * (.12 + dehors * .5), w); a[e] = mix(a[e], .2 + dehors * 1.0, w); });
     } else moi.allonge = 0;
     if (S.assis) { [['G', -1], ['D', 1]].forEach(function (q) { var k = q[0], c = q[1]; R('bras' + k, .78 + sin(T * 3) * .015 + (S.braque || 0) * c * .16, 0, c * -.02); R('av' + k, .72 - (S.braque || 0) * c * .2, c * .2, 0); }); R('bassin', .06, 0, 0); R('ventre', .02 + (S.braque || 0) * 0, 0, (S.braque || 0) * -.08); R('torse', -.06, 0, (S.braque || 0) * -.06); }
+    if (S.surf) S.surf.attitude(R, T); // debout ou allongé sur la planche (surf.js)
     var doigt = [.34, .42]; // repos : doigts un peu pliés
     /* --- un outil ou une épée dans la main droite --- */
     this.outil = mix(this.outil || 0, S.outil && !S.assis ? 1 : 0, vers(dt, 14)); if (this.outil > .01) { var o = this.outil, jb = IX.brasD * 3, ja = IX.avD * 3, bb = (B[0] - .25) * am * .35; a[jb] = mix(a[jb], .12 + bb, o * (1 - air * .6)); a[jb + 2] = mix(a[jb + 2], .17, o * (1 - air * .6)); a[ja] = mix(a[ja], 1.12 + bb * .4, o); doigt[1] = mix(.42, 1.25, o); }
@@ -128,7 +129,7 @@
     var kl = this.neuf ? 1 : vers(dt, mix(26, 60, bouge * (1 - air))); for (i = 0; i < A0; i++) { this.ang[i] += (a[i] - this.ang[i]) * kl; } for (i = 0; i < NB; i++) qe(this.ang[i * 3], this.ang[i * 3 + 1], this.ang[i * 3 + 2], s.q[i]);
     /* --- hauteur du bassin : le pied le plus bas touche le sol --- */
     s.p[0][0] = -sin(T * .55) * .022 * (1 - bouge) * (S.assis ? 0 : 1); s.p[0][1] = OS[0].r[1]; s.p[0][2] = 0; s.fk();
-    if (S.assis) this.haut = .84 - OS[0].r[1]; else {
+    if (S.assis) this.haut = (S.surf ? S.surf.pose.haut : .84) - OS[0].r[1]; else {
       var bas = 9; ['G', 'D'].forEach(function (k) { var q = s.wq[IX['pied' + k]], p = s.wp[IX['pied' + k]]; [[0, -.095, .075], [0, -.095, -.105]].forEach(function (d) { bas = min(bas, p[1] + qv(q, d)[1]); }); var q2 = s.wq[IX['orteils' + k]]; bas = min(bas, s.wp[IX['orteils' + k]][1] + qv(q2, [0, -.03, -.085])[1]); });
       var vol = max(0, cos(4 * PI * (ph - .455))) * mix(.0, mix(.045, .06, sprint), course) * bouge, but = -bas + vol; but = mix(but, .03, max(air, this.nage)); if (this.nage > .01) but = mix(but, (S.surface ? mix(.78, 1.2, this.allonge || 0) : mix(.8, .85, this.allonge || 0)) / this.s.S - OS[0].r[1], this.nage); this.haut = this.neuf ? but : this.haut + (but - this.haut) * vers(dt, 38);
     }
@@ -237,9 +238,9 @@
   function etatJoueur(p, dt) {
     var w = KA.armes[p.item] || {}, gun = w.kind === 'gun', ve = p.vehicle, S = etatJoueur.S || (etatJoueur.S = {}), ch = gun && game.plus && game.plus.chargeur ? game.plus.chargeur(p.item) : null, sg = ve && KA.sieges[ve.kind], sm = ve && ve.d && ve.d.siege;
     S.vx = p.vel.x; S.vy = p.vel.y; S.vz = p.vel.z; S.yaw = p.yaw; S.pitch = p.pitch; S.sol = p.onGround; S.gun = gun; S.objet = p.item; S.tir = p.recoil || 0; tirT += dt; var souris = game.input && game.input.mouse.left; if (S.tir > .3 || gun && souris && !ve || p.zoom) tirT = 0; if (p.aimTarget && !p.aimTarget.dead && gun) tirT = min(tirT, 1.2); S.recharge = ch && ch.recharge > 0 ? borne(1 - ch.recharge / ch.temps, .001, 1) : 0;
-    S.vise = gun && tirT < 1.9; S.plane = !!p.gliding && !p.onGround; S.assis = !!ve; S.debout = !!(sg && sg.stand); S.selle = ve && /dino/.test(ve.kind); S.vVeh = ve ? abs(ve.speed || (ve.vel && Math.hypot(ve.vel.x, ve.vel.z)) || 0) : 0; S.outil = !gun; S.vif = true; S.mal = p.lastHurt != null && I.time - p.lastHurt < .25;
+    S.vise = gun && tirT < 1.9; S.plane = !!p.gliding && !p.onGround; S.assis = !!ve; S.surf = ve && ve.surf || null; S.debout = !!(sg && sg.stand); S.selle = ve && /dino/.test(ve.kind); S.vVeh = ve ? abs(ve.speed || (ve.vel && Math.hypot(ve.vel.x, ve.vel.z)) || 0) : 0; S.outil = !gun; S.vif = true; S.mal = p.lastHurt != null && I.time - p.lastHurt < .25;
     var ng = game.nager; S.nage = !ve && !!(ng && ng.nage); S.surface = !!(ng && ng.surface); var br = p.breaking && p.breaking.p > 0; S.creuse = br; S.frappe = br || (p.swing || 0) > (S.swAv || 0) + .1 && !gun; S.swAv = p.swing || 0; S.braque = 0; if (ve) { var y = ve.yaw || 0, d = tourAng(y - (S.yv == null ? y : S.yv)) / max(dt, .001); S.yv = y; S.br = mix(S.br || 0, borne(d * .5, -1, 1), vers(dt, 8)); S.braque = S.br; } else S.yv = null;
-    p.model.userData.hand.visible = !ve || S.debout; // au volant, les deux mains conduisent
+    p.model.userData.hand.visible = !ve || S.debout && !S.surf; // au volant, les deux mains conduisent
     if (gun && p.held3) S.prise = prise(p.item, p.held3);
     // pendant une cinématique (cine.js), le héros prend l'attitude demandée
     S.bras = null; S.teteX = 0; if (window.MCCine && window.MCCine.pose) Object.assign(S, window.MCCine.pose); return S;
