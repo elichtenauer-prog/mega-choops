@@ -10,7 +10,7 @@ tags = ''.join(f'<script src="{n}?v={VERSION}"></script>' for n in ['navire-plan
 s, n = re.subn(r'(<script src="ocean-realisme\.js\?v=\d+"></script>)', lambda m: m[1] + tags, s)
 if n != 1: sys.exit('balise ocean-realisme introuvable')
 # les fichiers du jeu modifiés pour le navire : nouvelle version, sinon les navigateurs gardent l'ancienne
-for nom, v in (('ocean-bateaux.js', 3), ('ocean-histoire.js', 2)):
+for nom, v in (('ocean-bateaux.js', 3), ('ocean-histoire.js', 2), ('ocean-cite.js', 3)):
     s, n = re.subn(re.escape(nom) + r'\?v=\d+', f'{nom}?v={v}', s)
     if n != 1: sys.exit(f'balise {nom} introuvable')
 f.write_text(s, encoding='utf-8'); print('branché : 4 fichiers')

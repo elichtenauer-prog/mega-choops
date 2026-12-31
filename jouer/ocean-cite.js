@@ -514,7 +514,7 @@
       if (sec) { O.fauxFond.visible = false; O.cielCache(true); }
       this.cite.visible = dC < 240;
       if (dC < 150) this.citeVie(dt, O, p); else if (this.actif) this.citeQuitter(O);
-      if (dA < 150) this.antreVie(dt, O, p, dA); else if (this.antreActif) this.antreQuitter(O);
+      if (dA < 150 && !(OC.navire && OC.navire.mer)) this.antreVie(dt, O, p, dA); else if (this.antreActif) this.antreQuitter(O);
       this.merVie(dt, O);
     },
 
@@ -764,7 +764,7 @@
   };
   // l'endroit est-il bon pour une attaque ? (au large, au sud, loin des côtes, des ports, des îles et de la bouée d'Atlantis)
   M.merLibre = function (x, z) {
-    var R = REG.MER; if (z < R.zMin || hyp(x, z) > OC.REG.RAYON - 60 || hyp(x - X, z - Z) < 60) return false;
+    var R = REG.MER; if (OC.navire && OC.navire.mer || z < R.zMin || hyp(x, z) > OC.REG.RAYON - 60 || hyp(x - X, z - Z) < 60) return false;
     if (OC.type(x, z) !== 1 || OC.fond(x, z) > R.fondMax) return false;
     for (var i = 0; i < 8; i++) { var a = i / 8 * TAU, px = x + cos(a) * 70, pz = z + sin(a) * 70; if (OC.type(px, pz) !== 1 || OC.fond(px, pz) > 14) return false; }
     return true;
