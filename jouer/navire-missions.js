@@ -152,10 +152,13 @@
       { a: c(-60, 44, -50), b: c(-52, 40, -40), c: c(0, 33, 0), t: 3.2, txt: 'Alors le Goéland lui donne un peu de son Cœur.', debut: function () { var p = pt(0, 46, -2); fx('eclair', p, [b.x, 38, b.z]); if (window.MCCine && window.MCCine.FX) try { window.MCCine.FX.eclair(p, [b.x, 38, b.z], { couleur: 0x7fe8ff, duree: 1.4 }); } catch (e) { } V.bleu = 1; fx('onde', [b.x, MER + .4, b.z], { couleur: 0x7fe8ff, rayon: 40, duree: 2 }); if (window.MCCine) window.MCCine.son('magie'); } },
       { a: c(-44, 34, -54), b: c(-36, 30, -60), c: c(0, 30, 0), t: 3.2, titre: { titre: 'UN NOUVEL AMI', texte: 'Le Broyeur devient le gardien du large', couleur: '#7fe8ff' }, debut: function () { bruit('horn', { pitch: .5 }); fx('feux', [b.x, 54, b.z], {}); } }], fin, { monde: .3 }); }
   function ceremonie(n) {
-    var g0 = pt(-7, 31, -4); N.jouer('ceremonie', [
-      { a: [-16, 34, -18], b: [-13, 33, -12], c: [0, 32, 6], t: 3, txt: 'Tout l\'équipage est réuni sur le pont d\'envol.', debut: function () { fx('confettis', pt(-4, 38, 4), {}); bruit('victory'); } },
+    // tout l'équipage monte sur le pont le temps de la scène, puis chacun retourne à son poste
+    V.fete = 1; var rang = ['dodo', 'frite', 'compresse', 'boulon', 'cormoran', 'grib', 'bigoudi', 'ragout', 'poudre', 'pompon'].map(function (id, i) { var f = M.pnj[id].f, av = [id, f.u, f.y, f.w, f.yaw]; place(id, -8.4 + i * 1.5, Y.PONT, 2.2 + abs(i - 4.5) * .35, 0); return av; });
+    N.jouer('ceremonie', [
+      { a: [-7, 33.4, -11], b: [-3.6, 32.6, -7.4], c: [-1.4, 32, 3], t: 4, txt: 'Tout l\'équipage est réuni sur le pont d\'envol.', debut: function () { fx('confettis', pt(-4, 38, 4), {}); bruit('victory'); } },
       { a: [-60, 42, -80], b: [-80, 54, -60], c: [0, 32, -6], t: 3.6, titre: { titre: 'CAPITAINE DU GOÉLAND', texte: 'Ce navire est à toi, pour toujours', couleur: '#ffd34d' }, debut: function () { fx('feux', pt(-10, 58, -20), {}); fx('feux', pt(8, 62, 20), {}); bruit('horn', { pitch: .45 }); } }], function () {
-      if (S().ch >= 8) return; aller(8); O.bravo({ title: 'CAPITAINE DU GOÉLAND !', text: '⚓ Le plus grand navire de la mer est à toi : prends la barre quand tu veux', sub: 'Un coffre t\'attend dans la cabine du Commandant', color: '#ffd34d' }, 600, 'Capitaine du Goéland'); O.medaille('navire-capitaine', 'Capitaine du Goéland', '⚓', 'Terminer l\'histoire du Goéland'); n.dire("Garde à vous ! Devant notre nouveau CAPITAINE ! Voici la clé de mon coffre. Et la barre est à toi.", 9); }); void g0; }
+      V.fete = 0; rang.forEach(function (r) { place(r[0], r[1], r[2], r[3], r[4]); });
+      if (S().ch >= 8) return; aller(8); O.bravo({ title: 'CAPITAINE DU GOÉLAND !', text: '⚓ Le plus grand navire de la mer est à toi : prends la barre quand tu veux', sub: 'Un coffre t\'attend dans la cabine du Commandant', color: '#ffd34d' }, 600, 'Capitaine du Goéland'); O.medaille('navire-capitaine', 'Capitaine du Goéland', '⚓', 'Terminer l\'histoire du Goéland'); n.dire("Garde à vous ! Devant notre nouveau CAPITAINE ! Voici la clé de mon coffre. Et la barre est à toi.", 9); }); }
 
   // ================================================= CHAPITRE 1 : LES VANNES ET LE CŒUR =================================================
   var VANNES = [[-3.6, 25.5, 58, 2], [3.4, 29.5, 12, 0], [-3.6, 34.5, 90, 3], [3.4, 39.5, 35, 1]];
@@ -325,7 +328,7 @@
     sync: function () {
       if (!M.pret) return; var s = S(), c = s.ch; N.courant = c < 2 ? 0 : c === 4 ? 2 : 1; if (s.trappe) ouvrirTrappe(); if (c === 2 && s.traces || c > 2 && M.traces.children.length) tracer(); M.traces.visible = c === 2 && !!s.traces;
       M.vannes.forEach(function (v, i) { v.li.material.color.setHex(VANNES[i][3] < s.vannes || c > 1 ? 0x5aff8a : 0xff5a3a); });
-      if (c >= 2) place('cormoran', 11.2, Y.I3, -6.5, -PI / 2); if (c >= 3) place('grib', 13.5, Y.I2, 9.5, 0); M.pnj.cric.visible = c >= 5; M.pnj.grib.visible = c >= 3 || !!s.trappe;
+      if (c >= 2 && !V.fete) place('cormoran', 11.2, Y.I3, -6.5, -PI / 2); if (c >= 3 && !V.fete) place('grib', 13.5, Y.I2, 9.5, 0); M.pnj.cric.visible = c >= 5; M.pnj.grib.visible = c >= 3 || !!s.trappe;
       if (c !== 4 && M.robots.length) nettoyerRobots(); if (c !== 5 && c < 8 && M.rad.length && !V.versDuel) finMer(); if (c === 7) N.coque = null; if (c >= 7) V.bleu = 1;
     },
     update: function (dt) {

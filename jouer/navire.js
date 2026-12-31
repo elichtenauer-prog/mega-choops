@@ -14,7 +14,7 @@
   var muet = 0, O, K, g, W;
 
   // ================= la place du navire =================
-  function maison() { var l = OC.lieuDe('porteavions'); return [rond(l.x), rond(l.z), 0]; }
+  function maison() { var l = OC.lieuDe('porteavions'); return [rond(l.x), rond(l.z), 2]; }
   function caler(a) { N.ox = a[0]; N.oz = a[1]; N.q = ((a[2] % 4) + 4) % 4; N.c = CS[N.q][0]; N.s = CS[N.q][1]; }
   N.maison = maison;
   N.yaw = function () { return N.mer ? N.b.yaw : N.q * PI / 2; };
@@ -84,7 +84,7 @@
 
   // ================= les véhicules rangés sur le navire =================
   N.quais = [];
-  N.ranger = function (v, u, y, w, yaw) { if (!v) return; var q = { v: v, u: u, y: y, w: w, yaw: yaw }; N.quais.push(q); };
+  N.ranger = function (v, u, y, w, yaw) { if (!v) return; var q = { v: v, u: u, y: y, w: w, yaw: yaw }; N.quais.push(q); var r0 = v.reset; v.reset = function () { r0.call(v); if (v.spawn.yaw != null) v.yaw = v.spawn.yaw; }; };
   N.attache.push(function () {
     N.quais.forEach(function (q) {
       var v = q.v, m = N.monde(q.u, q.y, q.w), loin = N.S && !q.abord && q.vu && hyp(v.pos.x - v.spawn.x, v.pos.z - v.spawn.z) > 14; q.vu = 1; v.spawn.x = m.x; v.spawn.y = q.y; v.spawn.z = m.z; v.spawn.yaw = N.yaw() + q.yaw;
@@ -182,7 +182,7 @@
   // ================= ce qui s'affiche =================
   var DOM = null;
   function dom() {
-    if (DOM) return DOM; var st = document.createElement('style'); st.textContent = '.mc-cine-on #nv-but,.mc-cine-on #nv-coque{display:none!important}#nv-but{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:6;background:rgba(8,24,44,.85);color:#fff;border:3px solid #ffd34d;border-radius:14px;padding:5px 14px;font:800 16px var(--text,system-ui);pointer-events:none;display:none;max-width:min(560px,60vw);text-align:center}#nv-but i{display:inline-block;font-style:normal;color:#ffd34d;margin-right:8px}#nv-but small{opacity:.85;margin-left:8px}.touch #nv-but{font-size:12.5px;padding:3px 10px;max-width:44vw}.nv-barre #hud .hotbar,.nv-barre #hud .weapon-name,.nv-barre #hud .block-pick{display:none!important}.nv-barre #nv-coque{bottom:22px!important}#nv-coque{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);z-index:6;width:min(420px,50vw);display:none;font:800 14px var(--text,system-ui);color:#fff;text-align:center;text-shadow:0 1px 3px #000;pointer-events:none}#nv-coque div{height:14px;border:3px solid #dfeaf2;border-radius:9px;background:rgba(0,20,40,.6);overflow:hidden;margin-top:3px}#nv-coque b{display:block;height:100%;background:linear-gradient(#8ff0b0,#2fb86a)}#nv-vise{position:fixed;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border:2px solid rgba(255,255,255,.85);border-radius:50%;z-index:5;pointer-events:none;display:none;box-shadow:0 0 0 1px rgba(0,0,0,.4)}#nv-vise:after{content:"";position:absolute;left:13px;top:13px;width:4px;height:4px;border-radius:50%;background:#ffd34d}'; document.head.appendChild(st);
+    if (DOM) return DOM; var st = document.createElement('style'); st.textContent = '.mc-cine-on #nv-but,.mc-cine-on #nv-coque{display:none!important}#nv-but{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:6;background:rgba(8,24,44,.85);color:#fff;border:3px solid #ffd34d;border-radius:14px;padding:5px 14px;font:800 16px var(--text,system-ui);pointer-events:none;display:none;max-width:min(560px,60vw);text-align:center}#nv-but i{display:inline-block;font-style:normal;color:#ffd34d;margin-right:8px}#nv-but small{opacity:.85;margin-left:8px}.touch #nv-but{font-size:12.5px;padding:3px 10px;left:60%;max-width:min(50vw,420px)}.nv-barre #hud .hotbar,.nv-barre #hud .weapon-name,.nv-barre #hud .block-pick{display:none!important}.nv-barre #nv-coque{bottom:22px!important}#nv-coque{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);z-index:6;width:min(420px,50vw);display:none;font:800 14px var(--text,system-ui);color:#fff;text-align:center;text-shadow:0 1px 3px #000;pointer-events:none}#nv-coque div{height:14px;border:3px solid #dfeaf2;border-radius:9px;background:rgba(0,20,40,.6);overflow:hidden;margin-top:3px}#nv-coque b{display:block;height:100%;background:linear-gradient(#8ff0b0,#2fb86a)}#nv-vise{position:fixed;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border:2px solid rgba(255,255,255,.85);border-radius:50%;z-index:5;pointer-events:none;display:none;box-shadow:0 0 0 1px rgba(0,0,0,.4)}#nv-vise:after{content:"";position:absolute;left:13px;top:13px;width:4px;height:4px;border-radius:50%;background:#ffd34d}'; document.head.appendChild(st);
     var mk = function (id, cl) { var e = document.createElement('div'); if (id) e.id = id; if (cl) e.className = cl; document.body.appendChild(e); return e; };
     DOM = { but: mk('nv-but'), coque: mk('nv-coque'), vise: mk('nv-vise') };
     DOM.coque.innerHTML = '<span></span><div><b></b></div>'; return DOM;
@@ -220,7 +220,7 @@
   var COL = [1, 1, 1];
   N.init = function () {
     N.S = X.creer(O); if (!N.S) return false; O.racine.add(N.S.modele); sourd(); creerBateau(); cameras(); dom(); caler(N.m.s.ancT || maison());
-    var B = OC.bateaux; if (B) { N.ranger(B.avion, -11, 31.05, -28, PI); N.ranger(B.jet, -2.5, 31.05, -33, PI); N.ranger(B.heli, 11.5, 31.05, 52, PI); N.ranger(B.pat2, -26.8, MER, 38, 0); N.ranger(B.canotPA, -20, MER, 25, PI / 2); if (B.amirale) N.fixe(B.amirale, 6.5, Y.PONT, 10.5, PI / 2); }
+    var B = OC.bateaux; if (B) { N.ranger(B.avion, -11, 31.05, 62, 0); N.ranger(B.jet, -3, 31.05, 64, 0); N.ranger(B.heli, 11.5, 31.05, 52, PI); N.ranger(B.pat2, -28.4, MER, 38, 0); N.ranger(B.canotPA, -20, MER, 25, PI / 2); if (B.amirale) N.fixe(B.amirale, 6.5, Y.PONT, 10.5, PI / 2); }
     ancrer(true);
     // qui se trouvait dans un mur (ancien porte-avions) est remis sur le ponton
     var p = g.player.pos; if (!g.player.vehicle && N.dedans() && (W.solid(p.x, p.y + .4, p.z) || W.solid(p.x, p.y + 1.4, p.z))) N.va(-20, 22, 38, -PI / 2);
