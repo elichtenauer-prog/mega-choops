@@ -65,7 +65,7 @@
     { id: 'projecteurs', x: 132, z: -66, r: 36, f: function (C, v) { if (matin()) return; MURS.forEach(function (m) { C.boite(m[0], S, m[1], m[0] + m[2], S + 2, m[1] + m[3], v.RUINE); }); } },
     { id: 'maisons', x: -290, z: -78, r: 34, f: function (C, v) { SIM.MAISONS.forEach(function (m) { maison(C, v, m[0], m[1]); }); } },
     { id: 'decharge', x: -242, z: 154, r: 32, f: function (C, v) { if (matin()) return; for (var i = 0; i < 26; i++) { var a = h2(i, 1) * 6.28, r = 9 + 20 * h2(i, 2), x = bas(-242 + r * cos(a)), z = bas(154 + r * sin(a)), s = 1 + bas(3 * h2(i, 3)); C.boite(x, S, z, x + s, S + bas(4 * h2(i, 4)), z + 1 + bas(2 * h2(i, 5)), [v.IRON, v.RUINE, v.PANNEAU, v.CONCRETE][i % 4]); } } },
-    { id: 'code', x: 0, z: -800, r: 60, f: function (C, v) { var y = SIM.CODE - 1; SIM.PADS.forEach(function (p, k) { for (var a = -p[2]; a <= p[2]; a++) for (var b = -p[2]; b <= p[2]; b++) C.set(p[0] + a, y, p[1] + b, max(abs(a), abs(b)) === p[2] ? v.CODE : v.OBSIDIAN); }); for (var z = -848; z > -884; z--) for (var a = -2; a <= 2; a++) C.set(a, y, z, abs(a) === 2 ? v.CODE : v.OBSIDIAN); for (a = -6; a <= 6; a++) for (z = -896; z <= -884; z++) C.set(a, y, z, v.NEONC); } },
+    { id: 'code', x: 0, z: -800, r: 60, f: function (C, v) { var y = SIM.CODE - 1; SIM.PADS.forEach(function (p, k) { for (var a = -p[2]; a <= p[2]; a++) for (var b = -p[2]; b <= p[2]; b++) C.set(p[0] + a, y, p[1] + b, max(abs(a), abs(b)) === p[2] ? v.CODE : v.OBSIDIAN); }); for (var z = -845; z > -884; z--) for (var a = -2; a <= 2; a++) C.set(a, y, z, abs(a) === 2 ? v.CODE : v.OBSIDIAN); for (a = -6; a <= 6; a++) for (z = -896; z <= -884; z++) C.set(a, y, z, v.NEONC); } },
     { id: 'pluie', x: 60, z: -816, r: 66, f: function (C, v) { var y = SIM.CODE - 1; SIM.ILES.forEach(function (p) { for (var a = -p[2]; a <= p[2]; a++) for (var b = -4; b <= 4; b++) C.set(p[0] + a, y, p[1] + b, max(abs(a), abs(b)) === 4 ? v.NEONC : v.PANNEAU); }); } },
     // la petite pièce cachée de la toute fin
     { id: 'atelier', x: 66, z: 88, r: 14, f: function (C, v) { C.salle(60, 7, 82, 73, 11, 94, v.PLANKS, v.PLANKS, v.PLANKS); C.boite(63, 6, 85, 70, 6, 91, v.CARPET); C.set(61, 11, 83, v.LAMP); C.set(72, 11, 93, v.LAMP); C.boite(60, 7, 93, 63, 10, 94, v.PLANKS); C.boite(73 + 1, 8, 87, 73 + 1, 9, 89, v.WINDOW); } },
@@ -76,9 +76,9 @@
   ];
 
   var CIELS = {
-    ruines: { top: 0x040a10, bottom: 0x1f4038, fog: 0x14292a, sun: 0x9fd8c0, hs: 0x7fb8a4, hg: 0x2a3630, near: 45, far: 260, sunI: 1.15, elev: 34, hi: 1.05, exp: 1.12, bloom: .85, stars: 0 },
+    ruines: { top: 0x040a10, bottom: 0x1f4038, fog: 0x14292a, sun: 0x9fd8c0, hs: 0x7fb8a4, hg: 0x2a3630, near: 45, far: 260, sunI: 1.15, elev: 34, hi: 1.4, exp: 1.2, bloom: .85, stars: 0 },
     code: { top: 0x000603, bottom: 0x02180c, fog: 0x010d07, sun: 0x9fffc0, hs: 0x7fffb0, hg: 0x1a4a2c, near: 40, far: 190, sunI: 1.2, elev: 60, hi: 1.25, exp: 1.1, bloom: 1.05, stars: 0 },
-    blanc: { top: 0xffffff, bottom: 0xffffff, fog: 0xffffff, sun: 0xffffff, hs: 0xffffff, hg: 0xe8ecf4, near: 30, far: 130, sunI: 1.4, elev: 70, hi: 1.7, exp: 1, bloom: .15, stars: 0 },
+    blanc: { top: 0xffffff, bottom: 0xffffff, fog: 0xffffff, sun: 0xffffff, hs: 0xffffff, hg: 0xe8ecf4, near: 30, far: 130, sunI: 1.4, elev: 70, hi: 2.1, exp: 1.45, bloom: .15, stars: 0 },
     matin: { top: 0x4aa6ff, bottom: 0xffd9a8, fog: 0xffe6cc, sun: 0xffe2a0, hs: 0xfff4e4, hg: 0x8a9a6a, near: 130, far: 470, sunI: 3, elev: 26, hi: 1.35, exp: 1.02, bloom: .6, stars: 0 },
     atelier: { top: 0x0a0e24, bottom: 0x141a34, fog: 0x141a34, sun: 0xffd8a0, hs: 0xffdcae, hg: 0x7a5a3a, near: 60, far: 200, sunI: .5, elev: 40, hi: 1.25, exp: 1.05, bloom: .7, stars: 1 }
   };
@@ -113,7 +113,7 @@
       N.tours.forEach(function (t) { var b = { x: t.x, z: t.z, g: t.g, s: t.s, n: t.n, rond: t.rond }, p = function (kw, y0, y1) { T.push(Object.assign({}, b, { w: t.w * kw, d: t.d * kw, y0: y0, y1: y1 })); }, h = M ? t.h : SIM.ruine(t); if (!M || t.et === 1) p(1, 8, S + h - (M ? 0 : 1)); else if (t.et === 2) { p(1, 8, S + bas(h * .68)); p(.78, S + bas(h * .68), S + h); } else { p(1, 8, S + bas(h * .5)); p(.78, S + bas(h * .5), S + bas(h * .8)); p(.56, S + bas(h * .8), S + h); } });
       // au loin, les géantes penchées (elles ne se touchent pas)
       this.tours = F.tours(O, T, { ruine: !M, nuit: M ? .1 : .7, cielHaut: CIELS[M ? 'matin' : 'ruines'].top, cielBas: CIELS[M ? 'matin' : 'ruines'].bottom });
-      var fond = new K.Mesh(new K.Cyl(690, 660, 2, 48), new K.Lambert({ color: M ? 0x8ab86a : 0x101a1a })); fond.position.y = 12; O.racine.add(fond);
+      var fond = new K.Mesh(new K.Cyl(690, 660, 2, 48), new K.Lambert({ color: M ? 0x8ab86a : 0x101a1a })); fond.position.y = 12; O.racine.add(fond); this.fond = fond;
       // épaves : voitures volantes, morceaux de tram
       if (!M) { var E = []; for (i = 0; i < 60; i++) { var a = h2(i, 11) * 6.28, r = 40 + 280 * h2(i, 12), x = bas(r * cos(a) / P) * P + (h2(i, 13) - .5) * 7, z = r * sin(a); if (i % 2) { var q = x; x = z; z = q; } if (hyp(x, z) > 38 && abs(hyp(x, z) - RT) > 12 && hyp(x - 132, z + 66) > 36 && hyp(x + 130, z - 66) > 34) E.push([x, O.sol(x, z), z, h2(i, 14) * 6.28, i]); }
         var ep = new K.Instances(new K.Box(1.8, .9, 3.8), new K.Lambert({ color: 0xffffff }), E.length), ob = new K.Group(); E.forEach(function (e, k) { ob.position.set(e[0], e[1] + .35, e[2]); ob.rotation.set((h2(k, 1) - .5) * .5, e[3], (h2(k, 2) - .5) * .8); ob.updateMatrix(); ep.setMatrixAt(k, ob.matrix); co.set([0x4a3a34, 0x3a4248, 0x553028, 0x2c3436][k % 4]); ep.setColorAt(k, co); }); ep.frustumCulled = false; O.racine.add(ep);
@@ -133,7 +133,7 @@
     fin: function () { F.vie = null; SIM.pluie = SIM.vue = null; },
     vivre: function (dt, O) { this.update(dt, O, true); },
     update: function (dt, O, film) {
-      var t = this.t += dt, P = O.game.player, p = P.pos, c = O.game.camera ? O.game.camera.position : p, z = SIM.zone(film ? c.z : p.z), self = this; this.tours.U.uT.value = t;
+      var t = this.t += dt, P = O.game.player, p = P.pos, c = O.game.camera ? O.game.camera.position : p, z = SIM.zone(film ? c.z : p.z), self = this; this.tours.U.uT.value = t; this.fond.visible = p.y > 15 && z === 'ruines';
       if (film) SIM.vue = c; else SIM.vue = null;
       if (this.G) this.G.forEach(function (q) { q.a += q.v * dt; q.g.position.set(q.r * cos(q.a), S, q.r * sin(q.a)); q.g.rotation.y = -q.a + (q.v > 0 ? PI : 0); SIM.marche(q.g, t * .35, 1); q.g.visible = z === 'ruines'; });
       if (this.feux) this.feux.forEach(function (g, i) { var f = g.userData.f; f.scale.set(1 + .15 * sin(t * 11 + i), 1 + .3 * sin(t * 13 + i * 2), 1); if (hyp(p.x - g.position.x, p.z - g.position.z) < 40 && Math.random() < dt * 2) O.eclat(g.position.x, g.position.y + 1.6, g.position.z, [0xffa040, 0xff6a2a], 1); });
