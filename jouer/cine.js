@@ -204,7 +204,7 @@
     '@keyframes mcL{from{opacity:0;transform:translateY(.5em) scale(1.7) rotate(6deg)}to{opacity:1;transform:none}}@keyframes mcM{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}' +
     '#mc-cine .ti p{margin:.45em auto 0;max-width:34em;font-weight:900;font-size:clamp(17px,3.3vh,34px);line-height:1.22;text-shadow:0 2px 0 #000b,0 0 12px #000;animation:mcM .5s .45s both}#mc-cine .ti small{display:block;margin:.4em auto 0;max-width:38em;font-weight:800;font-size:clamp(15px,2.5vh,25px);color:#ffe9b0;text-shadow:0 2px 0 #000b,0 0 10px #000;animation:mcM .5s .75s both}#mc-cine .ti img{display:block;height:17vh;margin:0 auto 1vh;filter:drop-shadow(0 6px 10px #0009);animation:mcL .6s both}' +
     '#mc-cine .pa{position:absolute;right:calc(env(safe-area-inset-right,0px) + 18px);bottom:calc(var(--h) * .5vh - 19px);pointer-events:auto;border:0;border-radius:19px;height:38px;padding:0 17px;background:#ffffff26;color:#fff;font:900 16px Nunito,sans-serif;opacity:0;transition:opacity .3s;cursor:pointer}#mc-cine.on .pa{opacity:.85}#mc-cine .pa.vif{background:#ffd34d;color:#20160a;opacity:1}#mc-cine:not(.on) .pa{pointer-events:none}' +
-    'body.mc-cine-on #hud,body.mc-cine-on .tc{visibility:hidden!important;opacity:0!important}body.mc-cine-on #hud *{visibility:hidden!important}' +
+    'body.mc-cine-on #mto,body.mc-cine-on #hud,body.mc-cine-on .tc{visibility:hidden!important;opacity:0!important}body.mc-cine-on #hud *{visibility:hidden!important}' +
     '@media (prefers-reduced-motion:reduce){#mc-cine .ti h2 i,#mc-cine .ti img{animation:mcM .3s both}}';
   function monterDom() {
     var st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
@@ -245,7 +245,7 @@
     document.body.classList.add('mc-cine-on'); dom.d.style.setProperty('--h', o.bandes === false ? 0 : tactile ? REG.BANDES * .8 : REG.BANDES); dom.d.classList.add('on'); dom.pa.textContent = 'Passer ⏭'; dom.pa.classList.remove('vif'); dom.pa.style.display = o.passer === false ? 'none' : '';
     if (choix === 'courtes' && !o.entiere) S.plans = S.plans.filter(function (p) { return !p.longue; });
     // les panneaux de nom et les « ! » au-dessus des gens disparaissent le temps de la scène
-    S.panneaux = []; if (g.missions && g.missions.arrow) g.missions.arrow.traverse(function (x) { S.panneaux.push([x, x.layers.mask]); x.layers.mask = 0; }); if (o.panneaux !== true) g.scene.traverse(function (x) { if (x.isSprite && x.layers.mask && x.material && x.material.depthTest === false || x.isSprite && x.material.map && x.material.map.image && x.material.map.image.width > 128) { S.panneaux.push([x, x.layers.mask]); x.layers.mask = 0; } });
+    S.panneaux = []; if (g.missions && g.missions.arrow) g.missions.arrow.traverse(function (x) { S.panneaux.push([x, x.layers.mask]); x.layers.mask = 0; }); if (o.panneaux !== true) g.scene.traverse(function (x) { if (x.isSprite && x.layers.mask && ('text' in x.userData || x.material.map && x.material.map.image && x.material.map.image.width > 128)) { S.panneaux.push([x, x.layers.mask]); x.layers.mask = 0; } });
     suivant(); return S;
   }
   function vider() { var n = g.input; n.keys.clear(); n.pressed.clear(); if (n.stick) n.stick = null; var m = n.mouse; m.left = m.right = m.leftPressed = m.rightPressed = false; m.dx = m.dy = m.wheel = 0; if (n.endFrame) n.endFrame(); }
@@ -335,13 +335,13 @@
     var enRendu = false, ciel0 = g.applySky; g.applySky = function () { if (enRendu) { enRendu = false; try { if (S) camera(); else camAction(); } catch (e) { erreur(e); if (S) arreter(true); } } return ciel0.apply(this, arguments); };
     var rendu0 = g.render; g.render = function (dt) {
       var c = g.camera, s = S; if (camAv) { c.position.copy(camAv.p); c.quaternion.copy(camAv.q); c.fov = camAv.f; camAv = null; }
-      if (s) { P.model.visible = !P.vehicle && s.plan.heros !== false && s.o.heros !== false; API.pose = s.plan.pose || s.o.pose || POSES.calme; }
+      if (s) { if (P.vehicle) P.model.visible = true; else P.model.visible = s.plan.heros !== false && s.o.heros !== false; API.pose = s.plan.pose || s.o.pose || POSES.calme; }
       enRendu = true; try { rendu0.call(this, dt); } finally { enRendu = false; if (s && s.cache) { s.cache.forEach(function (x) { x.visible = true; }); s.cache = null; } }
     };
     if (g.composer) { var cr = g.composer.render; g.composer.render = function (dt) { try { peindreImage(dt || .016); } catch (e) { erreur(e); } return cr.apply(this, arguments); }; } 
     // jamais de sauvegarde avec le joueur posé ailleurs pour un plan
     var col0 = g.saver.collect; g.saver.collect = function () { if (!S || !S.o.ancre) return col0.apply(this, arguments); var p = P.pos.clone(); P.pos.copy(S.sauve.pos); try { return col0.apply(this, arguments); } finally { P.pos.copy(p); } };
-    var hud0 = g.hud.update; g.hud.update = function (dt) { if (carte) { carte.t += dt; if (carte.t > carte.d) { carte = null; if (!S) titre(null); } } if (!S && I.mode === 'playing' && API.annonce && choix !== 'non') try { API.annonce(g.hud.popupQueue); } catch (e) { erreur(e); } return hud0.apply(this, arguments); };
+    var hud0 = g.hud.update; g.hud.update = function (dt) { if (carte) { carte.t += dt; if (carte.t > carte.d || this.popupOpen || I.mode === 'message') { carte = null; if (!S) titre(null); } } if (!S && I.mode === 'playing' && API.annonce && choix !== 'non') try { API.annonce(g.hud.popupQueue); } catch (e) { erreur(e); } return hud0.apply(this, arguments); };
     actions(); reglage(); if (window.MCCineScenes) try { window.MCCineScenes(API); } catch (e) { erreur(e); }
   }
   function reglage() {
