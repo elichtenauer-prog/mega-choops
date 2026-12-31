@@ -275,6 +275,8 @@
      3. LES ESPÈCES : ce que vaut un ennemi et comment il se bat
      ===================================================================================== */
   var ES = E.ESPECES = {};
+  // la figure d'une espèce, pour une cinématique (elle disparaît toute seule après la scène si on la donne à O.figurants)
+  E.figure = function (O, id, x, y, z, yaw) { var S = ES[id], g = E.creature(O.K, S ? S.modele() : E.CREATURES[id]({})); if (S && S.ech) g.userData.r.scale.multiplyScalar(S.ech); g.position.set(x, y, z); g.rotation.y = yaw || 0; O.racine.add(g); (O.figurants = O.figurants || []).push(g); return g; };
   E.espece = function (id, d) { d.id = id; d.nom = d.nom || id; ES[id] = d; return d; };
   // un pas au sol ; rend false si c'est bloqué
   function marcher(W, e, dx, dz, monte) {
@@ -297,7 +299,14 @@
   function fuir(O, id, S, u) { if (!S.look || S.disparait) { O.game.effects.puff && O.game.effects.puff(new O.K.V3(u.x, u.y + 1, u.z), { n: 8, color: 0xd8d8e4, size: .5, grow: 1, life: .7, rise: .8, spread: .5, alpha: .7 }); return; } var t = O.troupes[id]; t.L.push(u); u.assis = 1; u.v = 0; u.fuite = 0; (O.fuyards || (O.fuyards = [])).push([t, u]); }
   function cibleDe(e, joueur, O) {
     if (e.o.cible && !e.o.cible.fini) { var dj = hyp(joueur.pos.x - e.pos.x, joueur.pos.z - e.pos.z); if (dj > 6 || e.S.but) return e.o.cible; }
+    if (e.hp <= 14 && e.o.guerre) return joueur;   // le dernier coup est pour le joueur : l'ennemi fatigué vient à lui
     var L = O.allies, best = null, d = hyp(joueur.pos.x - e.pos.x, joueur.pos.z - e.pos.z), i; if (L && L.length) for (i = 0; i < L.length; i++) { var a = L[i]; if (a.ko > 0) continue; var q = hyp(a.u.x - e.pos.x, a.u.z - e.pos.z); if (q < d) { d = q; best = a; } } return best || joueur;
+  }
+  // un ennemi coincé (mur, maison, trou) ne doit jamais bloquer une mission : après quelques secondes sans avancer, il revient en vue de sa cible
+  function degager(e, m, cp, d, port, dt, O, jp) {
+    m.dgt = (m.dgt || 0) - dt; if (m.dgt > 0) return; m.dgt = 1; var K = O.K, W = O.W, S = e.S, p = e.pos, voit = d < 1 || !W.raycast(new K.V3(p.x, p.y + 1.5, p.z), new K.V3(cp.x - p.x, (cp.y || p.y) + 1 - p.y - 1.5, cp.z - p.z).normalize(), max(.1, d - 1));
+    if (d < port + 1.5 && voit || S.tir && d < S.tir.d && voit || m.dgd == null || d < m.dgd - 1.2) { m.dgd = d; m.dgn = 0; return; } if (d > m.dgd + 3) m.dgd = d; if (++m.dgn < 6) return; m.dgn = 0; m.dgd = null; if (!e.o.cible && O.dist(p.x, p.z) < 70) cp = jp;
+    for (var i = 0; i < 24; i++) { var a = alea() * TAU, r = 7 + alea() * 7, x = cp.x + cos(a) * r, z = cp.z + sin(a) * r, y0 = cp.y || p.y, y = W.topAt(x, z, y0 + 2.6, y0 - 4) + 1; if (y < 0 || W.solid(x, y + .5, z) || W.solid(x, y + 1.5, z) || W.isWater(x, y + .3, z)) continue; if (W.raycast(new K.V3(x, y + 1.4, z), new K.V3(cp.x - x, y0 + 1 - y - 1.4, cp.z - z).normalize(), r - 1)) continue; if (O.game.effects.puff) O.game.effects.puff(new K.V3(x, y + .6, z), { n: 5, color: 0xd8c8a8, size: .5, grow: 1, life: .6, rise: .6, spread: .5, alpha: .6 }); p.x = x; p.y = y; p.z = z; return; }
   }
   function ia(e, dt, joueur, O) {
     var S = e.S, m = e.mem, W = O.W, u = e.u, p = e.pos, v = 0; if (e.slow > 0) e.slow -= dt; var ral = e.slow > 0 ? .5 : 1; if (S.ia && S.ia(e, dt, joueur, O) === true) { voir(e, m.v || 0); return; }
@@ -305,6 +314,7 @@
     var c = m.c, cp = c.pos || c.u || c, dx = cp.x - p.x, dz = cp.z - p.z, d = hyp(dx, dz) || .01, dy = (cp.y || p.y) - p.y, vu = d < (S.aggro || 32) || m.alerte || e.o.cible || e.o.guerre, port = S.port + (c.rayon || 0) + (joueur.vehicle && c === joueur ? 1 : 0);
     if (m.rx || m.rz) { glisser(W, p, m.rx * dt, m.rz * dt); m.rx *= .85; m.rz *= .85; if (abs(m.rx) + abs(m.rz) < .2) m.rx = m.rz = 0; }
     e.cd -= dt; m.att = max(0, m.att - dt * 2.2);
+    if (vu && (e.o.guerre || e.o.cible) && !S.vol && !S.but && !e.o.boss) degager(e, m, cp, d, port, dt, O, joueur.pos);
     if (!vu) { m.pat = (m.pat || 0) - dt; if (m.pat <= 0) { m.pat = 2 + alea() * 4; m.px = m.x0 + (alea() - .5) * 14; m.pz = m.z0 + (alea() - .5) * 14; m.va = alea() < .6; } if (m.va) { dx = m.px - p.x; dz = m.pz - p.z; d = hyp(dx, dz); if (d > .6) { v = S.vit * .35; e.yaw += angle(atan2(-dx, -dz) - e.yaw) * min(1, dt * 5); if (S.vol) { p.x += dx / d * v * dt; p.z += dz / d * v * dt; } else if (!glisser(W, p, dx / d * v * dt, dz / d * v * dt)) m.va = false; } } if (S.vol) p.y += ((O.h(p.x, p.z) + S.vol) - p.y) * min(1, dt); voir(e, v); return; }
     e.yaw += angle(atan2(-dx, -dz) - e.yaw) * min(1, dt * (S.tourne || 7));
     // la charge (sanglier, minotaure, tricératops) : un signal, une ligne droite, puis il est essoufflé
@@ -483,7 +493,7 @@
   E.eclair = function (n) { if (window.MCCine && window.MCCine.flash) window.MCCine.flash(0xffffff, min(1, n || 1), n > 1 ? 1.4 : .5); };
   E.cine = function (O, plans, fin) {
     var CI = window.MCCine, faits = [], moi = ++cineN; function faire(i) { if (faits[i]) return; faits[i] = 1; if (plans[i].f) try { plans[i].f(O); } catch (e) { console.error('cine', e); } }
-    function finir() { plans.forEach(function (q, i) { faire(i); }); if (moi === cineN) E.cineEnCours = false; if ((O.monde || null) !== (MM._.cour || null)) return; if (fin) try { fin(O); } catch (e) { console.error('cine fin', e); } }
+    function finir() { (O.figurants || []).forEach(function (g) { O.racine.remove(g); }); O.figurants = []; plans.forEach(function (q, i) { faire(i); }); if (moi === cineN) E.cineEnCours = false; if ((O.monde || null) !== (MM._.cour || null)) return; if (fin) try { fin(O); } catch (e) { console.error('cine fin', e); } }
     if (O.finDire) O.finDire(); if (!CI || !CI.jouer) { finir(); return; } E.cineEnCours = true;
     CI.jouer({ id: 'epoque', priorite: true, monde: 1, fin: finir, plans: plans.map(function (q, i) {
       return { de: { p: q.de, l: q.vise, f: q.fov || 50 }, a: { p: pt(q.a, q.de), l: pt(q.vise2, q.vise), f: q.fov2 || q.fov || 50 }, duree: q.d || 3, doux: q.doux, texte: q.txt, qui: q.qui, titre: q.titre, titreA: q.titreA, effet: q.effet, monde: q.monde, fonduE: q.fonduE, versJeu: i === plans.length - 1 && q.versJeu !== 0 ? min(.8, (q.d || 3) / 3) : 0, image: q.image,
@@ -516,9 +526,11 @@
     };
     mod.sync = function (O) { if (!Q.O || Q.O !== O) return; if (Q.cur !== mod.s.k) { sortir(); entrer(); } portes(O); };
     mod.arrive = function (O, premiere) { if (def.arrive) def.arrive(O, premiere, Q); };
-    mod.fin = function () { E.arreterCine(); sortir(); Q.O = null; };
+    mod.fin = function () { if (Q.O) sprintDoigt(Q.O, true); E.arreterCine(); sortir(); Q.O = null; };
     mod.ko = function (O) { if (Q.R && Q.R.ko) Q.R.ko(); if (def.ko) def.ko(O, Q); };
 
+    // sur téléphone, il n'y a pas de touche pour sprinter : le rond poussé à fond fait courir (les époques sont grandes, et les dinosaures vont vite)
+    function sprintDoigt(O, stop) { var i = O.game.input, t = i.stick, c = !stop && i.touchMode && t && !O.game.player.vehicle && t.x * t.x + t.y * t.y > .72; if (c) { i.keys.add('ShiftLeft'); Q.doigt = 1; } else if (Q.doigt) { i.keys.delete('ShiftLeft'); Q.doigt = 0; } }
     // ---- les blocs qui changent avec l'histoire : { si: id d'étape (finie), b: [x0,y0,z0,x1,y1,z1], id: bloc } ----
     function portes(O) { (def.portes || []).forEach(function (q) { if (mod.s.k <= Q.numero(q.si)) return; var b = q.b, col = MM._.cour && MM._.cour.terrain.col.get((b[0] >> 5) + ',' + (b[2] >> 5)); if (!col || !col.pret) return; var v = q.id ? O.v[q.id] : 0; if (O.W.get(b[0], b[1], b[2]) === v && O.W.get(b[3], b[4], b[5]) === v) return; var L = []; for (var X = b[0]; X <= b[3]; X++) for (var Y = b[1]; Y <= b[4]; Y++) for (var Z = b[2]; Z <= b[5]; Z++) L.push([X, Y, Z]); O.blocs(L, v); }); }
     function placer() { var O = Q.O, k = mod.s.k, n, i, pl = {}; for (i = 0; i <= k && i < S.length; i++) if (S[i].place) for (n in S[i].place) pl[n] = S[i].place[n]; for (n in O.persos) { var p = O.persos[n], d = p.base, q = pl[n]; if (q === undefined) q = d.cache ? null : [d.x, d.z, d.y, d.yaw]; p.visible = !!q; if (q) { p.va(q[0], q[2] == null ? R.h(q[0], q[1]) : q[2], q[1]); p.yaw0 = q[3] == null ? p.yaw0 : q[3]; } else p.va(0, -50, 0); } }
@@ -618,7 +630,7 @@
     };
 
     mod.update = function (dt, O) {
-      duo(O, dt); if (Q.cur !== mod.s.k) O.sync();
+      sprintDoigt(O, false); duo(O, dt); if (Q.cur !== mod.s.k) O.sync();
       var r = Q.R; if (Q.cur !== mod.s.k) O.sync(); r = Q.R; if (O.tic % 60 === 0) portes(O);
       if (r && !E.cineEnCours) { r.t += dt; r.dt = dt; if (r.maj) r.maj(dt); }
       // près d'une chose à activer, [E] sert à l'activer, pas à parler au voisin
@@ -681,6 +693,7 @@ var cn = game.scene.getObjectByName('mc-cine'); if (cn) cn.userData.commun = tru
   };
   if (typeof document !== 'undefined') {
     addEventListener('keydown', function (e) { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; if (CT.on ? (e.code === 'KeyM' || e.code === 'Escape' || e.code === 'KeyE') : e.code === 'KeyM' && MM.dedans() && E.mondes[MM.actuel()]) { e.stopImmediatePropagation(); e.preventDefault(); E.carte(); } }, true);
+    var stc = document.createElement('style'); stc.textContent = 'body.mc-cine-on #tv-bt{display:none}'; document.head.appendChild(stc);
     document.addEventListener('click', function (e) { if (e.target && e.target.id === 'tv-bt' && MM.dedans() && E.mondes[MM.actuel()]) { e.stopImmediatePropagation(); E.carte(); e.target.blur(); } }, true);
   }
 })();
