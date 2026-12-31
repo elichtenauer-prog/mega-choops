@@ -36,7 +36,7 @@
       case 3: return [[IX.torse, 1]];
       case 4: k = doux(1.565, 1.615, p[1]); return [[IX.tete, k], [IX.cou, (1 - k) * .6], [IX.torse, (1 - k) * .4]];
       case 5: a = doux(1.52, 1.40, p[1]); b = doux(1.33, 1.20, p[1]); return [[IX.cou, 1 - a], [IX.pan1, a * (1 - b)], [IX.pan2, a * b]];
-      case 6: case 7: o.a = EC; o.p = tourne(p, p[0] < 0 ? -1 : 1, EC); return cl === 7 ? mainDe(o.p, s) : poids('bras' + s, plan(o.p, 'bras'));
+      case 6: case 7: case 16: o.a = EC; o.p = tourne(p, p[0] < 0 ? -1 : 1, EC); return cl !== 6 ? mainDe(o.p, s) : poids('bras' + s, plan(o.p, 'bras'));
       case 8: return jambe(p);
       case 9: return [[IX['tibia' + s], .75], [IX['cuisse' + s], .25]];
       case 10: a = doux(-.085, -.125, p[2]) * doux(.14, .10, p[1]); b = doux(.085, .135, p[1]); return [[IX['pied' + s], (1 - a) * (1 - b)], [IX['orteils' + s], a * (1 - b)], [IX['tibia' + s], b]];
@@ -56,7 +56,7 @@
       var p = [J[i * 3] / 12000, J[i * 3 + 1] / 12000, J[i * 3 + 2] / 12000], q = { p: p, a: 0 }, w = attache(CL[i], p, q).filter(function (x) { return x[1] > .004; }), m = {}, l = [], t = 0, s = p[0] < 0 ? -1 : 1, an = -s * q.a, nx = NJ[i * 3] / 127, ny = NJ[i * 3 + 1] / 127;
       w.forEach(function (x) { m[x[0]] = (m[x[0]] || 0) + x[1]; }); for (j in m) l.push([+j, m[j]]); l.sort(function (a, b) { return b[1] - a[1]; }); l = l.slice(0, 4); l.forEach(function (x) { t += x[1]; });
       for (j = 0; j < 4; j++) { S[i * 4 + j] = l[j] ? l[j][0] : 0; W[i * 4 + j] = l[j] ? l[j][1] / t : 0; }
-      P[i * 3] = q.p[0]; P[i * 3 + 1] = q.p[1]; P[i * 3 + 2] = q.p[2]; N[i * 3] = nx * cos(an) - ny * sin(an); N[i * 3 + 1] = nx * sin(an) + ny * cos(an); N[i * 3 + 2] = NJ[i * 3 + 2] / 127; A[i * 3] = MA[i] / 4; A[i * 3 + 1] = an; A[i * 3 + 2] = TE[i]; T[i * 2] = UV[i * 2] / 65535; T[i * 2 + 1] = UV[i * 2 + 1] / 65535; bras[i] = CL[i] === 6 || CL[i] === 7 || CL[i] === 1 && q.a > EC * .5 ? 1 : 0;
+      P[i * 3] = q.p[0]; P[i * 3 + 1] = q.p[1]; P[i * 3 + 2] = q.p[2]; N[i * 3] = nx * cos(an) - ny * sin(an); N[i * 3 + 1] = nx * sin(an) + ny * cos(an); N[i * 3 + 2] = NJ[i * 3 + 2] / 127; A[i * 3] = MA[i] / 4; A[i * 3 + 1] = an; A[i * 3 + 2] = TE[i]; T[i * 2] = UV[i * 2] / 65535; T[i * 2 + 1] = UV[i * 2 + 1] / 65535; bras[i] = CL[i] === 6 || CL[i] === 7 || CL[i] === 16 || CL[i] === 1 && q.a > EC * .5 ? 1 : 0;
     }
     function geo(ix) { var g = new K.Geo(); [['position', P, 3], ['normal', N, 3], ['aM', A, 3], ['skinIndex', S, 4], ['skinWeight', W, 4], ['uv', T, 2]].forEach(function (a) { g.setAttribute(a[0], new K.Attr(a[1], a[2])); }); g.setIndex(new K.Attr(ix, 1)); g.boundingSphere = new K.Sph(new K.V3(0, 1, 0), 1.5); return g; }
     var Tex = Object.getPrototypeOf(K.Data); function tx(im, c) { var t = new Tex(im); t.flipY = false; t.anisotropy = 4; if (c) t.colorSpace = 'srgb'; t.needsUpdate = true; return t; }
