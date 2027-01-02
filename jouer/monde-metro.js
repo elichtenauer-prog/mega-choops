@@ -284,7 +284,13 @@
   };
   RP.vers = function (i) { return mod((G[i].s - this.s) * this.sens, LT); };
   RP.suivante = function () { var i = this.but, n = 0; do { i = mod(i + this.sens, 14); n++; } while (n < 15 && !(this.express != null ? i === this.express : !G[i].fantome || M.fantomeOuverte)); this.but = i; };
+  // à pied, caméra dans une voiture à quai (on recule pour taguer un mur) : cette voiture s'efface
+  RP.efface = function (O, moi) {
+    var cam = O.game.camera.position, V = this._e || (this._e = new O.K.V3()), proche = !moi && this.pres(O, 40);
+    this.cars.forEach(function (c) { var d = false; if (proche) { V.copy(cam); c.worldToLocal(V); d = abs(V.x) < 1.9 && abs(V.z) < 7.6 && V.y > -.5 && V.y < 4.2; } c.visible = !d; });
+  };
   RP.avance = function (dt, O) {
+    this.efface(O, O.game.player.vehicle === this.veh);
     var P = O.game.player, moi = P.vehicle === this.veh, d, vm, ami = null; if (O.game.duo && O.game.duo.amis) try { O.game.duo.amis().forEach(function (a) { if (a.vehLocal === this.veh) ami = a; }, this); } catch (e) { } if (!ami && O.game.duo && O.game.duo.ami && O.game.duo.ami.vehLocal === this.veh) ami = O.game.duo.ami;
     if (ami && !moi) { this.s = projette(this.veh.pos.x, this.veh.pos.z); this.place(); return; }   // un ami est à bord de la sienne : ma rame suit
     if (this.conduite) { this.conduire(dt, O); return; }
