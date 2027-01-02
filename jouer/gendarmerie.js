@@ -5,7 +5,7 @@
    un cactus en cellule. En face, des nounours qui font face à une émeute de poules.
    Lieu : Grandes Terres, à l'ouest de Val-Fleuri, centre (-388, -815), rayon 46. Un camion « panier à salade » y mène depuis Choops-sur-Mer.
    À deux (règle de /jeu-mode-duo) : s.n = l'étape, ne fait qu'augmenter ; s.k = les morceaux d'étape déjà faits ; s.r = niveaux de rodéo réussis ;
-   s.rec = record. Ne jamais réordonner ETAPES : s.n est enregistré. Branché par outils/brancher-gendarmerie.py. */
+   s.best = record (nom que le mode à deux ne partage pas). Ne jamais réordonner ETAPES : s.n est enregistré. Branché par outils/brancher-gendarmerie.py. */
 (function () {
   'use strict';
   var OC = window.MCOcean, MT = window.MCTerres; if (!OC || !MT || !OC.tampon) return;
@@ -280,7 +280,7 @@
     var s = Math.sign(R.bal), a = B.yaw, x = B.pos.x + cos(a) * s * 1.4, z = B.pos.z - sin(a) * s * 1.4, t = R.t, r = record(); chutes++; O.son('jump', { pitch: .6 }); O.eclat(x, 23.5, z, [0xffe04a, 0xffffff, 0xe0cc90], 30); G.effects.addShake(.25); arreter(); sortirA(x, z, cos(a) * s * 6, 8, -sin(a) * s * 6);
     O.toast('🤸 ' + CHUTE[bas(al() * CHUTE.length)] + ' (' + t.toFixed(1) + ' s' + r + ')', '#ffd0a0', true); O.sauver();
   }
-  function record() { var p = rond(R.pts), n = p > S().rec; if (n) S().rec = p; return ' · ' + p + ' points' + (n ? ', RECORD !' : ''); }
+  function record() { var p = rond(R.pts), n = p > S().best; if (n) S().best = p; return ' · ' + p + ' points' + (n ? ', RECORD !' : ''); }
   function gagner() {
     var i = niveau, N = R.N, r = record(), e = ETAPES[S().n], n = S().n, neuf = S().r < i + 1; if (neuf) S().r = i + 1; chutes = 0; O.eclat(B.pos.x, B.pos.y + 3, B.pos.z, [0xffd34d, 0xff5a7a, 0x5ab0ff, 0xffffff, 0x7ad04a], 110); O.son('victory'); arreter(); sortirA(A.x + 3.4, A.z, 1, 3, 0);
     if (e && e.rodeo === i) { finir(n); O.bravo({ title: i === 2 ? 'TONTON BOUM EST DOMPTÉ !' : N.nom.toUpperCase() + ' EST DOMPTÉ !', text: '🐂 ' + ['Tu as tenu 8 secondes sans perdre ton pantalon', 'Ses lunettes de soleil sont tombées. Il est gêné.', 'Tu as fait du rodéo DANS LES AIRS'][i] + r, sub: i === 2 ? 'Va voir le capitaine, dans son bain' : 'Retourne voir le capitaine', color: '#ffd34d' }, REG.PIECES[n], 'quete'); }
@@ -356,7 +356,7 @@
   // ---- l'émeute des poules : elles fuient devant le matelas
   function dansMur(x, z) { return x < -375.6 || x > -346 || z < -829.6 && !(x > -346) || z > -780 || x > -374.5 && x < -362.8 && z > -790 && !(z < -788 && x > -371 && x < -366); }
   function poulesDebut(a) {
-    poules = []; for (var i = 0; i < REG.POULES; i++) { var m = propre(poule(i)), la = !!S().k['p' + i]; if (i < 3) { m.add(pancartes([[8 + i, 0, 1.9, .1, 1.9, .62, PI]])); K.Ln(m, [[.07, 1.1, .07, 0, 1.2, .14, 0x8a5c32]]); } O.racine.add(m); poules.push({ i: i, m: m, x: COUR.x - 5 + (i % 4) * 3.4, z: COUR.z - 6 + bas(i / 4) * 4, yaw: al() * 6, la: la, t: al() * 2, ph: al() * 9, oe: 3 + al() * 6, v: 0 }); m.visible = !la; }
+    poules = []; for (var i = 0; i < REG.POULES; i++) { var m = propre(poule(i)), np = 0; m.traverse(function (o) { if (o.isMesh && np++) o.castShadow = false; }); var la = !!S().k['p' + i]; if (i < 3) { m.add(pancartes([[8 + i, 0, 1.9, .1, 1.9, .62, PI]])); K.Ln(m, [[.07, 1.1, .07, 0, 1.2, .14, 0x8a5c32]]); } O.racine.add(m); poules.push({ i: i, m: m, x: COUR.x - 5 + (i % 4) * 3.4, z: COUR.z - 6 + bas(i / 4) * 4, yaw: al() * 6, la: la, t: al() * 2, ph: al() * 9, oe: 3 + al() * 6, v: 0 }); m.visible = !la; }
     a.mat = new K.Group(); K.Ln(a.mat, [[2.6, 1.7, .4, 0, 0, 0, 0xf4f0ff], [2.64, .24, .42, 0, .4, 0, 0x7fb0ff], [2.64, .24, .42, 0, -.4, 0, 0x7fb0ff], [.5, .5, .44, 0, 0, 0, 0xffd34d, 0, 0, PI / 4]]); O.racine.add(propre(a.mat));
   }
   function poulesPas(a, dt) {
@@ -396,7 +396,7 @@
   function partir(a, yaw, t) { O.son('enter'); O.fondu(function () { O.tp(a[0], a[1] + .15, a[2], yaw); G.player.pitch = 0; O.toast(t, '#c8ff9a', true); }); }
 
   M = {
-    id: 'gendarmerie', etat: function () { return { n: 0, k: {}, r: 0, rec: 0, vu: 0 }; },
+    id: 'gendarmerie', etat: function () { return { n: 0, k: {}, r: 0, best: 0, vu: 0 }; },
     init: function (o) { O = o; K = o.K; I = o.I; G = o.game; tel = document.documentElement.classList.contains('touch'); c1 = new K.V3(); c2 = new K.V3(); decor(); creerGens(); var q; for (q in g) if (g[q].traverse) propre(g[q]); for (q in gens) propre(gens[q].m); creerTaureau(); jauge0(); g.cam2.position.set(VILLE.x, 22, VILLE.z); M.pres = false; montrer(false); },
     sync: function () { },
     update: function (dt) {
@@ -418,9 +418,21 @@
       if (g.pendu) g.pendu.rotation.x = sin(T * .9) * .12; if (O.dist(GARAGE.x, GARAGE.z) < 8) camions();
       if (e && e.pas) { e.pas(act, dt); if (S().n !== n) return; }
       var q = null; if (e) q = e.a ? (n ? gens[e.a] : d < 60 ? gens[e.a] : null) : e.but(); vise(q && !R && O.dist(q.x, q.z) > 5 ? q : null);
-      if (M.tic % 6 === 0) bandeau(R || !e || !n && d > 60 ? '' : '🤠 ' + (e.a ? 'Va parler ' + { meuglard: 'à l\'<b>Adjudant Meuglard</b>, à l\'accueil', santiag: 'au <b>Capitaine Santiag</b>, dans son bain', colonel: 'au <b>Colonel Papouille</b>, chez les Gros Nounours' }[e.a] : e.dit2 ? e.dit2() : e.txt));
+      if (M.tic % 6 === 0) bandeau(R || !e || !n && d > 60 ? '' : '🤠 ' + consigne(e));
     }
   };
+  function consigne(e) { return e.a ? 'Va parler ' + { meuglard: 'à l\'<b>Adjudant Meuglard</b>, à l\'accueil', santiag: 'au <b>Capitaine Santiag</b>, dans son bain', colonel: 'au <b>Colonel Papouille</b>, chez les Gros Nounours' }[e.a] : e.dit2 ? e.dit2() : e.txt; }
+  // la grande carte (carte.js) : les lieux et l'histoire ; sans effet si la carte n'est pas là
+  (window.MCCarteAjouts = window.MCCarteAjouts || []).push(function (C) {
+    C.lieu({ id: 'gendarmerie', ico: '🤠', nom: 'La Gendarmerie Rodéo', x: REG.X, z: REG.Z, y: 22, genre: 'lieu', etage: 'bas', r: 44 });
+    C.lieu({ id: 'gros-nounours', ico: '🧸', nom: 'Le G.I.G.N. des Gros Nounours', x: GIGN.x, z: -838, y: 22, genre: 'lieu', etage: 'bas', r: 12 });
+    C.lieu({ id: 'panier-salade', ico: '🥗', nom: 'Le panier à salade (vers la gendarmerie)', x: VILLE.x, z: VILLE.z, y: 22, genre: 'service', etage: 'bas', r: 8 });
+    C.quete({ id: 'gendarmerie-rodeo', ico: '🐂', nom: 'Shérif de la gendarmerie', gain: '1050 pièces et une médaille',
+      etat: function () { var n = S().n; return n >= ETAPES.length ? 3 : n ? 2 : 1; },
+      quoi: function () { var e = ETAPES[S().n]; if (!e) return 'Tu es shérif !'; return (M.pres || !e.dit2 ? consigne(e) : e.indice).replace(/<br>/g, ' · ').replace(/<[^>]+>/g, ''); },
+      ou: function () { var e = ETAPES[S().n], q = M.pres && e ? e.a ? gens[e.a] : e.but() : null; return q ? { x: q.x, y: q.y || 22, z: q.z } : { x: REG.X, y: 22, z: REG.Z }; },
+      combien: function () { return S().n + ' / ' + ETAPES.length; } });
+  });
   function jauge0() { R = { t: -1, N: REG.NIVEAUX[0], bal: 0, pts: 0, chap: 0 }; jauge(true); R = null; jauge(false); }
   function montrer(oui) { g.dehors.visible = oui; if (!oui) { g.dedans.visible = false; B.model.visible = false; } for (var k in gens) gens[k].visible = oui; }
   M.outils = { REG: REG, ETAPES: ETAPES, get R() { return R; }, get B() { return B; }, get veaux() { return veaux; }, get poules() { return poules; }, get act() { return act; }, gens: gens, habiller: habiller, g: g, pose: pose };
