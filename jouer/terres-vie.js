@@ -239,9 +239,9 @@
   }
 
   // =====================================================================================
-  //  6. LA CARTE (touche M, ou le bouton 🗺️)
+  //  6. LE FOND DE LA CARTE (la carte elle-même : carte.js)
   // =====================================================================================
-  var CA = { S: 5, X0: -980, Z0: -2100, W: 426, H: 602 };
+  var CA = { S: 5, X0: -1030, Z0: -2100, W: 440, H: 602 };
   var COUL = { 0: [230, 214, 150], 1: [132, 132, 138], 2: [110, 110, 120], 3: [238, 215, 140], 4: [70, 70, 80], 5: [118, 188, 86], 6: [190, 160, 110], 7: [96, 204, 116], 8: [246, 249, 255], 9: [70, 70, 78], 10: [58, 130, 62], 11: [242, 204, 118], 12: [196, 194, 100], 13: [156, 136, 106] };
   function dessinerCarte() {   // le fond : calculé une fois, une bande par image
     if (CA.pret || !CA.on && T < 25) return; if (!CA.c) { CA.c = document.createElement('canvas'); CA.c.width = CA.W; CA.c.height = CA.H; CA.x = CA.c.getContext('2d'); CA.lig = 0; }
@@ -249,26 +249,15 @@
       for (var i = 0; i < CA.W; i++) { var x = CA.X0 + i * CA.S, z = CA.Z0 + CA.lig * CA.S, R = hyp(x, z), c, k = 1; if (OC.horsMonde(x, z) > 0) c = [24, 34, 74]; else if (R < 300) { var y = W.topAt(x, z, 40, 0), b = y > 0 ? W.get(x, y, z) : 0; c = b === v.SAND ? COUL[3] : b === v.SNOW || b === v.ICE ? COUL[8] : b === v.ROAD || b === v.LINE || b === v.LINEX || b === v.CONCRETE ? COUL[9] : b === v.WATER ? [58, 150, 210] : b === v.STONE ? COUL[1] : b === v.JLEAVES || b === v.LEAVES ? COUL[10] : COUL[5]; } else { var q = OC.terrain0(x, z); if (q.t === 2 && q.m === 1 && OC.interdits.some(function (r) { return x > r[0] - 45 && x < r[2] + 45 && z > r[1] - 45 && z < r[3] + 45; })) { k = .85; c = [50, 140, 205]; } else if (q.t === 2) { c = COUL[q.m]; k = .78 + (q.h - 22) * .012; } else { k = .45 + (q.t === 1 ? q.h / 21 : .3) * .55; c = [50, 140, 205]; } } D[i * 4] = min(255, c[0] * k); D[i * 4 + 1] = min(255, c[1] * k); D[i * 4 + 2] = min(255, c[2] * k); D[i * 4 + 3] = 255; }
       CA.x.putImageData(I, 0, CA.lig++); } if (CA.lig >= CA.H) CA.pret = true;
   }
-  function styles() { var st = document.createElement('style'); st.textContent = '#tv-bt{position:fixed;left:14px;top:calc(50% + 38px);z-index:6;background:rgba(27,20,56,.86);border:3px solid #7fe0ff;border-radius:14px;color:#fff;font:800 15px var(--text,sans-serif);padding:6px 10px;box-shadow:0 4px 0 rgba(0,0,0,.5);cursor:pointer}#tv-carte{position:fixed;inset:0;z-index:40;background:rgba(10,8,24,.82);display:flex;align-items:center;justify-content:center;gap:14px;padding:10px;box-sizing:border-box}#tv-carte canvas{height:min(94vh,900px);max-width:66vw;object-fit:contain;border:4px solid #ffd98a;border-radius:16px;background:#1a2248}#tv-carte div{color:#fff;font:700 15px/1.45 var(--text,sans-serif);max-width:250px}#tv-carte h2{font:400 28px var(--title,sans-serif);margin:0 0 6px;color:#ffd98a}#tv-carte button{margin-top:10px;font:800 16px var(--text,sans-serif);border:0;border-radius:12px;padding:9px 16px;background:#ffd34d;color:#2a2238;cursor:pointer}@media(max-height:480px){#tv-bt{top:198px;left:136px;font-size:12px;padding:3px 8px}#tv-carte div{font-size:12px}#tv-carte h2{font-size:20px}}'; document.head.appendChild(st);
-    var b = CA.bt = document.createElement('button'); b.id = 'tv-bt'; b.textContent = G.touch ? '🗺️ Carte' : '🗺️ Carte : M'; b.addEventListener('click', function (e) { e.stopPropagation(); ouvrirCarte(); b.blur(); }); document.body.appendChild(b); addEventListener('keydown', function (e) { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; if (CA.on) { if (e.code === 'KeyM' || e.code === 'Escape' || e.code === 'KeyE') { e.stopImmediatePropagation(); e.preventDefault(); fermerCarte(); } } else if (e.code === 'KeyM' && O.I.mode === 'playing' && !/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) ouvrirCarte(); }, true); }
-  function ouvrirCarte() {
-    var I = O.I; if (CA.on || I.mode !== 'playing') return; if (I.world !== 'iles' || O.dansFosse) { O.toast('🗺️ Pas de carte pour cet endroit...', '#cfe8ff'); return; } I.mode = 'paused'; if (G.input.unlock) G.input.unlock(); if (G.audio.setEngine) G.audio.setEngine(null); while (!CA.pret) { CA.on = 1; dessinerCarte(); }
-    var el = CA.on = document.createElement('div'); el.id = 'tv-carte'; var c = document.createElement('canvas'); c.width = CA.W * 3; c.height = CA.H * 3; el.appendChild(c); var d = document.createElement('div'), n = nbVu(); d.innerHTML = '<h2>🗺️ La carte</h2>Lieux découverts : ' + n + ' / ' + MT.LIEUX.length + '<br><br>🔴 Toi<br>❔ Un lieu à découvrir<br><br>Dans le Désert Profond, le sable cache tout : la carte ne montre plus où tu es !<br>'; var b = document.createElement('button'); b.textContent = '✖ Fermer'; b.addEventListener('click', fermerCarte); d.appendChild(b); el.appendChild(d); el.addEventListener('click', function (e) { if (e.target === el) fermerCarte(); }); document.body.appendChild(el);
-    var q = c.getContext('2d'), k = 3 / CA.S, X = function (x) { return (x - CA.X0) * k; }, Z = function (z) { return (z - CA.Z0) * k; }; q.imageSmoothingEnabled = true; q.drawImage(CA.c, 0, 0, c.width, c.height); q.textAlign = 'center'; q.lineJoin = 'round';
-    var mot = function (t, x, z, s, col) { q.font = '900 ' + s + 'px Lilita One, Arial Black, sans-serif'; q.lineWidth = 6; q.strokeStyle = 'rgba(16,14,40,.85)'; q.strokeText(t, X(x), Z(z)); q.fillStyle = col || '#fff'; q.fillText(t, X(x), Z(z)); };
-    var ICO = { village: '🏘️', ruine: '🏰', cabane: '🛖', petite: '🗿', oasis: '🌴', nid: '🦂' }; mot('Le monde de Choops', 0, 0, 30); mot('Le Grand Désert', 310, -540, 26); mot('LES GRANDES TERRES', -190, -1185, 32, '#e8ffd8'); mot('LE DÉSERT PROFOND', 640, -1080, 32, '#ffe9b0'); var ov = OC.lieuDe('ville'); mot('Choops-sur-Mer', ov.x, ov.z, 24);
-    MT.LIEUX.forEach(function (l) { if (S().vu[l.id]) { q.font = '30px sans-serif'; q.fillText(ICO[l.type], X(l.x), Z(l.z) + 10); if (l.type !== 'cabane' && l.type !== 'petite') mot(l.nom, l.x, l.z + 40, 21); } else if (l.type === 'village') { q.font = '26px sans-serif'; q.fillText('❔', X(l.x), Z(l.z) + 8); } });
-    var p = G.player.pos; if (MT.profond(p.x, p.z) < .4) { q.save(); q.translate(X(p.x), Z(p.z)); q.rotate(-G.player.yaw); q.beginPath(); q.moveTo(0, -22); q.lineTo(15, 16); q.lineTo(0, 8); q.lineTo(-15, 16); q.closePath(); q.fillStyle = '#ff3b4a'; q.strokeStyle = '#fff'; q.lineWidth = 5; q.stroke(); q.fill(); q.restore(); } else mot('?', 640, -960, 90, '#ff5a4a');
-    if (OC.portes) try { OC.portes.carte(el, d, q, X, Z, fermerCarte); } catch (e) { console.error('portes', e); }   // les entrées des autres mondes (portes.js)
-  }
-  function fermerCarte() { if (!CA.on) return; if (CA.on.remove) CA.on.remove(); CA.on = 0; if (O.I.mode === 'paused') G.resume(); }
+  // le fond sert à carte.js, qui affiche la carte, la mini-carte et les quêtes
+  CA.on = 0; MT.carte = CA; MT.dessinerCarte = dessinerCarte;
 
   // =====================================================================================
   //  7. LE MODULE
   // =====================================================================================
   M.init = function (o) {
     O = o; K = O.K; G = O.game; W = O.W; v = O.v; tel = !!G.touch; MT.O = O; MT.M = M; M.tic = 0;
-    gens(); moulin(); chanson(); chevres(); lucioles(); chateau(); arene(); jaguar(); carnet(); styles();
+    gens(); moulin(); chanson(); chevres(); lucioles(); chateau(); arene(); jaguar(); carnet();
     for (var i = 0; i < (tel ? REG.ANIMAUX_TEL : REG.ANIMAUX); i++) { var g = bete(ESP[i]); g.visible = false; O.racine.add(g); ANI.push({ g: g, k: ESP[i], la: 0, x: 0, y: 0, z: 0, t: 0, yaw: 0 }); }
     [['val', -309, 25.4, -768, 0], ['miroir', -270, 25.4, -1055, 0], ['hautpic', -207, 25.4, -1242, 0], ['perche', 68, 25.4, -1244, 0], ['puits', 338, 25.4, -954, PI / 2]].forEach(function (q) { OU.panneau(L(q[0]).nom, q[1], q[2], q[3], q[4], 5); });
     OU.panneau('⬆ Les Grandes Terres', -343, 26, -372, 0, 7); OU.panneau('🏰 Château ➡', -291, 25.4, -874, 0, 5); OU.panneau('⚠️ DÉSERT PROFOND', 392, 26, -955, -PI / 2, 7); OU.panneau('⚠️ DÉSERT PROFOND', 404, 26, -676, 0, 7);
@@ -278,7 +267,7 @@
     if (!S().vu.nord && MT.dNord(p.x, p.z) < -8) { S().vu.nord = 1; G.later(1, function () { O.popup({ title: 'LES TERRES VIVANTES', text: '🌄 Un pays entier à explorer : 5 villages, des châteaux, des forêts, des montagnes !', sub: G.touch ? 'Touche 🗺️ pour ouvrir la carte' : 'Appuie sur M pour ouvrir la carte', color: '#c8ff9a', legendary: true }); }); }
   }
   M.update = function (dt) {
-    M.tic++; T += dt; var p = G.player.pos, joue = O.I.mode === 'playing'; if (CA.bt) CA.bt.style.display = joue ? '' : 'none'; if (joue) dessinerCarte(); if (M.tic % 15 === 0) DECOR.forEach(function (e) { e.g.visible = hyp(p.x - e.x, p.z - e.z) < e.r; });
+    M.tic++; T += dt; var p = G.player.pos, joue = O.I.mode === 'playing'; if (joue) dessinerCarte(); if (M.tic % 15 === 0) DECOR.forEach(function (e) { e.g.visible = hyp(p.x - e.x, p.z - e.z) < e.r; });
     if (p.z > -330) { ANI.forEach(function (a) { a.g.visible = false; a.la = 0; }); if (GUI) vieGuide(dt); return; }
     if (M.tic % 20 === 3) lieux(); if (M.tic % 15 === 8) groupes();
     if (voile && voile.visible) { var k = S().moulin ? 4 : nb(S().ailes); voile.b.forEach(function (b, i) { b.visible = S().moulin ? true : i === 0; }); void k; if (S().moulin) voile.rotation.z = T * .7; }
