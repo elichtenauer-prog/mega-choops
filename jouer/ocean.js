@@ -201,7 +201,7 @@
       for (var y = 0; y < h; y++) {
         var o = (y * 32 + z) * 32 + x; if (d[o]) continue; if (creux && dansCreux(X, y, Z)) continue;
         var dessus = hv - 1 - y, bl;
-        if (y === 0) bl = v.MARBLE;
+        if (y === 0) bl = t === 2 && OC.remplirDessous ? v.STONE : v.MARBLE;   // sous la terre ferme on continue à creuser (sous-sol.js), sous la mer le socle retient l'eau
         else if (m > 7) bl = OC.matiere(m, dessus, a, X, Z, v);
         else if (m === 1) bl = dessus === 0 && a < .3 ? v.MOSS : v.STONE;
         else if (m === 4) bl = dessus < 2 && a < .35 ? v.OBSIDIAN : v.STONE;
@@ -247,7 +247,7 @@
     if (OC.terresDebut) OC.terresDebut(); cols.clear(); rempli.clear(); miens.clear(); classe.clear(); editsIdx = null; OC.interdits.length = 0; OC.creuxL.length = 0; OC.secs.length = 0;
     // le dessous du monde (y = 0) ne se voit jamais : on ne fabrique pas ses faces (jusqu'à la moitié des triangles de la mer et du désert)
     if (!W.sansDessous) {
-      W.sansDessous = true; var mesh0 = W.mesh, get0 = null, getF = function (x, y, z) { return y < 0 ? v.STONE : get0.call(W, x, y, z); };
+      W.sansDessous = true; var mesh0 = W.mesh, get0 = null, getF = function (x, y, z) { return y < 0 ? (W.sous && W.sous(x, y, z)) || v.STONE : get0.call(W, x, y, z); };
       W.mesh = function (c) { if (c.cy !== 0) return mesh0.call(W, c); var propre = Object.prototype.hasOwnProperty.call(W, 'get'), g = W.get; get0 = g; W.get = getF; try { return mesh0.call(W, c); } finally { if (propre) W.get = g; else delete W.get; } };
     }
     // les mondes secrets : tout morceau déjà là, loin du centre. On ne les dessine plus depuis les îles (c.etr), et ceux qui
@@ -275,6 +275,7 @@
       dessus: function (x, z, de, a) { return W.topAt(x, z, de == null ? 60 : de, a == null ? 0 : a) + 1; }
     };
     OC.chantiers.sort(function (a, b) { return a.o - b.o; }).forEach(function (c) { try { c.f(C); } catch (e) { console.error('ocean chantier', e); } });
+    if (OC.remplirDessous) OC.remplirDessous(W, v);   // le dessous de l'île du bas, et tout ce qui est sous zéro (sous-sol.js)
     // tout morceau qui existe maintenant dans notre domaine reçoit son terrain tout de suite et reste pour toujours
     var perm = []; W.chunks.forEach(function (c) { if (c.cy === 0 && !c.etr && classer(c.cx, c.cz)) perm.push(c); });
     perm.forEach(function (c) { remplir(W, v, c.cx, c.cz); miens.delete(c.cx + ',' + c.cz); });
@@ -302,7 +303,7 @@
     OC.eau = function (x, y, z) {
       if (x < -1500) return OC.abysses ? OC.abysses.eau(x, y, z) : false;
       var bx = bas(x), bz = bas(z), by = bas(y);
-      { if (y >= REG.MER) return false; var c = cols.get((bx >> 5) + ',' + (bz >> 5)); if (c ? c.t[(bz & 31) * 32 + (bx & 31)] !== 1 : terrain(bx, bz).t !== 1) return false; }
+      { if (y >= REG.MER || y < 0) return false; var c = cols.get((bx >> 5) + ',' + (bz >> 5)); if (c ? c.t[(bz & 31) * 32 + (bx & 31)] !== 1 : terrain(bx, bz).t !== 1) return false; }
       var S = OC.secs; for (var i = 0; i < S.length; i++) { var b = S[i]; if (x >= b[0] && x < b[3] && y >= b[1] && y < b[4] && z >= b[2] && z < b[5]) return false; }
       var id = W.get(bx, by, bz); return !(id > 0 && id < 100);
     };
