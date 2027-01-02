@@ -243,7 +243,8 @@
     p.model.userData.hand.visible = !ve || S.debout && !S.surf; // au volant, les deux mains conduisent
     if (gun && p.held3) S.prise = prise(p.item, p.held3);
     // pendant une cinématique (cine.js), le héros prend l'attitude demandée
-    S.bras = null; S.teteX = 0; if (window.MCCine && window.MCCine.pose) Object.assign(S, window.MCCine.pose); return S;
+    S.bras = null; S.teteX = 0; S.teteY = S.passager && game.duo.regard ? game.duo.regard() : 0; if (S.passager) aCheval(S, p.model.userData);
+    if (window.MCCine && window.MCCine.pose) Object.assign(S, window.MCCine.pose); return S;
   }
 
   /* ---------- la vue à la première personne : deux vrais bras qui tiennent l'arme ---------- */
@@ -297,23 +298,25 @@
       var e = g.m.matrixWorld.elements, x = e[12] - c[12], y = e[13] - c[13], z = e[14] - c[14], d = sqrt(x * x + y * y + z * z); g.dt = (g.dt || 0) + dt; if (d > loin + (g.vivant ? 4 : 0)) { if (!g.heros) endormir(g); if (!g.heros || g.vivant) { g.dt = 0; continue; } }
       // derrière la caméra ou loin : on calcule moins souvent
       var dev = -(x * c[8] + y * c[9] + z * c[10]), pas = d > 45 ? 4 : d > 26 ? 3 : d > 14 || tel ? 2 : 1; if (dev < -2) pas = 8; if (g.vivant && (horlogeI + i) % pas) continue; if (!g.vivant && !(g.a && g.a.mailles.length)) { if (nes >= 1 || d > 12 && M.repos > 0) continue; nes++; var neuf0 = performance.now(); }
-      var pdt = min(.12, g.dt || dt); g.dt = 0; if (g.heros) { if (!g.a) g.a = monter(g.m); var S = g.m === (game.duo && game.duo.ami && game.duo.ami.modele) ? etatAmi(g, pdt) : etatPnj(g, g.a, pdt); S.mainVide = !g.m.userData.hand.children.length; animer(g.m, S, pdt); g.vivant = true; } else habitant(g, pdt, d);
+      var pdt = min(.12, g.dt || dt); g.dt = 0; if (g.heros) { if (!g.a) g.a = monter(g.m); var am = lAmi(g.m), S = am ? etatAmi(g, pdt, am) : etatPnj(g, g.a, pdt); S.mainVide = !g.m.userData.hand.children.length; animer(g.m, S, pdt); g.vivant = true; } else habitant(g, pdt, d);
       if (neuf0) { M.repos = max(M.repos, min(20, (performance.now() - neuf0) * 1.5)); neuf0 = 0; }
     }
   }
   // l'autre joueur (duo.js) : les mêmes états que mon héros, lus dans ce qu'il envoie, jamais devinés d'après ses déplacements
-  function etatAmi(g, dt) {
-    var a = game.duo.ami, S = g.S || (g.S = {}), w = KA.armes[a.objet] || {}, b = a.bits, gun = w.kind === 'gun', u = g.m.userData, ve = a.vehLocal, passager = !!(b & 16), sg = ve && KA.sieges[ve.kind], y = a.yaw;
+  function aCheval(S, u) { if (S.selle && !S.vise) { S.gun = false; S.outil = true; u.hand.visible = false; } }   // passager à cheval : ses mains tiennent le pilote, l'arme n'apparaît que pour viser
+  function lAmi(m) { var l = game.duo && game.duo.amis ? game.duo.amis() : [], i; for (i = 0; i < l.length; i++) if (l[i].modele === m) return l[i]; return null; }   // à plusieurs : de quel joueur est ce modèle ?
+  function etatAmi(g, dt, a) {
+    var S = g.S || (g.S = {}), w = KA.armes[a.objet] || {}, b = a.bits, gun = w.kind === 'gun', u = g.m.userData, ve = a.vehLocal, passager = !!(b & 16), sg = ve && KA.sieges[ve.kind], y = a.yaw;
     S.vx = a.vx; S.vz = a.vz; S.vy = b & 1 ? 0 : borne(a.vy, -20, 12); S.yaw = y; S.pitch = borne(a.pitch, -1.4, 1.4); S.sol = !!(b & 1); S.plane = !!(b & 2) && !S.sol; S.vif = true;
     S.gun = gun; S.outil = !gun; S.objet = a.objet; S.nage = !!(b & 32); S.surface = !!(b & 64); S.vise = gun && !!(b & 128); S.recharge = gun && b & 256 ? S.rechT = min(.98, (S.rechT || 0) + dt / 1.6) : S.rechT = 0;
-    S.assis = !!a.veh || passager; S.passager = passager; if (passager && game.player.vehicle && game.player.vehicle.kind === 'bat-goeland') { S.assis = false; S.sol = true; S.vx = S.vz = S.vy = 0; }
-    S.surf = ve && ve.surf || null; if (S.surf) S.surf.pose.mode = b & 1024 ? 'debout' : 'couche'; S.debout = !!(sg && sg.stand) && !passager; S.selle = !!(ve && /dino/.test(ve.kind) || passager && game.player.vehicle && /dino/.test(game.player.vehicle.kind)); S.vVeh = a.veh ? a.vitesse : 0;
+    S.assis = !!a.veh || passager; S.passager = passager; var vp = a.vehPassager; if (passager && vp && vp.kind === 'bat-goeland') { S.assis = false; S.sol = true; S.vx = S.vz = S.vy = 0; }
+    S.surf = ve && ve.surf || null; if (S.surf) S.surf.pose.mode = b & 1024 ? 'debout' : 'couche'; S.debout = !!(sg && sg.stand) && !passager; var vs = ve || passager && vp; S.selle = !vs ? false : passager && a.siege && a.siege[3] || vs.selle || /dino/.test(vs.kind); S.vVeh = a.veh ? a.vitesse : 0;
     S.creuse = !!(b & 4); S.frappe = S.creuse || a.coups !== (S.cpAv == null ? a.coups : S.cpAv); S.cpAv = a.coups;
     S.tir = max(0, (S.tir || 0) - dt * 6); if (a.tirs !== (S.trAv == null ? a.tirs : S.trAv)) S.tir = 1; S.trAv = a.tirs;
     S.braque = 0; if (a.veh) { var d = tourAng(y - (S.yv == null ? y : S.yv)) / max(dt, .001); S.yv = y; S.br = mix(S.br || 0, borne(d * .5, -1, 1), vers(dt, 8)); S.braque = S.br; } else S.yv = null;
     if (a.aTerre) { S.sol = true; S.assis = S.nage = S.vise = S.plane = S.creuse = S.frappe = false; S.vx = S.vy = S.vz = 0; S.pitch = 0; }
-    S.teteX = S.teteY = S.teteZ = 0; S.parle = false; S.bras = a.bulleT > 0 && a.bulleSigne === 0 ? [{ x: .3, z: -2.35, coude: .55 + sin(g.a.t * 9) * .42, vrille: 1.3, doigt: 0, k: 1 }, null] : null;
-    u.hand.visible = !a.veh || S.debout && !S.surf; var h = u.hand.children[0]; if (gun && h) S.prise = prise(a.objet, h); return S;
+    S.teteX = S.teteZ = 0; S.teteY = passager && a.assise ? a.assise.tete || 0 : 0; S.parle = false; S.bras = a.bulleT > 0 && a.bulleSigne === 0 ? [{ x: .3, z: -2.35, coude: .55 + sin(g.a.t * 9) * .42, vrille: 1.3, doigt: 0, k: 1 }, null] : null;
+    u.hand.visible = !a.veh || S.debout && !S.surf; var h = u.hand.children[0]; if (gun && h) S.prise = prise(a.objet, h); if (passager) aCheval(S, u); return S;
   }
 
   /* =============================== mise en route =============================== */

@@ -1,10 +1,11 @@
-/* MEGA CHOOPS - les missions à deux (décembre 2026)
+/* MEGA CHOOPS - les missions à plusieurs, jusqu'à 4 joueurs (décembre 2026, 4 joueurs depuis janvier 2027)
    Complète duo.js. L'invité joue la partie de son ami : mêmes missions, mêmes monstres, mêmes portes ouvertes.
    - Avancement : tout ce qui GRANDIT dans I.quest et dans l'objet `s` de chaque module (étape, liste, vrai/faux) est partagé.
    - Monstres : chacun calcule les siens, l'autre en voit une copie (e.duoCopie). Un coup sur une copie part chez celui qui la calcule.
      Les grands ennemis fabriqués par les missions (dragon, géants, Krakoss...) existent chez les deux : ce sont les coups qui voyagent.
    - À terre : si l'ami est là, on n'est pas K.O. tout de suite, il peut nous relever.
-   - Passager : on monte dans le véhicule que l'ami conduit, et on tire pendant qu'il roule.
+   - Passagers : on monte à plusieurs dans le véhicule qu'un ami conduit, une place chacun, et on tire pendant qu'il roule.
+     Un véhicule peut dire ses places : v.passagers = [[x, y, z], ...] ([] : personne ne monte), v.selle pour s'asseoir à cheval.
    - En partant, l'invité retrouve sa partie, avec ses gains.
    La règle pour écrire une mission qui marche à deux est dans la mémoire du projet (jeu-mode-duo). */
 (function () {
@@ -12,7 +13,7 @@
 
   var REG = {
     PRES: 110, LOIN: 145,       // on partage les monstres à moins de PRES mètres, on arrête au-delà de LOIN
-    RESISTE: 1.6, RESISTE_BOSS: 1.8,   // à deux, les coups font d'autant moins mal aux monstres
+    RESISTE: [1, 1, 1.6, 2.1, 2.6], RESISTE_BOSS: [1, 1, 1.8, 2.5, 3.2],   // à 2, 3 ou 4, les coups font d'autant moins mal aux monstres
     BONUS_TIREUR: 1.5,          // celui que le boss ne vise pas tape plus fort
     TOUR_BOSS: 10,              // secondes avant que le boss change de cible
     TERRE: 20, RELEVER: 2.2, PORTEE_RELEVER: 2.8,
@@ -21,8 +22,9 @@
   };
   var ETATS = ['', 'buried', 'rise', 'walk', 'pile', 'reform', 'dead'];
   var GESTES = ['ground', 'leap', 'climb', 'fly', 'perch', 'dash'];
-  // à la place du passager, dans chaque véhicule (x, y, z ; l'avant est vers les z négatifs)
-  var NV = null, PLACES = { car: [.42, 1, .2], gunjeep: [.42, 1, .25], kart: [0, .95, .95], plane: [0, 1.6, 1.5], jet: [0, 1.75, 1.7], heli: [.55, 1, -.1], tank: [.7, 2.3, .5], dino: [0, 2.4, 1.05] };
+  // les places des passagers, dans chaque véhicule (x, y, z ; l'avant est vers les z négatifs)
+  var NV = null, PLACES = { car: [[.42, 1, .2], [-.42, 1.1, 1.1], [.42, 1.1, 1.1]], gunjeep: [[.42, 1, .25], [-.62, 1.26, 1.4], [.62, 1.26, 1.4]], kart: [[0, .95, .95]], plane: [[0, 1.6, 1.5], [-1.6, 1.52, -.2], [1.6, 1.52, -.2]], jet: [[0, 1.75, 1.7]],
+    heli: [[0, .95, -1.45], [-1.3, 1.78, 0], [1.3, 1.78, 0]], tank: [[.65, 2.33, .5], [-.65, 2.33, .2], [0, 2.33, 1.1]], dino: [[0, 2.4, 1.05]] };
   var ROLES = {   // ce que fait chacun dans les missions du début ; une mission peut porter les siens : duo: ['...', '...']
     weapon: ['trouve l\'arme', 'ouvre l\'œil : des monstres arrivent'], kill: ['attire les monstres', 'tire de loin'], craft: ['casse des blocs', 'construis un abri'],
     car: ['conduis et dérape', 'monte à côté et accroche-toi'], plane: ['pilote l\'avion', 'monte derrière et surveille'], master: ['conduis', 'monte à côté et tire'],
@@ -162,23 +164,30 @@
     var Proto = null;                  // la classe des monstres du jeu
     var tousMondes = false;
 
-    function actif() { return D.etat === 'jeu' && !!X.ami(); }
-    function dernierPoint() { var a = X.ami(); return a && a.points.length ? a.points[a.points.length - 1] : null; }
-    function distAmi(x, y, z) { var p = dernierPoint(); return p ? Math.hypot(p.x - x, (p.y - y), p.z - z) : 1e9; }
+    function actif() { return D.etat === 'jeu' && X.amis().length > 0; }
+    function dernierPoint(a) { return a && a.points.length ? a.points[a.points.length - 1] : null; }
+    function distDe(a, x, y, z) { var p = dernierPoint(a); return p && a.monde === I.world ? Math.hypot(p.x - x, p.y - y, p.z - z) : 1e9; }
     function ici() { return P.vehicle ? P.vehicle.pos : P.pos; }
-    function calculerEnsemble() {
-      var a = X.ami(); if (!actif() || !dernierPoint() || a.monde !== I.world || I.mode === 'menu') return false;
-      var d = distAmi(ici().x, ici().y, ici().z); return d < (ens ? REG.LOIN : REG.PRES);
+    function calculerEns(a) {   // ce joueur est-il assez près pour partager les monstres ?
+      if (!actif() || !dernierPoint(a) || a.monde !== I.world || I.mode === 'menu') return false;
+      return distDe(a, ici().x, ici().y, ici().z) < (a.ens ? REG.LOIN : REG.PRES);
     }
+    function proches() { return X.amis().filter(function (a) { return a.ens; }); }
+    function avantMoi(a) { return X.rang(a.id) < X.rang(D.moi); }   // c'est lui qui peuple et qui décide, pas moi
+    function surPlace(id) { var l = X.amis(); for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i]; return null; }
+    function nom(id) { var a = surPlace(id); return a && a.nom || 'Ton ami'; }
 
-    /* ---------------------------------------------------------------- l'ami, tel que les monstres le voient */
-    var cibleAmi = {
-      duoAmi: true, pos: new V3(), vel: new V3(), vehicle: null, hp: 100, onGround: true, yaw: 0, pitch: 0, items: [], dead: false,
-      hurt: function (d, de) { if (!nb(d) || d <= 0) return; coupsAmi += d; if (de && nb(de.x)) { coupsDe = [r2(de.x), r2(de.y), r2(de.z)]; } },
-      heal: function () { }, get center() { return tmp2.set(this.pos.x, this.pos.y + .9, this.pos.z); }
-    };
-    var coupsAmi = 0, coupsDe = null;
-    function amiVisable() { var a = X.ami(); return ens && a && a.visible && !a.pause && !(a.bits & 8) && performance.now() - a.vu < 4000; }
+    /* ---------------------------------------------------------------- un ami, tel que les monstres le voient */
+    function cibleDe(a) {
+      return a.cible || (a.cible = {
+        duoAmi: true, duoId: a.id, pos: new V3(), vel: new V3(), vehicle: null, hp: 100, onGround: true, yaw: 0, pitch: 0, items: [], dead: false, coups: 0, de: null,
+        hurt: function (d, de) { if (!nb(d) || d <= 0) return; this.coups += d; if (de && nb(de.x)) this.de = [r2(de.x), r2(de.y), r2(de.z)]; },
+        heal: function () { }, get center() { return tmp2.set(this.pos.x, this.pos.y + .9, this.pos.z); }
+      });
+    }
+    function visable(a) { return a.ens && a.visible && !a.pause && !(a.bits & 8) && performance.now() - a.vu < 4000; }
+    function visables() { return X.amis().filter(visable); }
+    function plusProche(l, pos) { var r = null, m = 1e18; l.forEach(function (a) { var d = cibleDe(a).pos.distanceToSquared(pos); if (d < m) { m = d; r = a; } }); return r; }
 
     /* =====================================================================
        LES MONSTRES
@@ -195,15 +204,15 @@
       }
       var e = naitre0.apply(this, arguments);
       if (!Proto) Proto = Object.getPrototypeOf(e);
-      if (!creation && ens && D.role === 'i' && home === 'night') g.later(0, function () { if (!e.dead) e.die(true); });   // la nuit, un seul des deux fait venir les chevaliers
+      if (!creation && home === 'night' && proches().some(avantMoi)) g.later(0, function () { if (!e.dead) e.die(true); });   // la nuit, un seul du groupe fait venir les chevaliers
       return e;
     };
     function pareil(l, type, home, x, y, z) {
       var r = null, m = 14; l.forEach(function (e) { if (e.dead || e.duoPris || e.type !== type || (e.duoHome || e.home) !== home) return; var o = e.duoNe || e.pos, d = Math.hypot(o.x - x, o.y - y, o.z - z); if (d < m) { m = d; r = e; } }); return r;
     }
     var ile0 = E.spawnOnIsland;
-    E.spawnOnIsland = function (zone) {   // près de l'hôte, c'est lui qui peuple les îles
-      if (ens && D.role === 'i' && distAmi(zone.x, zone.y || 0, zone.z) < REG.LOIN + (zone.r || 0)) return null;
+    E.spawnOnIsland = function (zone) {   // à plusieurs, un seul peuple les îles : l'hôte s'il est là
+      if (proches().some(function (a) { return avantMoi(a) && distDe(a, zone.x, zone.y || 0, zone.z) < REG.LOIN + (zone.r || 0); })) return null;
       return ile0.apply(this, arguments);
     };
     var bossN0 = E.spawnBoss;
@@ -212,27 +221,34 @@
       return bossN0.apply(this, arguments);
     };
 
-    // qui ce monstre vise : le plus proche des deux ; un boss change de cible toutes les 10 secondes
+    // qui ce monstre vise : le plus proche de nous tous ; un boss change de cible toutes les 10 secondes
     function viser(e) {
-      if (!amiVisable()) return P;
-      if (aTerre) return cibleAmi;
+      var l = visables(); if (!l.length) return P;
+      if (aTerre) return cibleDe(plusProche(l, e.pos));
       if (e.isBoss || e.def && e.def.miniboss) {
-        if (e.duoTour === undefined || I.time > e.duoTourT) { e.duoTour = e.duoTour === undefined ? Math.random() < .5 : !e.duoTour; e.duoTourT = I.time + REG.TOUR_BOSS; annoncerCible(e, e.duoTour); X.envoyer(['mc', e.duoId || 0, e.duoTour ? 1 : 0]); }
-        return e.duoTour ? cibleAmi : P;
+        var vise = e.duoTour && l.filter(function (a) { return a.id === e.duoTour; })[0];
+        if (e.duoTour === undefined || I.time > e.duoTourT || e.duoTour !== D.moi && !vise) {
+          var choix = [D.moi].concat(l.map(function (a) { return a.id; })).filter(function (id) { return id !== e.duoTour; });
+          e.duoTour = choix[Math.floor(Math.random() * choix.length)]; e.duoTourT = I.time + REG.TOUR_BOSS; annoncerCible(e.duoTour); X.envoyer(['mc', e.duoId || 0, e.duoTour]); vise = surPlace(e.duoTour);
+        }
+        return e.duoTour !== D.moi && vise ? cibleDe(vise) : P;
       }
-      var a = e.pos.distanceToSquared(cibleAmi.pos), b = e.pos.distanceToSquared(ici());
-      if (e.duoVise ? a < b * 1.3 : a < b * .75) { e.duoVise = true; if (E.engaged && !E.engaged.has(e) && a < 900) E.engaged.add(e); return cibleAmi; }
-      e.duoVise = false; return P;
+      // le plus proche, avec un peu d'entêtement pour ne pas hésiter entre deux joueurs
+      var m = null, md = e.pos.distanceToSquared(ici()) * (e.duoVise ? 1.3 : 1);
+      l.forEach(function (a) { var d = e.pos.distanceToSquared(cibleDe(a).pos); d *= e.duoVise === a.id ? 1 : e.duoVise ? 1.3 : 1.33; if (d < md) { md = d; m = a; } });
+      e.duoVise = m ? m.id : null; if (!m) return P;
+      if (E.engaged && !E.engaged.has(e) && md < 900) E.engaged.add(e); return cibleDe(m);
     }
     var annonceT = -99;
-    function annoncerCible(e, versAmi) {
+    function annoncerCible(id) {
       if (I.time - annonceT < 4) return; annonceT = I.time;
-      if (versAmi) X.dire('🎯 ' + X.nomAmi() + ' attire le boss : TIRE, tes coups font plus mal !', '#5bd75b', true); else X.dire('😈 C\'est TOI qu\'il vise : cours, ton ami va tirer !', '#ff9a5a', true);
+      if (id !== D.moi) X.dire('🎯 ' + nom(id) + ' attire le boss : TIRE, tes coups font plus mal !', '#5bd75b', true); else X.dire('😈 C\'est TOI qu\'il vise : cours, ' + (X.amis().length > 1 ? 'tes amis vont' : 'ton ami va') + ' tirer !', '#ff9a5a', true);
     }
-    function resistance(e, parAmi) {
+    function dur(gros) { return (gros ? REG.RESISTE_BOSS : REG.RESISTE)[Math.min(4, proches().length + 1)]; }
+    function resistance(e, de) {   // de : la lettre de celui qui a donné le coup
       if (!ens) return 1;
-      var gros = e.isBoss || e.def && e.def.miniboss, k = 1 / (gros ? REG.RESISTE_BOSS : REG.RESISTE);
-      if (gros && e.duoTour !== undefined && (parAmi ? !e.duoTour : e.duoTour)) k *= REG.BONUS_TIREUR;
+      var gros = e.isBoss || e.def && e.def.miniboss, k = 1 / dur(gros);
+      if (gros && e.duoTour !== undefined && e.duoTour !== de) k *= REG.BONUS_TIREUR;
       return k;
     }
     // on glisse nos deux fils (qui viser, combien de dégâts) sur chaque ennemi ; à refaire si un autre fichier les a retirés
@@ -244,8 +260,8 @@
         var d0 = e.damage, f = function (n, dir, o) {
           if (D.etat !== 'jeu' || enCoup || !nb(n)) return d0.apply(this, arguments);
           var parAmi = !!(o && o.duoAmi), n2 = n;
-          if (base) n2 = n * resistance(this, parAmi);
-          else if (!parAmi) { n2 = n / (ens ? REG.RESISTE_BOSS : 1); if (actif() && X.ami().monde === I.world) { var c = coupsJ[this.duoCle] || (coupsJ[this.duoCle] = [0, 0]); c[0] += n2; if (o && o.head) c[1] = 1; } }
+          if (base) n2 = n * resistance(this, parAmi && o.duoDe || D.moi);
+          else if (!parAmi) { n2 = n / (ens ? dur(true) : 1); if (X.amis().some(function (a) { return a.monde === I.world; })) { var c = coupsJ[this.duoCle] || (coupsJ[this.duoCle] = [0, 0]); c[0] += n2; if (o && o.head) c[1] = 1; } }
           enCoup++; try { return d0.call(this, n2, dir, o || {}); } finally { enCoup--; }
         };
         f.duo = true; e.damage = f;
@@ -272,7 +288,7 @@
       if (!X.monstres || !Object.prototype.hasOwnProperty.call(X.monstres, m[2])) return;
       var home = typeof m[6] === 'string' ? motPropre(m[6]) : 'duo', autre = null;
       if (home !== 'night' && !E.spawnAreas.some(function (z) { return z.id === home; })) autre = pareil(miens, m[2], home, m[3], m[4], m[5]);
-      if (autre) { if (D.role === 'h') { X.envoyer(['mx', id, 0]); return; } autre.duoCede = true; autre.die(true); if (E.boss === autre) E.boss = null; }
+      if (autre) { if (!avantMoi(X.ami())) { X.envoyer(['mx', id, 0], X.ami().id); return; } autre.duoCede = true; autre.die(true); if (E.boss === autre) E.boss = null; }
       creation++; var e; try { e = E.spawn(m[2], m[3], m[4], m[5], home); } finally { creation--; }
       if (!e) return;
       e.duoCopie = true; e.duoId = id; e.duoHome = home; e.duoNe = new V3(m[3], m[4], m[5]); e.world = I.world; if (typeof m[7] === 'string' && m[7]) e.tag = motPropre(m[7]);
@@ -318,7 +334,7 @@
       if (this.shield > 0) { K.emit('hud:dmg', { enemy: this, amount: 0, pos: this.center.clone().setY(this.pos.y + this.def.h * 1.25 + .3), shield: true }); return; }
       var c = coups[this.duoId] || (coups[this.duoId] = [0, 0, 0, 0, 0]);
       c[0] += n; if (dir && nb(dir.x)) { c[1] = r2(dir.x); c[2] = r2(dir.z); } c[3] = Math.max(c[3], nb(o.knock) ? o.knock : 3); c[4] |= (o.head ? 1 : 0) | (o.slow ? 2 : 0) | (o.explosive ? 4 : 0); if (nb(o.slow)) c[5] = o.slow;
-      var gros = this.isBoss || this.def.miniboss, vrai = n / (gros ? REG.RESISTE_BOSS : REG.RESISTE) * (gros && this.duoTour === false ? REG.BONUS_TIREUR : 1);
+      var gros = this.isBoss || this.def.miniboss, vrai = n * resistance(this, D.moi);
       this.flash = .12; this.flinch = .22; this.hp = Math.max(1, this.hp - vrai);
       if (this.anim) this.anim.hit(1, this.isBoss ? .5 : 1);
       if (o.head) { this.headSnap = .3; g.audio.play('hit', { pitch: 1.6, vol: .7 }); }
@@ -343,20 +359,20 @@
       var f = (e.chasing ? 1 : 0) | (e.windup >= 0 ? 2 : 0) | (e.fuse >= 0 ? 4 : 0) | (e.slow > 0 ? 8 : 0) | (e.shield > 0 ? 16 : 0) | (e.untargetable ? 32 : 0);
       f |= ((e.phase || 1) & 7) << 8; f |= (Math.max(0, ETATS.indexOf(e.state || '')) & 7) << 11; if (e.isBoss && e.mv) f |= (Math.max(0, GESTES.indexOf(e.mv.kind)) & 7) << 14; return f;
     }
-    function annoncerMonstre(e) { X.envoyer(['mn', e.duoId, e.type, r2(e.pos.x), r2(e.pos.y), r2(e.pos.z), e.home || '', e.tag == null ? '' : String(e.tag), Math.round(borne(e.hp / e.def.hp, 0, 1) * 1000) / 1000, e.arme && typeof e.arme.id === 'string' ? e.arme.id : '']); }
+    function annoncerMonstre(e, pour) { X.envoyer(['mn', e.duoId, e.type, r2(e.pos.x), r2(e.pos.y), r2(e.pos.z), e.home || '', e.tag == null ? '' : String(e.tag), Math.round(borne(e.hp / e.def.hp, 0, 1) * 1000) / 1000, e.arme && typeof e.arme.id === 'string' ? e.arme.id : ''], pour); }
     function causeMort(e) { return e.duoCede ? -1 : e.kind === 'boumeur' && e.fuse <= 0 && e.fuse > -1 && e.hp > 0 ? 2 : e.hp <= 0 ? 1 : 0; }
 
     function monstres() {
       var l = E.list, i, e;
       for (i = 0; i < l.length; i++) equiper(l[i]);
       miens.forEach(function (m, id) { if (m.dead || E.list.indexOf(m) < 0) { miens.delete(id); var c = causeMort(m); if (c >= 0) X.envoyer(['mx', id, c]); } });
-      copies.forEach(function (m, id) { if (m.dead) { copies.delete(id); morts[id] = I.time; } else if (I.time - m.duoP.vu > 5 && !X.ami().pause) finirCopie(id, 0); });
-      if (!ens) return;
+      copies.forEach(function (m, id) { if (m.dead) { copies.delete(id); morts[id] = I.time; } else if (I.time - m.duoP.vu > 5) { var a = surPlace(id.charAt(0)); if (!a || !a.pause) finirCopie(id, 0); } });
+      if (!ens) return; var pr = proches();
       for (i = 0; i < l.length; i++) {
         e = l[i]; if (e.dead || e.duoCopie || !estBase(e) || e.world !== I.world) continue;
-        if (!e.duoId) e.duoId = D.role + (++numero);
+        if (!e.duoId) e.duoId = D.moi + (++numero);
         if (!e.duoNe) e.duoNe = e.pos.clone();
-        var d = Math.hypot(e.pos.x - cibleAmi.pos.x, e.pos.z - cibleAmi.pos.z);
+        var d = 1e9; pr.forEach(function (a) { var q = cibleDe(a).pos; d = Math.min(d, Math.hypot(e.pos.x - q.x, e.pos.z - q.z)); });
         if (!miens.has(e.duoId)) { if (e.isBoss || d < 100) { miens.set(e.duoId, e); annoncerMonstre(e); } }
         else if (!e.isBoss && d > 130) { miens.delete(e.duoId); X.envoyer(['mx', e.duoId, 0]); }
       }
@@ -366,10 +382,10 @@
       }
     }
     function envoyerCoups() {
-      for (var id in coups) { var c = coups[id]; X.envoyer(['md', id, r2(c[0]), c[1], c[2], c[3], c[4], c[5] || 0]); } coups = {};
+      for (var id in coups) { var c = coups[id]; X.envoyer(['md', id, r2(c[0]), c[1], c[2], c[3], c[4], c[5] || 0], id.charAt(0)); } coups = {};
       for (var k in coupsJ) X.envoyer(['jd', k, r2(coupsJ[k][0]), coupsJ[k][1]]); coupsJ = {};
-      if (coupsAmi > 0) { X.envoyer(['mh', r2(coupsAmi), coupsDe]); coupsAmi = 0; coupsDe = null; }
-      jumeaux.forEach(function (e, k) { if (e.dead) { jumeaux.delete(k); if (!e.duoFini && actif() && X.ami().monde === I.world && e.hp <= 0) X.envoyer(['jm', k]); } });
+      X.amis().forEach(function (a) { var c = a.cible; if (c && c.coups > 0) { X.envoyer(['mh', r2(c.coups), c.de], a.id); c.coups = 0; c.de = null; } });
+      jumeaux.forEach(function (e, k) { if (e.dead) { jumeaux.delete(k); if (!e.duoFini && X.amis().some(function (a) { return a.monde === I.world; }) && e.hp <= 0) X.envoyer(['jm', k]); } });
     }
     // les tirs ennemis et les cercles de danger sont montrés aux deux
     var tirer0 = g.projectiles.spawn;
@@ -384,16 +400,17 @@
     E.warnRing = function (p, r, c, dur) { if (partagerDanger() && nb(c)) X.envoyer(['mr', r2(p.x), r2(p.y), r2(p.z), r2(r), c, nb(dur) ? r2(dur) : 1.2]); return cercle0.apply(this, arguments); };
     E.warnLane = function (p, dir, long, large, c, dur) { if (partagerDanger() && nb(c)) X.envoyer(['ml', r2(p.x), r2(p.y), r2(p.z), r2(dir.x), r2(dir.z), r2(long), r2(large), c, nb(dur) ? r2(dur) : 1.2]); return couloir0.apply(this, arguments); };
 
-    function changerEnsemble(v) {
-      ens = v;
+    function changerEnsemble(a, v) {   // ce joueur arrive près de moi, ou s'éloigne
+      a.ens = v; ens = proches().length > 0;
       if (v) {
         E.list.forEach(equiper);
-        // les habitants des îles : on garde ceux de l'hôte
-        if (D.role === 'i') E.list.slice().forEach(function (e) { if (!e.dead && !e.duoCopie && estBase(e) && (population(e) || e.home === 'night') && distAmi(e.pos.x, e.pos.y, e.pos.z) < REG.LOIN) e.die(true); });
+        // les habitants des îles : on garde ceux du plus petit rang
+        if (avantMoi(a)) E.list.slice().forEach(function (e) { if (!e.dead && !e.duoCopie && estBase(e) && (population(e) || e.home === 'night') && distDe(a, e.pos.x, e.pos.y, e.pos.z) < REG.LOIN) e.die(true); });
         if (!debutT) debutT = I.time;
-        X.envoyer(['mq0']);
+        X.envoyer(['mq0'], a.id);
       } else {
-        miens.clear(); copies.forEach(function (e, id) { finirCopie(id, 0); }); copies.clear(); coups = {}; descendre(true); if (aTerre) finirTerre(false);
+        copies.forEach(function (e, id) { if (id.charAt(0) === a.id) finirCopie(id, 0); });
+        if (!ens) { miens.clear(); copies.forEach(function (e, id) { finirCopie(id, 0); }); copies.clear(); coups = {}; descendre(true); if (aTerre) finirTerre(false); }
       }
     }
 
@@ -474,10 +491,12 @@
     function alignerMission(i) {   // au cas où un message se serait perdu
       if (ent(i) && i > g.missions.i && i < g.missions.list.length) for (var j = g.missions.i; j < i; j++) { envelopper(g.missions.list[j]); forces[g.missions.list[j].id] = true; }
     }
-    function roles() { var m = g.missions.current(); return m && (Array.isArray(m.duo) && m.duo.length === 2 ? m.duo : ROLES[m.id]) || null; }
-    function monRole() { var r = roles(); if (!r) return null; var n = (D.role === 'i' ? 1 : 0) ^ g.missions.i & 1; return [r[n], r[1 - n]]; }
+    function roles() { var m = g.missions.current(); return m && (Array.isArray(m.duo) && m.duo.length >= 2 ? m.duo : ROLES[m.id]) || null; }
+    // chacun son rôle, qui tourne d'une mission à l'autre ; à 3 ou 4, on se partage les mêmes
+    function roleDe(r, id) { var l = X.amis().map(function (a) { return a.id; }).concat(D.moi).sort(function (a, b) { return X.rang(a) - X.rang(b); }); return r[(l.indexOf(id) + g.missions.i) % r.length]; }
+    function monRole() { var r = roles(), a = X.amis()[0]; if (!r || !a) return null; return [roleDe(r, D.moi), roleDe(r, a.id)]; }
     var roleDit = -1;
-    function montrerRole() { if (!actif() || X.defi() || roleDit === g.missions.i) return; var r = monRole(); if (!r) return; roleDit = g.missions.i; X.dire('🤝 Toi : ' + r[0] + ' · ' + X.nomAmi() + ' : ' + r[1], '#7fe6ff', true); }
+    function montrerRole() { if (!actif() || X.defi() || roleDit === g.missions.i) return; var r = roles(); if (!r) return; roleDit = g.missions.i; X.dire('🤝 Toi : ' + roleDe(r, D.moi) + X.amis().map(function (a) { return ' · ' + (a.nom || 'Ton ami') + ' : ' + roleDe(r, a.id); }).join(''), '#7fe6ff', true); }
 
     /* ----- les récompenses de l'un arrivent aussi à l'autre ----- */
     var arme0 = P.giveWeapon;
@@ -505,7 +524,7 @@
        À TERRE : l'ami peut me relever
        ===================================================================== */
     var aTerre = false, terreT = 0, soin = 0, voile = null, blesser0 = P.hurt;
-    function amiPeutAider() { var a = X.ami(); return amiVisable() && a.dist < 70; }
+    function amiPeutAider() { return visables().some(function (a) { return a.dist < 70; }); }
     P.hurt = function (d, de) {
       if (aTerre) return;
       if (ens && nb(d) && this.invuln <= 0 && I.mode === 'playing' && this.hp - d * (1 - this.armorReduction()) <= 0 && amiPeutAider() && !X.defi()) return tomber();
@@ -524,29 +543,30 @@
       else { P.invuln = 0; P.hp = .01; blesser0.call(P, 5, null); }
     }
     function terreTic(dt) {
-      var a = X.ami();
       if (aTerre) {
         terreT -= dt; P.invuln = .5; P.vel.x = P.vel.z = 0; P.model.rotation.x = -1.45;
-        var pas = !a || (a.bits & 8) || !ens; if (terreT <= 0 || pas) return finirTerre(false);
-        voile.classList.add('on'); voile.innerHTML = '<b>💔 À TERRE !</b>' + (soin > 0 ? '💞 ' + X.nomAmi() + ' te relève…' : X.nomAmi() + ' peut te relever : ' + Math.ceil(terreT) + ' s') + '<i style="width:' + Math.round((soin > 0 ? soin / REG.RELEVER : terreT / REG.TERRE) * 100) + '%"></i>';
+        var pas = !proches().some(function (a) { return !(a.bits & 8); }); if (terreT <= 0 || pas) return finirTerre(false);
+        voile.classList.add('on'); voile.innerHTML = '<b>💔 À TERRE !</b>' + (soin > 0 ? '💞 ' + nom(soinDe) + ' te relève…' : (X.amis().length > 1 ? 'Un ami' : X.nomAmi()) + ' peut te relever : ' + Math.ceil(terreT) + ' s') + '<i style="width:' + Math.round((soin > 0 ? soin / REG.RELEVER : terreT / REG.TERRE) * 100) + '%"></i>';
         if (soin > 0) soin = Math.max(0, soin - dt * .3);
         return;
       }
       // je suis près de mon ami à terre : je le relève, sans bouton
-      if (a && a.aTerre && ens) {
+      var a = proches().filter(function (b) { return b.aTerre; }).sort(function (b, c) { return b.dist - c.dist; })[0]; if (!a) relevant = '';
+      if (a) {
+        if (relevant !== a.id) { relevant = a.id; aide = 0; }
         if (a.dist < REG.PORTEE_RELEVER && !P.vehicle) {
-          aide += dt; if (tic % 12 === 0) X.envoyer(['a', 'soin', r2(aide)]);
-          voile.classList.add('on'); voile.innerHTML = '<b>💞 Tu relèves ' + X.nomAmi() + '</b>Reste à côté de lui<i style="width:' + Math.round(aide / REG.RELEVER * 100) + '%"></i>';
-          if (aide >= REG.RELEVER) { aide = 0; a.aTerre = false; X.envoyer(['a', 'releve']); voile.classList.remove('on'); X.dire('💞 Tu as sauvé ' + X.nomAmi() + ' !', '#5bd75b', true); X.son('heal'); }
+          aide += dt; if (tic % 12 === 0) X.envoyer(['a', 'soin', r2(aide)], a.id);
+          voile.classList.add('on'); voile.innerHTML = '<b>💞 Tu relèves ' + a.nom + '</b>Reste à côté de lui<i style="width:' + Math.round(aide / REG.RELEVER * 100) + '%"></i>';
+          if (aide >= REG.RELEVER) { aide = 0; a.aTerre = false; X.envoyer(['a', 'releve'], a.id); voile.classList.remove('on'); X.dire('💞 Tu as sauvé ' + a.nom + ' !', '#5bd75b', true); X.son('heal'); }
         } else { aide = Math.max(0, aide - dt); voile.classList.remove('on'); }
       } else if (aide) { aide = 0; voile.classList.remove('on'); }
     }
-    var aide = 0;
+    var aide = 0, relevant = '', soinDe = '';
     function recevoirAide(m) {
       var a = X.ami();
       if (m[1] === 'terre') { a.aTerre = true; X.dire('💔 ' + X.nomAmi() + ' est à terre : cours à côté de lui pour le relever !', '#ff9a8a', true); X.son('alarm'); }
       else if (m[1] === 'debout' || m[1] === 'ko') a.aTerre = false;
-      else if (m[1] === 'soin' && aTerre && nb(m[2])) soin = borne(m[2], .01, REG.RELEVER);
+      else if (m[1] === 'soin' && aTerre && nb(m[2])) { soin = Math.max(soin, borne(m[2], .01, REG.RELEVER)); soinDe = a.id; }
       else if (m[1] === 'releve' && aTerre) finirTerre(true);
     }
     // à terre, on ne tire pas et on ne marche pas
@@ -561,20 +581,36 @@
        ===================================================================== */
     // je n'ai aucun pistolet alors que la mission du premier pistolet est passée : l'ami m'en donne un
     function partagerArme() {
-      var a = X.ami(), mi = g.missions && g.missions.current && g.missions.current(); if (!ens || !a || !mi || mi.id === 'weapon' || !K.armes[a.objet] || K.armes[a.objet].kind !== 'gun') return;
+      var mi = g.missions && g.missions.current && g.missions.current(); if (!ens || !mi || mi.id === 'weapon') return;
+      var a = proches().filter(function (b) { return K.armes[b.objet] && K.armes[b.objet].kind === 'gun'; })[0]; if (!a) return;
       if (P.items.some(function (i) { return K.armes[i] && K.armes[i].kind === 'gun'; })) return;
-      reseau++; try { P.giveWeapon('pistol', false, { auto: true }); } finally { reseau--; } X.dire('🔫 ' + X.nomAmi() + ' partage son pistolet avec toi !', '#5bd75b', true);
+      reseau++; try { P.giveWeapon('pistol', false, { auto: true }); } finally { reseau--; } X.dire('🔫 ' + a.nom + ' partage son pistolet avec toi !', '#5bd75b', true);
     }
     // l'ancre du Goéland est à la même place chez les deux
     var ancreDite = ''; function direAncre() { if (!NV || !NV.m || NV.mer) return; var a = NV.m.s.ancT, s = a ? a.join() : ''; if (s && s !== ancreDite) { if (ancreDite || D.role === 'h') X.envoyer(['na', a]); ancreDite = s; } else if (!ancreDite) ancreDite = '-'; }
     var assautOn = false, assautT = -9;
-    NV = window.MCOcean && window.MCOcean.navire; if (NV) PLACES['bat-goeland'] = [NV.PONT_AMI[0], NV.PONT_AMI[1] + .6 - window.MCOcean.MER, NV.PONT_AMI[2]];   // sur le grand pont
-    var passager = null, passagerT = 0;
-    function place(v) { var s = PLACES[v.kind], m = !s && v.d && v.d.siege; return s || (m ? [m.x + .9, m.y, m.z + .4] : [.8, 1, .6]); }
-    function poserSur(v, cible) { var s = place(v); v.model.updateMatrixWorld(true); cible.set(s[0], s[1] - .55, s[2]); v.model.localToWorld(cible); return cible; }
+    NV = window.MCOcean && window.MCOcean.navire; if (NV) PLACES['bat-goeland'] = [0, 1.6, -1.6].map(function (d) { return [NV.PONT_AMI[0] + d, NV.PONT_AMI[1] + .6 - window.MCOcean.MER, NV.PONT_AMI[2]]; });   // sur le grand pont
+    var passager = null, passagerT = 0, maPlace = 0;
+    function placesDe(v) { if (Array.isArray(v.passagers)) return v.passagers; var s = PLACES[v.kind], m = !s && (v.d && v.d.siege || v.siege); return s || (m ? [[m.x + .9, m.y, m.z + .4], [m.x - .9, m.y, m.z + .4], [m.x, m.y, m.z + 1.3]] : [[.8, 1, .6]]); }
+    function poserSur(v, cible, i) { var l = placesDe(v), s = l[i] || l[0] || [0, 1, 0]; v.model.updateMatrixWorld(true); cible.set(s[0], s[1] - .55, s[2]); v.model.localToWorld(cible); return s; }
+    /* Un passager prend toute l'orientation du véhicule (il se penche et monte avec lui). Son regard tourne sa tête ;
+       s'il vise depuis une vraie place assise, il se tourne vers sa cible. À cheval (moto), seule la tête tourne. Même calcul chez moi et chez les amis. */
+    var qa = null, axeY = new V3(0, 1, 0), regard = { corps: 0, tete: 0 };
+    function tour(x) { return Math.atan2(Math.sin(x), Math.cos(x)); }
+    function orienter(v, m, yaw, vise, s, w, dt) {
+      if (!qa) qa = m.quaternion.clone(); if (m.rotation.order !== 'YXZ') m.rotation.order = 'YXZ';   // sans quoi le corps tremble quand le véhicule roule vers l'est ou l'ouest
+      var d = tour(yaw - (v.yaw || 0)), selle = s && s[3] || v.selle || /dino/.test(v.kind), but = vise && !selle ? d : 0;
+      w.corps = tour((w.corps || 0) + tour(but - (w.corps || 0)) * Math.min(1, dt * 12)); w.tete = borne(tour(d - w.corps), -1.15, 1.15);
+      v.model.getWorldQuaternion(m.quaternion); m.quaternion.multiply(qa.setFromAxisAngle(axeY, w.corps));
+    }
+    function libre(v) {   // la première place où personne n'est assis, -1 si c'est plein
+      var l = placesDe(v), pris = {}; X.amis().forEach(function (a) { if (a.vehPassager === v) pris[a.place] = 1; });
+      for (var i = 0; i < l.length; i++) if (!pris[i]) return i; return -1;
+    }
     function monter(v, force) {
       if (P.vehicle || !force && (aTerre || X.defi())) return false;
-      passager = v; passagerT = I.time; g.audio.play('enter'); if (v.kind === 'bat-goeland') X.dire('⚓ ' + X.nomAmi() + ' prend la barre : profite de la vue sur le pont !', '#7fe6ff', true); else X.dire('🚗 Tu es passager de ' + X.nomAmi() + ' : tu peux tirer ! ' + (g.touch ? 'Touche E pour descendre' : 'E pour descendre'), '#7fe6ff', true); return true;
+      var i = libre(v); if (i < 0) return false;
+      passager = v; maPlace = i; passagerT = I.time; g.audio.play('enter'); if (v.kind === 'bat-goeland') X.dire('⚓ ' + X.nomAmi() + ' prend la barre : profite de la vue sur le pont !', '#7fe6ff', true); else X.dire('🚗 Tu es passager de ' + X.nomAmi() + ' : tu peux tirer ! ' + (g.touch ? 'Touche E pour descendre' : 'E pour descendre'), '#7fe6ff', true); return true;
     }
     function descendre(muet) {
       if (!passager) return; var v = passager;
@@ -582,21 +618,24 @@
         if (NV.autre && !P.vehicle) { if (!muet) X.dire('⚓ Attends que ' + X.nomAmi() + ' jette l\'ancre pour te promener', '#ffd0a0'); return; }
         passager = null; if (!P.vehicle) NV.va(NV.PONT_AMI[0], NV.PONT_AMI[1], NV.PONT_AMI[2]); return;
       }
-      passager = null;
-      P.pos.set(v.pos.x + Math.cos(v.yaw) * 2.4, v.pos.y + .6, v.pos.z - Math.sin(v.yaw) * 2.4); P.vel.set(0, 0, 0); X.degager(); if (!muet) g.audio.play('enter');
+      passager = null; var c = placesDe(v)[maPlace], cote = (c && c[0] < 0 ? -1 : 1) * Math.max(2.4, v.exitOff || 0), rec = maPlace * .8;   // chacun saute de son côté
+      P.pos.set(v.pos.x + Math.cos(v.yaw) * cote + Math.sin(v.yaw) * rec, v.pos.y + .6, v.pos.z - Math.sin(v.yaw) * cote + Math.cos(v.yaw) * rec); P.vel.set(0, 0, 0); X.degager(); if (!muet) g.audio.play('enter');
     }
-    function passagerTic() {
+    function passagerTic(dt) {
       if (!passager) return;
-      var a = X.ami(); if (!a || a.vehLocal !== passager || !ens || P.vehicle) return descendre(true);
-      poserSur(passager, tmp); P.pos.copy(tmp); P.vel.set(0, 0, 0); P.onGround = true; P.padFlight = null;
+      var v = passager; if (!ens || P.vehicle || !X.amis().some(function (a) { return a.vehLocal === v; })) return descendre(true);
+      // deux amis sur la même place : le plus petit rang la garde, l'autre se décale
+      if (X.amis().some(function (a) { return a.vehPassager === v && a.place === maPlace && avantMoi(a); })) { maPlace = libre(v); if (maPlace < 0) { maPlace = 0; X.dire('🚗 Plus de place !', '#ffd34d'); return descendre(true); } }
+      var pl = poserSur(v, tmp, maPlace); P.pos.copy(tmp); P.vel.set(0, 0, 0); P.onGround = true; P.padFlight = null;
+      if (v.kind !== 'bat-goeland') { var w = K.armes[P.item]; orienter(v, P.model, P.yaw, w && w.kind === 'gun' && (P.zoom || (P.recoil || 0) > .05 || g.input && g.input.mouse.left), pl, regard, dt); P.model.position.copy(tmp); P.model.position.y -= .23; }
     }
     var pres0 = g.vehicles.nearest; if (pres0) g.vehicles.nearest = function () { return passager ? null : pres0.apply(this, arguments); };   // pas de « E pour monter » quand on est déjà assis
+    function aMonter(marge) { return proches().filter(function (a) { return a.vehLocal && placesDe(a.vehLocal).length && a.vehLocal.pos.distanceTo(P.pos) < (a.vehLocal.enterR || 4) + marge; }).sort(function (a, b) { return a.dist - b.dist; })[0]; }
     var vmaj0 = g.vehicles.update;
     g.vehicles.update = function (dt, t) {   // E : monter à côté de l'ami, ou descendre
       if (D.etat === 'jeu' && !P.vehicle && t.hit('KeyE')) {
-        var a = X.ami();
         if (passager) { if (I.time - passagerT > .4) descendre(); t.pressed.delete('KeyE'); }
-        else if (a && a.vehLocal && ens && a.vehLocal.pos.distanceTo(P.pos) < (a.vehLocal.enterR || 4) + 1.5 && monter(a.vehLocal)) t.pressed.delete('KeyE');
+        else { var a = aMonter(1.5); if (a && X.avec(a, function () { if (monter(a.vehLocal)) return true; if (libre(a.vehLocal) < 0) X.dire('🚗 Il n\'y a plus de place avec ' + X.nomAmi(), '#ffd34d'); return false; })) t.pressed.delete('KeyE'); }
       }
       return vmaj0.apply(this, arguments);
     };
@@ -606,27 +645,27 @@
        ===================================================================== */
     function recevoir(m) {
       var t = m[0], e;
-      if (t === 'mn') { if (ens || calculerEnsemble()) creerCopie(m); return true; }
+      if (t === 'mn') { if (X.ami().ens || calculerEns(X.ami())) creerCopie(m); return true; }
       if (t === 'ms') {
-        if (!ens) return true; var perdus = [];
+        if (!X.ami().ens) return true; var perdus = [];
         for (var i = 1; i + 6 < m.length && i < 7 * 120; i += 7) {
           e = copies.get(m[i]); if (!e) { if (typeof m[i] === 'string' && !(I.time - morts[m[i]] < 3)) perdus.push(m[i]); continue; }
           if (!nb(m[i + 1]) || !nb(m[i + 2]) || !nb(m[i + 3]) || !nb(m[i + 4]) || !nb(m[i + 5]) || !ent(m[i + 6])) continue;
           var q = e.duoP; q.x = m[i + 1]; q.y = m[i + 2]; q.z = m[i + 3]; q.yaw = m[i + 4]; q.f = m[i + 6]; q.vu = I.time;
           var hp = borne(m[i + 5], 0, 1) * e.def.hp; if (hp < e.hp || !coups[e.duoId]) { if (hp !== e.hp) { e.hp = hp; if (e.isBoss) K.emit('hud:boss', { hp: hp, max: e.def.hp, name: e.B ? e.B.name : '' }); else if (e.def.miniboss) K.emit('hud:boss', { hp: hp, max: e.def.hp, name: e.def.name.toUpperCase() }); else if (hp < e.def.hp && hp > 0) e.showBar(); } }
         }
-        if (perdus.length && I.time - demandeT > 1) { demandeT = I.time; X.envoyer(['mq', perdus.slice(0, 40)]); }
+        if (perdus.length && I.time - demandeT > 1) { demandeT = I.time; X.envoyer(['mq', perdus.slice(0, 40)], X.ami().id); }
         return true;
       }
-      if (t === 'mq0') { miens.clear(); return true; }   // l'ami vient d'arriver près de moi : je lui montre tout
-      if (t === 'mq') { if (ens && Array.isArray(m[1])) m[1].slice(0, 40).forEach(function (id) { var x = miens.get(id); if (x && !x.dead) annoncerMonstre(x); else X.envoyer(['mx', String(id).slice(0, 12), 0]); }); return true; }
+      if (t === 'mq0') { var qui = X.ami().id; miens.forEach(function (x) { if (!x.dead) annoncerMonstre(x, qui); }); return true; }   // l'ami vient d'arriver près de moi : je lui montre tout
+      if (t === 'mq') { if (ens && Array.isArray(m[1])) m[1].slice(0, 40).forEach(function (id) { var x = miens.get(id); if (x && !x.dead) annoncerMonstre(x, X.ami().id); else X.envoyer(['mx', String(id).slice(0, 12), 0], X.ami().id); }); return true; }
       if (t === 'mx') { if (m[2] === 0 && miens.has(m[1])) { e = miens.get(m[1]); miens.delete(m[1]); if (!e.dead) { e.duoCede = true; e.die(true); if (E.boss === e) E.boss = null; } } else finirCopie(m[1], m[2] | 0); return true; }
       if (t === 'md') {
         e = miens.get(m[1]); if (!e || e.dead || !nb(m[2]) || m[2] <= 0) return true;
         var f = m[6] | 0; tmp.set(nb(m[3]) ? borne(m[3], -1, 1) : 0, 0, nb(m[4]) ? borne(m[4], -1, 1) : 0);
-        e.damage(Math.min(m[2], REG.DEGATS_MAX), tmp.clone(), { knock: nb(m[5]) ? borne(m[5], 0, 30) : 3, head: !!(f & 1), slow: f & 2 ? borne(nb(m[7]) ? m[7] : 1, 0, 6) : 0, explosive: !!(f & 4), ally: true, duoAmi: true }); return true;
+        e.damage(Math.min(m[2], REG.DEGATS_MAX), tmp.clone(), { knock: nb(m[5]) ? borne(m[5], 0, 30) : 3, head: !!(f & 1), slow: f & 2 ? borne(nb(m[7]) ? m[7] : 1, 0, 6) : 0, explosive: !!(f & 4), ally: true, duoAmi: true, duoDe: X.ami().id }); return true;
       }
-      if (t === 'mc') { e = copies.get(m[1]); if (e) { e.duoTour = !m[2]; annoncerCible(e, !m[2]); } return true; }   // chez moi, "l'ami" est celui qui calcule le boss
+      if (t === 'mc') { e = copies.get(m[1]); if (e && typeof m[2] === 'string') { e.duoTour = m[2]; annoncerCible(m[2]); } return true; }
       if (t === 'mh') { if (nb(m[1]) && m[1] > 0) P.hurt(Math.min(m[1], 120), Array.isArray(m[2]) && m[2].every(nb) && m[2].length === 3 ? new V3(m[2][0], m[2][1], m[2][2]) : null); return true; }
       if (t === 'jd') {
         e = jumeaux.get(m[1]); if (!e || e.dead) { var ty = String(m[1]).split('@')[0]; e = null; jumeaux.forEach(function (x) { if (!e && !x.dead && x.duoType === ty) e = x; }); }
@@ -652,12 +691,15 @@
       if (t === 'as') { if (g.assaut && g.assaut.appliquer && simple(m[1])) try { g.assaut.appliquer(propre(m[1])); } catch (x) { console.warn('[duo] assaut', x); } return true; }
       return false;
     }
-    var demandeT = -9, vieDite = -1, assautDit = '';
+    var demandeT = -9, vieDite = -1, assautDit = '', nombre = 0;
     function tac(dt) {   // après chaque calcul du jeu
       tic++; var a = X.ami(); if (!a) return;
-      if (a.points.length) { var p = a.visible ? a : dernierPoint(); cibleAmi.pos.set(p.x, p.y, p.z); cibleAmi.yaw = a.yaw; cibleAmi.hp = a.aTerre ? 0 : 100; }
-      if (tic % 10 === 0) { var v = calculerEnsemble(); if (v !== ens) changerEnsemble(v); }
-      if (I.mode === 'playing') { monstres(); if (tic % 4 === 0) envoyerCoups(); terreTic(dt); passagerTic(); }
+      X.amis().forEach(function (b) {
+        var p = b.visible ? b : dernierPoint(b), c = cibleDe(b); if (p) c.pos.set(p.x, p.y, p.z); c.yaw = b.yaw; c.hp = b.aTerre ? 0 : 100;
+        if (tic % 10 === 0) { var v = calculerEns(b); if (v !== b.ens) X.avec(b, function () { changerEnsemble(b, v); }); }
+      });
+      if (X.amis().length !== nombre) { nombre = X.amis().length; vieDite = -1; roleDit = -1; }   // un nouveau : il ne sait encore rien de moi
+      if (I.mode === 'playing') { monstres(); if (tic % 4 === 0) envoyerCoups(); terreTic(dt); passagerTic(dt); }
       else if (tic % 30 === 0 && miens.size) monstres();
       if (tic % 20 === 7) progres();
       if (tic % 300 === 0) X.envoyer(['mia', g.missions.i]);
@@ -674,24 +716,26 @@
       if (!Proto) { creation++; try { var t = naitre0.call(E, 'mutant', 0, -500, 0, 'duo'); Proto = Object.getPrototypeOf(t); t.die(true); } catch (e) { } creation--; }
       g.later(6, montrerRole);
     }
-    function fin() { if (ens) changerEnsemble(false); aTerre = false; if (voile) voile.classList.remove('on'); P.model.rotation.x = 0; descendre(true); forces = {}; vu = null; }
+    function parti(a) { if (a.ens) changerEnsemble(a, false); copies.forEach(function (e, id) { if (id.charAt(0) === a.id) finirCopie(id, 0); }); }
+    function fin() { proches().forEach(function (a) { changerEnsemble(a, false); }); ens = false; aTerre = false; if (voile) voile.classList.remove('on'); P.model.rotation.x = 0; descendre(true); forces = {}; vu = null; }
 
     var st = document.createElement('style');
     st.textContent = '#mc-duo-terre{position:absolute;left:50%;top:32%;transform:translateX(-50%);display:none;min-width:270px;padding:12px 20px 14px;border-radius:18px;background:#14102ce6;border:3px solid #ff9a8a;color:#fff;font:800 18px/1.35 Nunito,sans-serif;text-align:center;pointer-events:none}#mc-duo-terre.on{display:block}#mc-duo-terre b{display:block;font:400 28px "Lilita One",sans-serif;color:#ffe066}#mc-duo-terre i{display:block;height:9px;margin-top:8px;border-radius:6px;background:#5bd75b}';
     document.head.appendChild(st); voile = document.createElement('div'); voile.id = 'mc-duo-terre'; document.getElementById('hud').appendChild(voile);
 
     return {
-      recevoir: recevoir, tac: tac, debut: debut, fin: fin, reseau: function () { return reseau > 0; },
-      passager: function () { return passager; }, ailesGagnees: function () { return ailesOk; }, placePassager: poserSur, vehicule: function () { return passager; }, aTerre: function () { return aTerre; }, monter: monter, descendre: descendre,
-      panneau: function () {   // lignes ajoutées au petit panneau de l'ami
-        var a = X.ami(), h = ''; if (!a) return h;
+      recevoir: recevoir, tac: tac, debut: debut, fin: fin, parti: parti, place: function () { return maPlace; }, reseau: function () { return reseau > 0; },
+      passager: function () { return passager; }, ailesGagnees: function () { return ailesOk; }, placePassager: poserSur, orienter: orienter, regard: function () { return regard.tete; }, vehicule: function () { return passager; }, aTerre: function () { return aTerre; }, monter: monter, descendre: descendre,
+      ligne: function (a) {   // sous le nom de chaque ami, dans le petit panneau
+        var h = '', v = a.vehLocal;
         if (a.vie != null) h += '<span class="vie"><i style="width:' + Math.round(a.vie * 100) + '%"></i></span>';
         if (a.aTerre) h += '<small style="color:#ff9a8a">💔 À terre : va le relever !</small>';
-        else if (a.vehLocal && !passager && !P.vehicle && a.dist < 7) h += '<small>' + (g.touch ? 'E' : '<kbd>E</kbd>') + ' monter avec ' + X.nomAmi() + '</small>';
-        var r = monRole(); if (r) h += '<small class="role">🤝 Toi : ' + r[0] + '</small>'; return h;
+        else if (v && !passager && !P.vehicle && a.dist < 7 && libre(v) >= 0) h += '<small>' + (g.touch ? 'E' : '<kbd>E</kbd>') + ' monter avec ' + (a.nom || 'lui') + '</small>';
+        return h;
       },
+      panneau: function () { var r = monRole(); return r ? '<small class="role">🤝 Toi : ' + r[0] + '</small>' : ''; },
       // pour les autres fichiers du jeu
-      ensemble: function () { return ens; }, role: monRole, cible: function (pos) { return amiVisable() && pos && cibleAmi.pos.distanceToSquared(pos) < ici().distanceToSquared(pos) ? cibleAmi : P; },
+      ensemble: function () { return ens; }, role: monRole, cible: function (pos) { var a = pos && plusProche(visables(), pos); return a && cibleDe(a).pos.distanceToSquared(pos) < ici().distanceToSquared(pos) ? cibleDe(a) : P; },
       partager: function (nom, objet, sync) { if (typeof objet === 'function' && cleSure(nom)) enregistres[nom] = { objet: objet, sync: sync }; },
       etat: function () { return { ens: ens, miens: miens.size, copies: copies.size, jumeaux: Array.from(jumeaux.keys()), aTerre: aTerre, passager: !!passager }; }
     };

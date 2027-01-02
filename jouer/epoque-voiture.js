@@ -90,7 +90,7 @@
       this.aig.forEach(function (a, i) { a.visible = self.ont[i]; a.rotation.x = -(s.fin ? self.h * [.002, .02, TAU / 60][i] + i : .4 + i * 2); });
       if (!s.vu && d < 130 && !this.eclair) { this.eclair = 1; O.toast('⏰ L\'horloge est arrêtée ! Parle à Tocante', '#7fe0ff', true); }
       // en duo : l'ami est parti dans une époque, on peut le suivre
-      var a = O.game.duo && O.game.duo.etat(), m = a && a.ami && a.etat === 'jeu' && a.ami.monde, e = m && EPO.filter(function (q) { return q.id === m; })[0]; if (e && d < 60 && !O.game.player.vehicle && O.pressE('rejoindre ton ami : ' + e.nom + ' ' + e.ico)) MM.aller(e.id, { retour: { x: ROUTE.x + 5, y: this.y + .3, z: ROUTE.z + 6, yaw: -PI / 2 } });
+      var a = O.game.duo && O.game.duo.etat(), ms = a && a.etat === 'jeu' ? a.amis.map(function (x) { return x.monde; }) : [], e = EPO.filter(function (q) { return ms.indexOf(q.id) >= 0; })[0]; if (e && d < 60 && !O.game.player.vehicle && O.pressE('rejoindre ton ami : ' + e.nom + ' ' + e.ico)) MM.aller(e.id, { retour: { x: ROUTE.x + 5, y: this.y + .3, z: ROUTE.z + 6, yaw: -PI / 2 } });
     }
   });
 })();

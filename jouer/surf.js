@@ -192,7 +192,7 @@
   }
   // pos.y suit la vague ; le modèle s'incline avec la pente de l'eau
   function conduire(dt, inp, conduit) {
-    if (!conduit && !B.flotte && B.pos.y > -20 && game.duo && game.duo.etat) { var am = game.duo.etat().ami; if (am && am.visible && am.veh && am.veh === B.duoNom) { if (!B.peau) couleur(1); return; } }   // à deux : c'est l'ami qui surfe
+    if (!conduit && !B.flotte && B.pos.y > -20 && game.duo && game.duo.etat) { if (game.duo.amis().some(function (am) { return am.visible && am.veh && am.veh === B.duoNom; })) { if (!B.peau) couleur(1); return; } }   // à deux : c'est l'ami qui surfe
     if (!B.flotte && !conduit) { if (B.pos.y > -20) ranger(); return; }
     if (conduit && !B.flotte) { B.flotte = true; B.enterR = 3.2; if (!B.peau) couleur(0); M.porte = null; }   // retrouvée dans une sauvegarde
     var p = B.pos, u = p.z - REG.Z, joue = conduit && I.mode === 'playing', c = joue ? commandes(inp) : { av: 0, tr: 0, saut: false }; if (!SH) return;
