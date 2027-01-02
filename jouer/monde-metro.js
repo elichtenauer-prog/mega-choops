@@ -44,7 +44,7 @@
     { id: 'val', nom: 'Mille Marguerites', ville: 'Val-Fleuri', c: 0xe86aa8, x: -D, z: Z0, carte: { x: -300, z: -806, sens: 'x' } },
     { id: 'fantome', nom: 'Minuit Moins Une', ville: 'gare fermée', c: 0x5a7a6a, x: -2 * D, z: Z0, fantome: true },
     { id: 'choops', nom: 'Mouette Rieuse', ville: 'Choops-sur-Mer', c: 0x3a7ae0, x: -X0, z: D / 2, carte: { x: -319, z: -298, sens: 'z' } },
-    { id: 'nuages', nom: 'Gratte-Nuages', ville: 'quartier des tours', c: 0xc84a8a, x: -X0, z: -D / 2, carte: { x: -218, z: -318, sens: 'x' } }
+    { id: 'nuages', nom: 'Gratte-Nuages', ville: 'Hautes-Tours', c: 0xc84a8a, x: -X0, z: -D / 2, carte: { x: -218, z: -318, sens: 'x' } }
   ], PAR = {};
   G.forEach(function (g, i) { g.i = i; g.s = projette(g.x, g.z); var v = voie(g.s); g.dx = Math.round(v.dx); g.dz = Math.round(v.dz); g.yaw = Math.atan2(-g.dx, -g.dz); PAR[g.id] = g; });
   // repère de la gare -> monde
