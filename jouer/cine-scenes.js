@@ -179,7 +179,7 @@
     var pasVus = 0;
     // appelé à chaque image, avant que le jeu n'ouvre la prochaine annonce
     C.annonce = function (L) {
-      surveillerChutes(); if (C.enCours) return; if (g.night > .55 && !C.vue('nuit') && I.world === 'iles' && !(g.enemies.boss && !g.enemies.boss.dead) && !g.hud.popupOpen && !L.length && I.time > 60) { nuit(); return; }
+      surveillerChutes(); if (C.enCours) return; if (window.MCAeroport && MCAeroport.occupe && MCAeroport.occupe()) return; /* dans l'avion ou en parachute : pas de scène, l'annonce s'affiche simplement */ if (g.night > .55 && !C.vue('nuit') && I.world === 'iles' && !(g.enemies.boss && !g.enemies.boss.dead) && !g.hud.popupOpen && !L.length && I.time > 60) { nuit(); return; }
       if (!L.length || g.hud.popupOpen || g.hud.popupT > .25) return; if (window.MCBoss && window.MCBoss.chutes.length && /VICTOIRE/.test(L[0].title)) return;
       var q = L[0]; if (q.mcVu) return; q.mcVu = 1; if (g.duo && g.duo.actif && g.duo.actif()) return; var gros = /RÉVEILLE|SURGIT|PORTAIL|TIGE|MONDE|ROYAUME|ARÈNE/.test(q.title);
       // deux grandes scènes de suite, ce serait trop long : la deuxième devient un titre qui ne bloque pas le jeu
