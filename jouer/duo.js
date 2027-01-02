@@ -312,7 +312,7 @@
       var t = performance.now(); credit = Math.min(BLOCS_RAFALE, credit + (t - creditT) / 1000 * BLOCS_SECONDE); creditT = t;
       for (var i = 0; i + 3 < l.length; i += 4) {
         var x = l[i], y = l[i + 1], z = l[i + 2], n = l[i + 3];
-        if (!ent(x) || !ent(y) || !ent(z) || !ent(n) || y < 0 || y > 255 || !connus[n] || Math.abs(x) > 1e5 || Math.abs(z) > 1e5) continue;
+        if (!ent(x) || !ent(y) || !ent(z) || !ent(n) || y < -64 || y > 255 || !connus[n] || Math.abs(x) > 1e5 || Math.abs(z) > 1e5) continue;
         if ((MM ? MM.bloc(x, y, z) : W.get(x, y, z)) === n) continue;                       // rien ne change : rien à retenir
         if (!sansLimite) { if (credit < 1 || W.edits.size >= BLOCS_MONDE) return; credit--; }
         W.set(x, y, z, n);
@@ -321,7 +321,7 @@
     // l'ami construit dans un nouveau monde où je ne suis pas : ses blocs m'y attendent
     function garderAilleurs(id, l) {
       var t = performance.now(), ok = []; credit = Math.min(BLOCS_RAFALE, credit + (t - creditT) / 1000 * BLOCS_SECONDE); creditT = t;
-      for (var i = 0; i + 3 < l.length && credit >= 1; i += 4) { var x = l[i], y = l[i + 1], z = l[i + 2], n = l[i + 3]; if (!ent(x) || !ent(y) || !ent(z) || !connus[n] || y < 0 || y > 255 || Math.abs(x) > 1e5 || Math.abs(z) > 1e5) continue; credit--; ok.push(x, y, z, n); }
+      for (var i = 0; i + 3 < l.length && credit >= 1; i += 4) { var x = l[i], y = l[i + 1], z = l[i + 2], n = l[i + 3]; if (!ent(x) || !ent(y) || !ent(z) || !connus[n] || y < -64 || y > 255 || Math.abs(x) > 1e5 || Math.abs(z) > 1e5) continue; credit--; ok.push(x, y, z, n); }
       if (ok.length) MM.garderBlocs(id, ok, BLOCS_MONDE);
     }
     function meubles() { try { return g.furniture ? g.furniture.serialize() : []; } catch (e) { return []; } }
@@ -672,7 +672,12 @@
       dire('📍 Tu montres cet endroit à ' + nomTous(), '#ffffff');
     }
     var rejoindreT = 0;
-    function solSous(x, y, z) { var t = W.topAt(x, z, Math.min(255, y + 2), Math.max(0, y - 40)); return t > -900 ? t : null; }
+    function hautDe(x, z, h, b) {   // comme topAt, mais voit aussi les profondeurs (sous-sol.js)
+      var t = W.topAt(x, z, h, Math.max(0, b)), y; if (t > -900 || b >= 0 || !W.sous || I.world !== 'iles') return t;
+      for (y = Math.min(-1, Math.floor(h)); y >= Math.max(-64, b); y--) if (W.solid(x, y, z)) return y;
+      return t;
+    }
+    function solSous(x, y, z) { var t = hautDe(x, z, Math.min(255, y + 2), y - 40); return t > -900 ? t : null; }
     function allerVers(x, y, z, monde, muet) {   // me pose à côté de ce point ; faux si c'est impossible
       if (I.mode !== 'playing') return false;
       if (g.arena) { if (!muet) dire('⚔️ Finis d\'abord ton combat !', '#ffd34d'); return false; }
@@ -699,7 +704,7 @@
       // une place libre à côté de lui
       var place = null;
       for (var i = 0; i < 8 && !place; i++) {
-        var a = i * Math.PI / 4 + 1, px = x + Math.cos(a) * 1.8, pz = z + Math.sin(a) * 1.8, t = W.topAt(px, pz, Math.min(255, y + 3), Math.max(0, y - 6));
+        var a = i * Math.PI / 4 + 1, px = x + Math.cos(a) * 1.8, pz = z + Math.sin(a) * 1.8, t = hautDe(px, pz, Math.min(255, y + 3), y - 6);
         if (t > -900 && !W.solid(px, t + 1.2, pz) && !W.solid(px, t + 2.2, pz)) place = [px, t + 1.05, pz];
       }
       if (!place) place = [x, Math.max(y, s + 1.05), z];

@@ -459,7 +459,7 @@
   }
   // à quel monde appartient un bloc que le jeu change ? (les portes, les coffres et la sauvegarde changent des blocs à distance)
   function destination(x, y, z) {
-    if (vers) return vers === 'iles' || ANC[vers] ? vers : 'iles'; var n = orig.get(cleDe(x >> 5, y >> 5, z >> 5)), P = G.player && G.player.pos, loin = !P || hyp(P.x - x, P.z - z) > 64;
+    if (vers) return vers === 'iles' || ANC[vers] ? vers : 'iles'; var n = y < 0 ? undefined : orig.get(cleDe(x >> 5, y >> 5, z >> 5)), P = G.player && G.player.pos, loin = !P || hyp(P.x - x, P.z - z) > 64;
     if (enChargement || (G.saver && G.saver.loading)) return n || (vieille && y > 31 && region(x, z)) || 'iles';
     if (ancien) return n || (loin && !dansBoite(ANC[ancien.id].b, x, z, 4) ? 'iles' : ancien.id);
     return n && loin ? n : 'iles';
@@ -474,10 +474,11 @@
   function brancherAnciens() {
     set0 = W.set; W.set = function (x, y, z, id) {
       if (cour || !orig.size) return set0.call(W, x, y, z, id); var d = destination(x, y, z); if (d === ici()) return set0.call(W, x, y, z, id);
+      if (y < 0 && d === 'iles' && y >= -64 && W.track) { principalEdits.set(x + ',' + y + ',' + z, id); return; }   // les profondeurs (sous-sol.js) reliront la sauvegarde
       if (y < 0 || y > REG.HAUT) return; var c = morceau(d, x, y, z, id !== 0); if (c) { c.data[((y & 31) * 32 + (z & 31)) * 32 + (x & 31)] = id; if (d === 'iles' && c.meshes && W.chunks.get(c.k) === c) W.dirty.add(c); else if (d === 'iles') c.sale = true; }
       if (W.track) (d === 'iles' ? principalEdits : ANC[d].edits).set(x + ',' + y + ',' + z, id);
     };
-    M.bloc = function (x, y, z) { if (cour || !orig.size) return W.get(x, y, z); var d = destination(x, y, z); if (d === ici()) return W.get(x, y, z); if (y < 0 || y > REG.HAUT) return 0; var c = morceau(d, x, y, z, false); return c ? c.data[((y & 31) * 32 + (z & 31)) * 32 + (x & 31)] : 0; };
+    M.bloc = function (x, y, z) { if (cour || !orig.size) return W.get(x, y, z); var d = destination(x, y, z); if (d === ici()) return W.get(x, y, z); if (y < 0 && d === 'iles') { var q = principalEdits && principalEdits.get(x + ',' + y + ',' + z); return q == null ? -1 : q; } if (y < 0 || y > REG.HAUT) return 0; var c = morceau(d, x, y, z, false); return c ? c.data[((y & 31) * 32 + (z & 31)) * 32 + (x & 31)] : 0; };
     var g0 = G.goTo; G.goTo = function (t) { if (cour) return g0.apply(this, arguments); if (t !== I.world || (ancien ? ancien.id : 'iles') !== t) { if (G.player.vehicle) G.vehicles.exit(true); changer(t); } return g0.apply(this, arguments); };
   }
   function changer(t) {
@@ -516,7 +517,7 @@
   // ---- la sauvegarde : une seule liste de blocs, comme avant ; à part, seulement ce qui prêterait à confusion ----
   function lEdits(id) { return ancien && ancien.id === id ? W.edits : ANC[id].edits; }
   function eMain() { return ancien ? principalEdits : W.edits; }
-  function origDe(k) { var p = k.split(','); return orig.get(cleDe(+p[0] >> 5, +p[1] >> 5, +p[2] >> 5)); }
+  function origDe(k) { var p = k.split(','); return +p[1] < 0 ? undefined : orig.get(cleDe(+p[0] >> 5, +p[1] >> 5, +p[2] >> 5)); }
   M.tousLesBlocs = function () { if (!orig.size || cour) return new Map(W.edits); var T = new Map(); eMain().forEach(function (v, k) { if (!origDe(k)) T.set(k, v); }); for (var id in ANC) lEdits(id).forEach(function (v, k) { if (origDe(k) === id) T.set(k, v); }); return T; };
   function avecTousLesBlocs(f) { if (!orig.size) return f(); var a = W.edits, c = cour; cour = null; try { var T = M.tousLesBlocs(); W.edits = T; return f(); } finally { cour = c; W.edits = a; } }
   function blocsApart(o) {

@@ -35,15 +35,21 @@
     { cle: 'ROCLUNE', id: 59, nom: 'Roche de Lune', dur: .7, couleur: [92, 92, 104],
       dessin: 'float a=fb(u,3.);vec2 v=vo(u+.12*n(u,3.),2.4);float cr=smoothstep(.09,.0,v.x);c=vec3(.115,.115,.140)*(.65+.8*a);c*=1.+.35*smoothstep(.55,.75,fb(u+.4,7.));h=.16*a-.05*cr;r=.86;' },
     { cle: 'FROMAGE', id: 60, nom: 'Fromage de Lune', dur: .25, couleur: [255, 206, 74],
-      dessin: 'float a=fb(u,3.);vec2 g=u*1.5,i=floor(g),q=fract(g)-.5-.2*(vec2(h1(i+.5),h1(i+7.7))-.5);float s=.12+.24*h1(i+3.);float k=smoothstep(s,s*.8,length(q));c=mix(vec3(.93,.60,.12)*(.86+.22*a),vec3(.60,.32,.045),k);h=-.18*k+.02*a;r=.55;' }
+      dessin: 'float a=fb(u,3.);vec2 g=u*1.5,i=floor(g),q=fract(g)-.5-.2*(vec2(h1(i+.5),h1(i+7.7))-.5);float s=.12+.24*h1(i+3.);float k=smoothstep(s,s*.8,length(q));c=mix(vec3(.93,.60,.12)*(.86+.22*a),vec3(.60,.32,.045),k);h=-.18*k+.02*a;r=.55;' },
+    // les profondeurs (sous-sol.js). L'atlas des graphismes classiques n'a que 64 cases : « comme » reprend l'image d'un autre bloc
+    { cle: 'OR', id: 61, nom: "Minerai d'or", dur: .9, couleur: [226, 170, 52],
+      dessin: 'c=roche(u)*vec3(.80,.78,.84);float h0=h,r0=r;vec2 v=vo(u+.06*n(u,6.),3.);float o=step(.52,v.y)*smoothstep(.07,.17,v.x);vec3 k=orr(u);c=mix(c,k*1.25,o);h=h0+.09*o;r=mix(r0,.26,o);m=o*.8;e=o*.10;' },
+    { cle: 'ARLEQUITE', id: 62, nom: 'Arlequite', dur: 1.3, lum: 1, couleur: [150, 60, 220],
+      dessin: 'vec2 a=vec2(u.x*2.+u.y,u.x*2.-u.y)*1.5;vec2 i=floor(a),f=fract(a);float s=mod(i.x*2.+i.y*3.+60.,5.);vec3 k=s<1.?vec3(.02,.62,.60):s<2.?vec3(1.,.30,.04):s<3.?vec3(.36,.07,.80):s<4.?vec3(.55,.85,.05):vec3(1.,.07,.36);float b=min(min(f.x,1.-f.x),min(f.y,1.-f.y));float l=smoothstep(.10,.045,b);c=mix(k*(.55+.75*smoothstep(0.,.5,b)),vec3(1.,.78,.30),l);h=.05*l;r=.16;e=.5;' },
+    { cle: 'ARDOISE', id: 63, nom: 'Ardoise', dur: .75, couleur: [92, 92, 104], comme: 'plus59' }
   ];
   var P = window.MCBlocsPlus = { liste: L, id: {}, dessins: {} };
-  L.forEach(function (b, i) { b.tuile = 'plus' + b.id; b.case = 47 + i; P.id[b.cle] = b.id; P.dessins[b.tuile] = b.dessin; });
+  var nc = 47; L.forEach(function (b) { b.tuile = b.comme || 'plus' + b.id; P.id[b.cle] = b.id; if (b.comme) return; b.case = nc++; P.dessins[b.tuile] = b.dessin; });
   // t = la liste des images du jeu, peintres = les fonctions qui les dessinent (graphismes classiques)
   P.tuiles = function (t, peintres) {
     if (t.indexOf('bruit') < 0) t.push('bruit'); if (peintres && !peintres.bruit) peintres.bruit = function () { };
     L.forEach(function (b) {
-      t.push(b.tuile); if (!peintres) return;
+      if (b.comme) return; t.push(b.tuile); if (!peintres) return;
       peintres[b.tuile] = function (S) { var c = b.couleur, n = Math.sqrt(S.d.length / 4), clair = c.map(function (k) { return Math.min(255, k * 1.25 + 14); }), bord = c.map(function (k) { return k * .6; }); for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) { var e = Math.min(x, y, n - 1 - x, n - 1 - y), k = e < 1 ? bord : e < 3 ? clair : c; S.set(x, y, k); if (b.lum) S.glow(x, y, k, .7); } };
     });
     return t.length;
