@@ -11,5 +11,7 @@ def une(a, b):
 une('window.MCMobile&&window.MCMobile(this),', 'window.MCMobile&&window.MCMobile(this),window.MCTextes&&window.MCTextes(this,{I:I,tx:mn,img:lf}),')
 # le losange de la mission peut monter plus haut sur téléphone : avant, il restait collé à la tête du joueur
 une('F=Math.max(150,Math.min(innerHeight-160,F))', 'F=Math.max(document.documentElement.classList.contains("touch")?66:150,Math.min(innerHeight-160,F))')
+# les touches de clavier oubliées par les nouveaux chantiers : liste MCTouchesTel dans textes-tel.js
+une('return window.MCTouches?window.MCTouches(a):a;for(const e of O6)', 'return window.MCTouches?window.MCTouches(a):a;for(const e of(window.MCTouchesTel?O6.concat(window.MCTouchesTel):O6))')
 i = s.index('<script src="mobile.js?v='); s = s[:i] + '<script src="textes-tel.js?v=1"></script>' + s[i:]
 f.write_text(s, encoding='utf-8'); print('branché')
