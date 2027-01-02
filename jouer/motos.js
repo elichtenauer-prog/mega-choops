@@ -348,3 +348,11 @@
     update: function (dt) { if (MC.liste.length) animer(dt); }
   });
 })();
+
+/* la grande carte (carte.js, s'il est là) : où sont garées les motos */
+(window.MCCarteAjouts = window.MCCarteAjouts || []).push(function (C) {
+  var sp = function (i) { var v = window.MCMotos && MCMotos.liste && MCMotos.liste[i]; return v && v.spawn; };
+  [['motos-depart', 0, 'Les motos du départ', 'ciel'], ['side-car', 2, 'Le side-car', 'bas'], ['motos-route', 3, 'Les motos de la route', 'bas'], ['motos-circuit', 5, 'Les motos du circuit', 'bas']].forEach(function (q) {
+    var s = sp(q[1]); if (s) C.lieu({ id: q[0], ico: '🏍️', nom: q[2], x: s.x, y: s.y, z: s.z, genre: 'service', etage: q[3], r: 12, si: function () { return true; } });
+  });
+});
