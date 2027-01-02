@@ -55,6 +55,8 @@
     BRUME_MATIN: 4.5           // poids de la brume quand le soleil se lève (0 = jamais de brume)
   };
 
+  if (window.MCBasique) { REG.SOMBRE = .3; REG.PARTICULES = 260; REG.ECLABOUSSURES = 6; Object.keys(REG.TEMPS).forEach(function (t) { REG.TEMPS[t].n *= .5; }); }   // blocs basiques : pluie légère, ciel clair
+
   // ---------- ce que les autres fichiers peuvent lire ----------
   var MC = window.MCMeteo = {
     REG: REG, pluie: 0, vent: 0, orage: 0, nuages: 0, brume: 0, neige: 0, sable: 0, eclair: 0, ventX: 1, ventZ: 0, nom: REG.DEPART, icone: '☀️',

@@ -11,6 +11,7 @@
   M.pret = function (v) { return faits[v] ? 1 : 0; };
   M.prets = function (v) { return M.pret(v) + 2 * M.pret(4) + 4 * M.pret(5 + v); };
   M.demander = function (v) {
+    if (window.MCBasique) return;   // blocs basiques : les héros simples suffisent
     if (faits[v] || demandes[v] || (essais[v] || 0) > 3) return; demandes[v] = 1; essais[v] = (essais[v] || 0) + 1;
     var s = document.createElement('script'); s.src = base + 'heros-sculpte-' + v + (_.tel ? '-tel' : '') + '.js?v=' + VERSION; s.async = true; s.onerror = function () { s.remove(); setTimeout(function () { demandes[v] = 0; }, 8000); }; document.head.appendChild(s);
   };

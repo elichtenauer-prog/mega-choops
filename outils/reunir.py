@@ -5,7 +5,7 @@ usage : python3 outils/reunir.py [numéro de version]"""
 import pathlib, re, subprocess, sys
 R = pathlib.Path(__file__).resolve().parent.parent; f = R / 'jouer' / 'index.html'; BASE = 'a6357d9'
 VERSION = sys.argv[1] if len(sys.argv) > 1 else '10'
-ORDRE = ['duo', 'abysses', 'assaut', 'terres', 'cotes', 'navire', 'blocs-plus', 'espace', 'mondes', 'cine', 'epoques', 'sculptes', 'places', 'surf', 'police', 'corrections', 'aventure', 'betes']
+ORDRE = ['duo', 'abysses', 'assaut', 'terres', 'cotes', 'navire', 'blocs-plus', 'espace', 'mondes', 'cine', 'epoques', 'sculptes', 'places', 'surf', 'police', 'corrections', 'aventure', 'betes', 'basique']
 def git(*a): return subprocess.run(['git', *a], cwd=R, check=True, capture_output=True).stdout
 f.write_bytes(git('show', BASE + ':jouer/index.html'))
 for n in ORDRE: print(n, ':', subprocess.run([sys.executable, str(R / 'outils' / f'brancher-{n}.py')], check=True, capture_output=True, text=True).stdout.strip())

@@ -7,7 +7,7 @@
   'use strict';
   var REG = { ACTIF: true, PNJ: true, LOIN: 62, LOIN_TEL: 34, BRAS_1RE: true, DETAIL: null };
   var K, game, PI = Math.PI, sin = Math.sin, cos = Math.cos, abs = Math.abs, min = Math.min, max = Math.max, sqrt = Math.sqrt;
-  var tel = /[?&]touch=1/.test(location.search) || document.documentElement.classList.contains('touch');
+  var tel = /[?&]touch=1/.test(location.search) || !!window.MCBasique || document.documentElement.classList.contains('touch');
   function borne(x, a, b) { return x < a ? a : x > b ? b : x; }
   function mix(a, b, k) { return a + (b - a) * k; }
   function doux(a, b, x) { x = borne((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }

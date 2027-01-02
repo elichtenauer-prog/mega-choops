@@ -23,6 +23,13 @@
     { mp: 1.00, aa: 2, halo: true, ombre: 3, loin: 230, petit: 0.014 },
     { mp: 0.70, aa: 2, halo: false, ombre: 4, loin: 180, petit: 0.022 }
   ];
+  // blocs basiques : vieux ordinateurs
+  var BASIQUE = [
+    { mp: 1.30, aa: 0, halo: false, ombre: 9, loin: 150, petit: 0.020 },
+    { mp: 0.90, aa: 0, halo: false, ombre: 9, loin: 115, petit: 0.028 },
+    { mp: 0.60, aa: 0, halo: false, ombre: 9, loin: 85, petit: 0.036 },
+    { mp: 0.38, aa: 0, halo: false, ombre: 9, loin: 62, petit: 0.046 }
+  ];
   var LAMPES = 4;       // lampes calculées en même temps, toujours le même nombre
   var PRES = 45;        // en dessous de cette distance (m), tout objet est dessiné
   var DETAIL = 0.0055;  // une pièce plus petite que ça à l'écran (environ 1 pixel) n'est pas dessinée
@@ -184,10 +191,13 @@
   }
 
   window.MCMobile = function (g) {
-    if (g.low) return;
+    var basique = !!window.MCBasique;   // « Blocs basiques » (basique.js) : image directe, sans ombres ni halo ni lampes
+    if (g.low && !basique) return;
     tactile = document.documentElement.classList.contains('touch');
     if (tactile) { css(); surveillerEcran(g); ajusterEcrans(); LAMPES = 3; DETAIL = 0.008; OMBRES = 22; PRES = 32; }
     else { NIVEAUX = ORDI; CLE = 'mc-ordi-q'; LAMPES = 6; DETAIL = 0.0022; OMBRES = 42; }
+    if (basique) { NIVEAUX = BASIQUE; CLE = 'mc-basique-q'; LAMPES = 0; DETAIL = 0.008; PRES = 24; }
+    var leger = tactile || basique;
     var DERNIER = NIVEAUX.length - 1;
     var R = g.renderer, C = g.composer, S = g.scene, W = g.world, cam = g.camera;
     var v = lire(), choix = v === 'belle' || v === 'fluide' ? v : 'auto';
@@ -195,20 +205,21 @@
     var n = 0, image = 0;
     // en jeu, on ne relit plus chaque programme graphique juste après l'avoir fabriqué : cela bloquait l'image
     if (R.debug && !g.testMode) R.debug.checkShaderErrors = false;
-    pasDeNoir(g);
+    if (!basique) pasDeNoir(g);
 
     /* ---------- qualité d'image ---------- */
     function taille() {
       var N = NIVEAUX[n], r = Math.sqrt((!tactile && choix === 'belle' ? 99 : N.mp) * 1e6 / Math.max(1, innerWidth * innerHeight));
-      r = Math.max(0.8, Math.min(r, 2, window.devicePixelRatio || 1));
+      r = Math.max(basique ? 0.5 : 0.8, Math.min(r, 2, window.devicePixelRatio || 1));
       r = Math.floor(innerWidth * r) / innerWidth;
       if (Math.abs(R.getPixelRatio() - r) > 0.01) { R.setPixelRatio(r); C.setPixelRatio(r); }
-      C.setSize(innerWidth, innerHeight);
+      if (basique) R.setSize(innerWidth, innerHeight); else C.setSize(innerWidth, innerHeight);
     }
     function regler(i) {
       n = Math.max(0, Math.min(DERNIER, i));
       var N = NIVEAUX[n];
       // une seule des deux images de travail reçoit la 3D : l'autre n'a pas besoin de lissage
+      if (basique) { taille(); return; }
       if (C.renderTarget2.samples !== N.aa) { C.renderTarget2.samples = N.aa; C.renderTarget2.dispose(); }
       if (C.renderTarget1.samples !== 0) { C.renderTarget1.samples = 0; C.renderTarget1.dispose(); }
       g.bloom.enabled = N.halo;
@@ -228,7 +239,8 @@
       if (a.saute) { a.saute = false; return; }        // première mesure après un changement : ignorée
       if (a.avant && m > a.avant * 0.92) {
         // baisser n'a rien apporté (mode économie d'énergie bloqué à 30 images/s) : on rend la belle image
-        if (++a.essais >= 2) { a.fige = true; a.repos = a.rates++ ? -600 : 0; if (tactile && m > 1 / 28) { regler(DERNIER); auto = n; ecrire(String(n)); return; }   // vraiment lent : on garde la plus légère
+        if (++a.essais >= 2) { if (m > 1 / 27 && !tactile && window.MCGraphismes && MCGraphismes.proposer) MCGraphismes.proposer();   // c'est le calcul qui ne suit pas, pas l'image
+          a.fige = true; a.repos = a.rates++ ? -600 : 0; if (tactile && m > 1 / 28) { regler(DERNIER); auto = n; ecrire(String(n)); return; }   // vraiment lent : on garde la plus légère
           regler(a.depart); auto = n; ecrire(String(n)); return; }
       } else if (a.avant) a.essais = 0;
       if (m > 1 / 45) {
@@ -236,7 +248,7 @@
         if (n < DERNIER) {
           if (!a.avant) a.depart = n;
           a.avant = m; a.saute = true; regler(n + 1); auto = n; ecrire(String(n));
-        } else { a.fige = true; a.repos = 0; }
+        } else { a.fige = true; a.repos = 0; if (m > 1 / 30 && !tactile && window.MCGraphismes && MCGraphismes.proposer) MCGraphismes.proposer(); }
       } else {
         a.avant = 0; a.essais = 0;
         if (m < 1 / 56 && !a.monte && n > 0) {
@@ -273,7 +285,7 @@
     var mesh0 = W.mesh;
     W.mesh = function (c) {
       mesh0.call(W, c);
-      if (c.meshes) for (var i = 0; i < c.meshes.length; i++) { if (tactile) alleger(c.meshes[i]); decor.add(c.meshes[i]); }
+      if (c.meshes) for (var i = 0; i < c.meshes.length; i++) { if (leger) alleger(c.meshes[i]); decor.add(c.meshes[i]); }
     };
     // blocs cassés, explosions : on reconstruit le décor par petits bouts au lieu de bloquer l'image
     var flush0 = W.flush;
@@ -291,9 +303,16 @@
     };
     if (tactile) g.mats.opaque.needsUpdate = true;
     var decor = new WeakSet();
-    W.chunks.forEach(function (c) { (c.meshes || []).forEach(function (m) { if (tactile) alleger(m); decor.add(m); }); });
+    W.chunks.forEach(function (c) { (c.meshes || []).forEach(function (m) { if (leger) alleger(m); decor.add(m); }); });
     // l'iPhone peut vider la carte graphique quand on change d'appli : on reconstruit tout au retour
+    // une carte graphique surchargée peut aussi lâcher sur ordinateur : écran vide quelques instants. On le dit, puis on repart plus léger.
+    var pannes = 0, voile = null;
+    R.domElement.addEventListener('webglcontextlost', function () {
+      pannes++; if (voile) return; voile = document.createElement('div'); voile.style.cssText = 'position:fixed;inset:0;z-index:4;background:#8fc4ea;color:#1b1438;display:flex;align-items:center;justify-content:center;font:800 22px var(--text,system-ui)';
+      voile.textContent = '🎨 Un instant, je redessine le monde...'; document.body.appendChild(voile);
+    });
     R.domElement.addEventListener('webglcontextrestored', function () {
+      setTimeout(function () { if (voile) voile.remove(); voile = null; if (choix === 'auto' && n < DERNIER) { auto = n + 1; ecrire(String(auto)); regler(auto); } if (window.MCGraphismes && MCGraphismes.proposer && !tactile) MCGraphismes.proposer('La carte graphique a calé'); }, 400);
       W.chunks.forEach(function (c) { if (c.meshes && c.meshes.length) W.mesh(c); });
       regler(n);
     });
@@ -325,7 +344,7 @@
         if (x.isMesh && br > 0) pieces.push({ m: x, r: br });
       });
       // un quai, une maison de la ville : dessinés à l'origine du monde mais loin d'elle, on mesure à partir de leur vrai centre
-      if (tactile && !fixe && o.isMesh && !o.children.length && pieces.length === 1 && Q.distanceTo(P) > 20) { centre = Q.clone(); r = pieces[0].r; }
+      if (leger && !fixe && o.isMesh && !o.children.length && pieces.length === 1 && Q.distanceTo(P) > 20) { centre = Q.clone(); r = pieces[0].r; }
       return { c: centre, clair: clair, r: fixe || !(r > 0) ? Infinity : r, pieces: fixe ? [] : pieces, tri: 0, quand: image + 90 + (Math.random() * 90 | 0) };
     }
     // les toutes petites pièces d'un objet éloigné (yeux, boutons...) : invisibles à cette distance, donc sautées
@@ -357,7 +376,7 @@
         var f = infos.get(o);
         if (!f || f.quand < image) infos.set(o, f = mesurer(o));
         var dv = oeil.distanceTo(f.c || o.position), d = dv * zoom;
-        if (tactile && !f.clair && dv - f.r > loin) continue;   // entièrement dans le brouillard
+        if (leger && !f.clair && dv - f.r > loin) continue;   // entièrement dans le brouillard
         if (d - f.r >= PRES && f.r / d <= petit) continue;
         garde.push(o);
         if (dv - f.r < OMBRES) ombres.push(o);
@@ -372,9 +391,13 @@
       try { ombre0.call(R.shadowMap, l, sc, c); } finally { poser('garde'); }
     };
 
-    var rendre = C.render.bind(C);
+    var oeilBon = cam.position.clone(), tourBon = cam.quaternion.clone();
+    var rendre = basique ? function () { R.render(S, cam); } : C.render.bind(C);
     C.render = function (dt) {
       image++;
+      // une position de caméra impossible donnerait une image vide : on garde la dernière bonne
+      var cq = cam.quaternion, cp = cam.position; if (isFinite(cp.x + cp.y + cp.z + cq.x + cq.y + cq.z + cq.w)) { oeilBon.copy(cp); tourBon.copy(cq); } else { cp.copy(oeilBon); cq.copy(tourBon); cam.updateMatrixWorld(); }
+      if (basique && g.clouds && !(window.MCMondes && MCMondes.dedans && MCMondes.dedans())) g.clouds.visible = false;   // les nuages du ciel dessiné suffisent
       var N = NIVEAUX[n], garde, i, o;
       if (monde) { monde.loin = N.loin; monde.suivre(g.player.pos, cam.position); monde.avancer(W.dirty.size ? 0 : 3); }
       // au-delà du brouillard on ne voit que des silhouettes : gardées quand l'image est au plus beau
@@ -420,7 +443,7 @@
     var preparer = function () {
       try {
         var avant = R.getRenderTarget();
-        R.setRenderTarget(C.renderTarget2);
+        R.setRenderTarget(basique ? null : C.renderTarget2);
         var masques = [];
         S.traverse(function (x) { if (x.isPointLight && x.visible && !x.userData.secours) { x.visible = false; masques.push(x); } });
         secours.forEach(function (x) { x.visible = true; });
