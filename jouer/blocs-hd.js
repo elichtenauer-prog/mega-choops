@@ -680,13 +680,13 @@
 
     /* ---------- réglage dans Pause ---------- */
     var carte = document.querySelector('#pause .card');
-    if (carte) {
+    if (carte && !window.MCGraphismes) {   // le bouton à trois choix est dans basique.js
       var bt = document.createElement('button'), texte = function () { bt.textContent = actif ? '🎨 Graphismes : Blocs HD' : '🎨 Graphismes : classiques'; };
       bt.className = 'btn alt'; texte();
       bt.addEventListener('click', function () { actif = !actif; try { localStorage.setItem(CLE, actif ? '1' : '0'); } catch (e) {} texte(); if (pret) appliquer(); });
       carte.appendChild(bt);
     }
     decor.visible = false;
-    g.hd = { get pret() { return pret; }, get actif() { return actif; }, get niveau() { return niveau; }, set niveau(v) { niveau = v; }, cases: cases, mini: mini, fins: fins, blocs: choisirBlocs, get mesures() { return { aretes: tAretes | 0, cuisson: tCuire | 0 }; }, activer: function (v) { actif = v; appliquer(); }, decor: decor, U: U };
+    g.hd = { get pret() { return pret; }, get actif() { return actif; }, get niveau() { return niveau; }, set niveau(v) { niveau = v; }, cases: cases, mini: mini, fins: fins, blocs: choisirBlocs, get mesures() { return { aretes: tAretes | 0, cuisson: tCuire | 0 }; }, activer: function (v) { actif = v; if (pret) appliquer(); }, decor: decor, U: U };
   };
 })();

@@ -6,7 +6,7 @@
   'use strict';
   var CLE = 'mc-aventure', actif = true, m = /[?&]av=([01])/.exec(location.search);
   if (m) actif = m[1] === '1'; else try { actif = localStorage.getItem(CLE) !== '0'; } catch (e) {}
-  if (/[?&](low=1|hd=0)/.test(location.search)) actif = false;
+  if (/[?&](low=1|hd=0)/.test(location.search) || window.MCBasique) actif = false;
   var A = window.MCAventure = { actif: actif };
   // change de style : garde la partie, puis recharge la page (les matières se préparent au chargement)
   A.basculer = function (g) {
@@ -20,7 +20,7 @@
     var b = document.createElement('button'); b.className = 'btn alt'; b.textContent = actif ? '🌅 Style : Aventure' : '🌅 Style : d\'avant';
     b.addEventListener('click', function () { b.disabled = true; A.basculer(g); }); carte.appendChild(b);
   };
-  if (!actif) { if (!/[?&](low=1|hd=0)/.test(location.search)) A.jeu = bouton; return; }
+  if (!actif) { if (!/[?&](low=1|hd=0)/.test(location.search) && !window.MCBasique) A.jeu = bouton; return; }
   var tel = function () { return document.documentElement.classList.contains('touch'); };
 
   /* ---------- matières des blocs (même langage que T dans blocs-hd.js) ---------- */
