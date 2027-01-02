@@ -3,6 +3,8 @@
    2. Pendant une vague (Île Forteresse) ou une attaque (Base Choops), plus personne ne creuse le sol :
       les zombies restent au-dessus, et celui qui se coince dans un trou ressort tout seul. Les murs, eux, se cassent toujours.
    3. La Méga-Pile, au centre de la base : les zombies essaient de la voler. Au fort, ils peuvent emporter le Cœur : il faut le rattraper.
+   4. (2 janvier 2027) Zombies plus durs à battre (vie, dégâts, casque, porte-bouclier, colère), qui sortent de la terre sans laisser de trou.
+      Plus aucune explosion de monstre ne creuse le sol, et les vieux trous autour de la base sont rebouchés une fois (constructions intactes).
    Rien n'est écrit dans le monde ni dans la sauvegarde, sauf deux compteurs (mods.assaut).
    Branché dans jouer/index.html par outils/brancher-assaut.py, après les fichiers ocean-*.js. */
 (function () {
@@ -16,10 +18,10 @@
     ACTIF: true,
     // portee : distance de tir. garde : distance où il s'arrête pour tirer. cd : secondes entre deux tirs. dmg : dégâts au joueur (100 points de vie)
     ARMES: {
-      pistol: { nom: 'pistolet', portee: 20, garde: 13, cd: 1.7, dmg: 7, vit: 26, flou: .07, taille: .11, coul: 0xffd34d, son: 'pistol', x: .8 },
-      smg: { nom: 'mitraillette', portee: 22, garde: 14, cd: 2.6, dmg: 4, vit: 30, flou: .1, taille: .09, coul: 0xffa53a, rafale: 4, son: 'smg', x: .85 },
-      sniper: { nom: 'sniper', portee: 46, garde: 34, cd: 4.4, dmg: 24, vit: 85, flou: 0, taille: .12, coul: 0xff4d5e, vise: 1.7, fige: .38, son: 'sniper', x: .9 },
-      rocket: { nom: 'lance-roquettes', portee: 32, garde: 20, cd: 5.2, dmg: 28, vit: 19, flou: 0, taille: .24, coul: 0x5a4a3a, vise: .9, zone: 3.2, son: 'rocket', x: .95 }
+      pistol: { nom: 'pistolet', portee: 20, garde: 13, cd: 1.7, dmg: 9, vit: 26, flou: .07, taille: .11, coul: 0xffd34d, son: 'pistol', x: .8 },
+      smg: { nom: 'mitraillette', portee: 22, garde: 14, cd: 2.6, dmg: 5, vit: 30, flou: .1, taille: .09, coul: 0xffa53a, rafale: 4, son: 'smg', x: .85 },
+      sniper: { nom: 'sniper', portee: 46, garde: 34, cd: 4.4, dmg: 30, vit: 85, flou: 0, taille: .12, coul: 0xff4d5e, vise: 1.7, fige: .38, son: 'sniper', x: .9 },
+      rocket: { nom: 'lance-roquettes', portee: 32, garde: 20, cd: 5.2, dmg: 34, vit: 19, flou: 0, taille: .24, coul: 0x5a4a3a, vise: .9, zone: 3.2, son: 'rocket', x: .95 }
     },
     MAX: tel ? 8 : 14,            // zombies armés vivants en même temps
     ECART: .55,                   // secondes au moins entre deux tirs qui visent le joueur (tous zombies réunis)
@@ -29,6 +31,10 @@
     TROU: .55,                    // secondes dans un trou avant de ressortir
     BLOQUE: 8,                    // secondes sans avancer avant d'être débloqué
     PILE: { hp: 900, parSec: 19, repos: 6, soin: 8, voleurs: 8, vitesse: 3, retour: .4, seule: 22 },
+    // niveau 0 au tout début du jeu, 1 à partir de la mission DUR.A. hors : en promenade, bat : pendant une bataille (ils sont beaucoup)
+    DUR: { DE: 2, A: 11, MIN: .25, pv: .6, pvBat: .35, dmg: .35, vit: .09, cd: .15, casque: .24, bouclier: .17, pvCasque: 70, pvBouclier: 130, rage: .35 },
+    SORTIE: { d: 1.5, pres: 75 }, // secondes pour sortir de terre
+    SOL: { large: 78, marge: 3, tunnel: 60, toit: 5 },   // rebouchage : distance autour de la base, blocs laissés libres autour d'une construction
     COEUR: { des: 3, retour: .35, vitesse: 2.7, seul: 18 }
   };
 
@@ -368,10 +374,10 @@
   function point(e, x, y, z) { var q = e.mcA.pt || (e.mcA.pt = { pos: new K.V3(), vehicle: null, hurt: function () { } }); q.pos.set(x, y, z); return q; }
   function adopter(e) {
     var m = e.mcA = { bat: e.home === 'wave' ? 'fort' : e.home === 'base' ? 'base' : '' };
-    redresser(e); if (e.duoCopie) return; var g00 = e.goal, g0 = m.bat !== 'base' || !g00 ? g00 : function (j) { var s = e._side; if (D.zoneOf(e.pos.x, e.pos.z) === 0) { e._side = 0; e._wallX = D.base.gate.x; } else e._wallX = void 0; if (m.pc && e._goal === m.pc) e._goal = m.vrai || null; var g = g00.call(e, j); e._side = s; return g; }, id = e.arme ? null : choisir(e);
+    redresser(e); if (e.duoCopie) return; if (doitSortir(e)) sortir(e); var g00 = e.goal, g0 = m.bat !== 'base' || !g00 ? g00 : function (j) { var s = e._side; if (D.zoneOf(e.pos.x, e.pos.z) === 0) { e._side = 0; e._wallX = D.base.gate.x; } else e._wallX = void 0; if (m.pc && e._goal === m.pc) e._goal = m.vrai || null; var g = g00.call(e, j); e._side = s; return g; }, id = e.arme ? null : choisir(e);
     if (id) { armer(e, id); if (!m.bat) { e.aggro = max(e.def.aggro, REG.ARMES[id].portee * .8); } }
     if (m.bat === 'base' && !e.arme && (e.type === 'mutant' || e.kind === 'toilet')) m.voleur = rnd() < .4;
-    if (!m.bat && !e.arme && e.home !== 'mc-camp') return;
+    endurcir(e); if (e.mcPrison || !m.bat && !e.arme && e.home !== 'mc-camp') return;
     e.goal = function (j) { var g = g0 ? g0.call(e, j) : null, r = but(e, j, g); if (m.bat === 'base' && r && e !== A.porteur && !(r === m.pt && e.arme)) r = chemin(e, r); if (r !== g && m.bat && r) e._goal = r; return r; };
     if (m.bat === 'base' && e.def.h > 2.9 && e.type !== 'gigaFeu') e.def = Object.assign({}, e.def, { h: 2.9 });   // les grands passent sous le portail
   }
@@ -401,6 +407,121 @@
   }
 
   // =====================================================================================
+  //  5 bis. PLUS DURS À BATTRE
+  // =====================================================================================
+  function niveau() { var R = REG.DUR, i = G.missions ? G.missions.i : 0; return max(R.MIN, min(1, (i - R.DE) / (R.A - R.DE))); }
+  function endurcir(e) {
+    var R = REG.DUR, d = e.def; if (e.mcDur || e.duoCopie || e.isBoss || e.type === 'gigaFeu' || e.type === 'general' || d.miniboss || !(d.dmg > 0) || !(e instanceof A.Classe)) return; e.mcDur = 1;
+    var n = niveau() * (e.home === 'depart' ? .5 : 1), bat = e.home === 'wave' || e.home === 'base', k = 1 + n * (bat ? R.pvBat : R.pv); e.hp *= k;
+    e.def = Object.assign({}, d, { hp: d.hp * k, dmg: d.dmg * (1 + n * R.dmg), shotDmg: d.shotDmg && d.shotDmg * (1 + n * R.dmg), speed: d.speed * (1 + n * R.vit), cd: d.cd && d.cd * (1 - n * R.cd) });
+    if (e.type !== 'mutant' || e.home === 'mc-prison' || n < .4) return; var r = rnd(); if (r < R.casque * n) tenue(e, 'casque'); else if (!e.arme && r < (R.casque + R.bouclier) * n) tenue(e, 'bouclier');
+  }
+  // un casque (il encaisse les tirs dans la tête) ou une porte en guise de bouclier (il arrête les coups de face)
+  function tenue(e, nom) {
+    if (!e.model || e.mcT) return; var P = e.model.userData.parts || {}, g = new K.Group();
+    if (nom === 'casque') {
+      var m = new K.Mesh(new K.Sphere(.33, 14, 7, 0, PI * 2, 0, PI * .56), new K.Lambert({ color: 0x6f7a86 })); m.scale.set(1, .95, 1.08); m.castShadow = true; g.add(m); K.Ln(g, [[.74, .06, .8, 0, -.05, 0, 0x4a535e], [.1, .2, .72, 0, .2, 0, 0xd8452e]]);
+      g.position.set(0, (e.headY ? 0 : 0) + 1.72, -.12); e.model.add(g); g.userData.tete = P.head || null;
+    } else {
+      K.Ln(g, [[1.02, 1.62, .1, 0, 0, 0, 0x7a5230], [.9, .12, .14, 0, .5, 0, 0x4a535e], [.9, .12, .14, 0, -.5, 0, 0x4a535e], [.1, .1, .16, .34, 0, -.02, 0xffd34d], [.3, .24, .12, -.12, .18, -.01, 0x2b2f38]]);
+      g.position.set(0, .98, -.62); g.rotation.x = .06; e.model.add(g); e.def = Object.assign({}, e.def, { speed: e.def.speed * .88 });
+    }
+    e.mcT = { nom: nom, g: g, pv: nom === 'casque' ? REG.DUR.pvCasque : REG.DUR.pvBouclier }; return e.mcT;
+  }
+  function suivreTete(e) { var q = e.mcT, t = q.g.userData.tete; if (!t) return; e.model.updateMatrixWorld(true); v1.set(0, .17, .02); t.localToWorld(v1); e.model.worldToLocal(v1); q.g.position.copy(v1); q.g.rotation.set(t.rotation.x * .5, 0, t.rotation.z); }
+  // combien de dégâts passent vraiment (0 : le coup est arrêté)
+  function encaisser(e, n, dir, o) {
+    var q = e.mcT, p; if (!q || o && o.sacred) return n; var face = false, tete = !!(o && o.head);
+    if (q.nom === 'bouclier') { if (!dir || o && o.explosive) { q.pv -= n * .6; if (q.pv <= 0) casser(e); return n; } p = hyp(dir.x, dir.z) || 1; face = (-sin(e.yaw) * dir.x - cos(e.yaw) * dir.z) / p < -.3; } else face = tete;
+    if (!face) return n; q.pv -= n; v1.set(e.pos.x - sin(e.yaw) * .7, e.pos.y + (tete ? 1.9 : 1.1), e.pos.z - cos(e.yaw) * .7); G.effects.burst(v1, [0xffe08a, 0xffffff, 0x9aa4b0], 5, 4, .3, .09);
+    if (I.time - (A.ting || -9) > .09) { A.ting = I.time; G.audio.play('hit', { pitch: 1.9, vol: .5 }); }
+    K.emit('hud:dmg', { enemy: e, amount: 0, pos: v1.clone().setY(e.pos.y + 2.3), shield: true });
+    if (!M.s['vu_' + q.nom]) { M.s['vu_' + q.nom] = 1; O.toast(q.nom === 'casque' ? '⛑️ Il a un CASQUE ! Vise le corps, ou casse son casque' : '🚪 Il se cache derrière une PORTE ! Passe sur le côté ou fais-la exploser', '#ffb347', true); }
+    if (q.pv <= 0) casser(e); return 0;
+  }
+  function casser(e) { var q = e.mcT; if (!q) return; e.mcT = null; e.model.remove(q.g); G.effects.burst(new K.V3(e.pos.x, e.pos.y + (q.nom === 'casque' ? 1.9 : 1.1), e.pos.z), q.nom === 'casque' ? [0x6f7a86, 0xd8452e, 0xffffff] : [0x7a5230, 0x4a3524, 0xffd34d], 18, 6, .7, .18); G.audio.play('break', { pitch: 1.1 }); }
+  // blessé, il se met en colère : plus rapide, il frappe plus souvent
+  function colere(e) {
+    if (e.mcRage || !e.mcDur || e.mcCap || e.hp <= 0 || e.hp > e.def.hp * REG.DUR.rage || niveau() < .4 || e.type !== 'mutant' && e.type !== 'colosse') return; e.mcRage = 1; var d = e.def; e.def = Object.assign({}, d, { speed: d.speed * 1.3, cd: d.cd * .75 });
+    if (O.dist(e.pos.x, e.pos.z) < 40) { G.audio.play('roar', { pitch: 1.5, vol: .22 }); G.effects.burst(e.center.clone().setY(e.pos.y + 2.1), [0xff4d2a, 0xffa53a], 10, 3, .6, .14); }
+  }
+
+  // =====================================================================================
+  //  5 ter. ILS SORTENT DE LA TERRE, ET LA TERRE RESTE ENTIÈRE
+  // =====================================================================================
+  function naturel(x, y, z) { return W.edits.get(x + ',' + y + ',' + z) === undefined; }
+  // vrai si une explosion ne doit pas enlever ce bloc. Monstre : jamais le terrain (les murs du fort cèdent encore pendant une vague). Joueur : jamais le sol de la base ni celui d'autour.
+  function terreGardee(x, y, z) {
+    if (I.world !== 'iles' || !D || !naturel(x, y, z)) return false;
+    if (A.monstre) return !(D.wave && y > D.fort.y && dansFort(x, z));
+    var b = D.base; return !!b && y > b.y - 22 && y <= b.y + 14 && TERRE[W.get(x, y, z)] === 1 && dansBase(x, z, 90) && !(y > b.y && dansBase(x, z, 1));
+  }
+  var TERRE = {};
+  function brancherClasse() {
+    ['GRASS', 'DIRT', 'STONE', 'SAND', 'ROAD', 'LINE', 'LINEX', 'SNOW', 'ICE', 'GRAVEL', 'PATH'].forEach(function (n) { if (V[n] != null) TERRE[V[n]] = 1; });
+    var ex = W.explode; W.explode = function (x, y, z, r, f) { return ex.call(W, x, y, z, r, function (a, b, c) { return terreGardee(a, b, c) || !!(f && f(a, b, c)); }); };
+    var m = G.enemies, e = new (fauxPrototype(m))(); A.Classe = e.constructor; var p = A.Classe.prototype, bo = p.explode, da = p.damage, up = p.update;
+    p.explode = function () { A.monstre = true; try { return bo.apply(this, arguments); } finally { A.monstre = false; } };
+    p.damage = function (n, dir, o) { if (this.mcT && !this.dead && !this.untargetable) { n = encaisser(this, n, dir, o || {}); if (!n) return; } var r = da.call(this, n, dir, o || {}); if (!this.dead) colere(this); return r; };
+    p.update = function (dt, j) { if (this.mcSort) return monterDeTerre(this, dt, j); up.call(this, dt, j); if (this.mcT && this.mcT.nom === 'casque' && !this.dead && this.model.visible) suivreTete(this); };
+  }
+  function fauxPrototype(m) { var e = m.list.find(function (x) { return x.headCfg && x.toPile; }), c; if (e) c = e.constructor; else { e = m.spawn('mutant', 0, -50, 0, 'mc-rien'); c = e.constructor; e.die(true); m.list.splice(m.list.indexOf(e), 1); } function F() { } F.prototype = c.prototype; return F; }
+  // il pousse la terre et se hisse dehors, sans enlever un seul bloc
+  function sortir(e, duree) {
+    if (e.mcSort || e.dead) return; var h = e.def.h + .25; e.mcSort = { t: 0, d: duree || REG.SORTIE.d * (e.def.big || e.def.h > 3 ? 1.5 : 1), h: h, b: 0 }; e.buryOff = h; e.untargetable = true; e.vel.set(0, 0, 0); if (e.bar) e.bar.visible = false;
+    if (O.dist(e.pos.x, e.pos.z) < 45 && I.time - (A.sortT || -9) > .5) { A.sortT = I.time; G.audio.play('break', { pitch: .6, vol: .6 }); G.audio.play('roar', { pitch: 1.8, vol: .2 }); }
+  }
+  function monterDeTerre(e, dt, j) {
+    var s = e.mcSort, k, p = e.pos, P = e.model.userData.parts || {}; s.t += dt; k = min(1, s.t / s.d); e.t += dt; e.buryOff = s.h * (1 - k) * (1 - k * .35); e.yaw = Math.atan2(-(j.pos.x - p.x), -(j.pos.z - p.z));
+    if ((s.b -= dt) < 0) { s.b = .09; v1.set(p.x + (rnd() - .5) * e.def.w * 2.4, p.y + .12, p.z + (rnd() - .5) * e.def.w * 2.4); G.effects.burst(v1, [0x6b4a2f, 0x8a6a48, 0x4a3524], tel ? 2 : 4, 3.4, .6, .17); }
+    if (P.armL && P.armR && e.anim == null) { e.animate(dt, 0); var up = (1 - k) * 2.6, w = sin(s.t * 13) * .3 * (1 - k); P.armL.rotation.x = -up + w; P.armR.rotation.x = -up - w; } else e.animate(dt, 0);
+    if (k >= 1) { e.mcSort = null; e.buryOff = 0; e.untargetable = false; e.cd = max(e.cd, .5); }
+  }
+  function doitSortir(e) {
+    if (A.t < 3 || e.duoCopie || e.world !== 'iles' || e.isBoss || e.def.miniboss || e.home === 'mc-prison' || e.kind === 'squelette' || e.type === 'gigaFeu' || e.type === 'general' || ['mutant', 'colosse', 'toilet'].indexOf(e.kind) < 0 || e.t > 11.5) return false;
+    var p = e.pos; return O.dist(p.x, p.z) < REG.SORTIE.pres && !W.isWater(p.x, p.y, p.z) && (W.solid(p.x, p.y - .6, p.z) || W.solid(p.x, p.y - 1.4, p.z));
+  }
+  // un zombie coincé au fond d'un trou du terrain : il rentre sous terre et ressort juste à côté (un piège construit par le joueur, lui, marche toujours)
+  var AUTOUR = [[1, 0], [-1, 0], [0, 1], [0, -1], [.75, .75], [-.75, .75], [.75, -.75], [-.75, -.75]];
+  function auFond(e, j) {
+    var p = e.pos, i, y, n = 0; if (!e.chasing || j.pos.y < p.y + 1.1 || O.dist(p.x, p.z) > 45 || W.topAt(p.x, p.z, p.y + 24, p.y + 1) > -900) return false;
+for (i = 0; i < 8; i++) for (var r = 1.2; r < 4.6; r += .8) { var x = p.x + AUTOUR[i][0] * r, z = p.z + AUTOUR[i][1] * r; y = W.topAt(x, z, p.y + 9, p.y + .6); if (y < p.y + 1) continue; if (!naturel(bas(x), y, bas(z))) return false; n++; break; } return n >= 6;
+  }
+  function ressortir(e, j) {
+    var p = e.pos, a0 = Math.atan2(j.pos.z - p.z, j.pos.x - p.x), r, k, i, h = Math.ceil(e.def.h);
+    for (r = 2; r < 15; r += 1) for (k = 0; k < 9; k++) {
+      var a = a0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * .7, x = bas(p.x + cos(a) * r) + .5, z = bas(p.z + sin(a) * r) + .5, y = W.topAt(x, z, p.y + 14, p.y + .5); if (y < -900 || !W.solid(x, y, z) || hyp(x - j.pos.x, z - j.pos.z) < 2.5 || y < j.pos.y - 4) continue; var ok = true; for (i = 1; i <= h && ok; i++) if (W.solid(x, y + i + .5, z)) ok = false;
+      if (!ok || !naturel(bas(x), y, bas(z))) continue; terre(p.x, p.y, p.z); p.set(x, y + 1.05, z); sortir(e); A.sortis = (A.sortis || 0) + 1; return true;
+    }
+    return false;
+  }
+
+  // =====================================================================================
+  //  5 quater. REBOUCHER LES VIEUX TROUS AUTOUR DE LA BASE (une seule fois par partie)
+  // =====================================================================================
+  // juste avant que la partie enregistrée soit posée sur le monde, on note les blocs de terre qu'elle enlève
+  function noter(t) {
+    A.orig = null; var b = G.defense && G.defense.base, E = t && t.edits, L = new Map(), m, i; if (!b || !E || I.world !== 'iles' && E.length < 4) return; m = b.half + REG.SOL.large; var w = G.world;
+    for (i = 0; i < E.length; i += 4) { if (E[i + 3] !== 0) continue; var x = E[i], y = E[i + 1], z = E[i + 2]; if (y > b.y + 14 || y < b.y - 18 || abs(x - b.x) > m || abs(z - b.z) > m) continue; var c = x + ',' + y + ',' + z; if (w.edits.has(c)) continue; var v = w.get(x, y, z); if (v) L.set(c, v); }
+    A.orig = L;
+  }
+  function reboucher() {
+    var L = A.orig, s = M.s; A.orig = null; if (s.sol || !L || I.world !== 'iles') return 0; s.sol = 1; var b = D.base, R = REG.SOL, n = 0, pris = new Map(), col = new Map(), F = [], couv = new Set(), vus = new Set();
+    // ce que le joueur a construit : on laisse de la place autour (sous, dessus et sur les côtés)
+    W.edits.forEach(function (v, k) { if (!v) return; var p = k.split(','), x = +p[0], y = +p[1], z = +p[2]; if (abs(x - b.x) > b.half + R.large + 4 || abs(z - b.z) > b.half + R.large + 4) return; for (var i = -R.marge; i <= R.marge; i++) for (var j = -R.marge; j <= R.marge; j++) { var c = (x + i) + ',' + (z + j), q = pris.get(c); if (!q) pris.set(c, [y, y]); else { if (y < q[0]) q[0] = y; if (y > q[1]) q[1] = y; } } });
+    L.forEach(function (v, k) {
+      var p = k.split(','), x = +p[0], y = +p[1], z = +p[2]; if (TERRE[v] !== 1 || W.get(x, y, z) !== 0 || W.edits.get(k) !== 0 || max(abs(x - b.x), abs(z - b.z)) <= b.half) return;
+      var q = pris.get(x + ',' + z); if (q && y > q[0] - 6 && y < q[1] + 4) return; F.push([x, y, z, v, k]); if (W.topAt(x, z, y + 24, y + 1) > -900) couv.add(k);
+    });
+    // une longue galerie profonde est peut-être une mine du joueur : on la garde, on refait seulement le sol au-dessus
+    var garde = new Map(), D6 = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+    couv.forEach(function (k) { if (vus.has(k)) return; var P = [k], T = []; vus.add(k); while (P.length) { var c = P.pop(), p = c.split(',').map(Number); T.push(p); D6.forEach(function (d) { var q = (p[0] + d[0]) + ',' + (p[1] + d[1]) + ',' + (p[2] + d[2]); if (couv.has(q) && !vus.has(q)) { vus.add(q); P.push(q); } }); } if (T.length >= R.tunnel) T.forEach(function (p) { if (p[1] < b.y - R.toit) garde.set(p.join(','), 1); }); });
+    F.forEach(function (c) { if (garde.has(c[4])) return; W.set(c[0], c[1], c[2], c[3]); W.edits.delete(c[4]); n++; });
+    if (n) { var j = G.player, dedans = function (p) { for (var i = 0; i < 40 && (W.solid(p.x, p.y + .2, p.z) || W.solid(p.x, p.y + 1.2, p.z)); i++) p.y = bas(p.y) + 1.05; }; if (!j.vehicle) dedans(j.pos); G.vehicles.list.forEach(function (v) { if (!v.marin && !v.fixed && dansBase(v.pos.x, v.pos.z, R.large)) { dedans(v.pos); v._snap = true; if (v.visY !== undefined) v.visY = v.pos.y; } }); G.enemies.list.forEach(function (e) { dedans(e.pos); }); }
+    A.bouches = n; if (n > 150 && D.ally && D.ally()) A.direSol = 6; return n;
+  }
+
+  // =====================================================================================
   //  6. L'AFFICHAGE
   // =====================================================================================
   function affiche() {
@@ -414,6 +535,7 @@
   // =====================================================================================
   //  LE BRANCHEMENT
   // =====================================================================================
+  var jeu0 = OC.jeu; if (jeu0) OC.jeu = function (game) { var r = jeu0.apply(this, arguments); try { var sv = game.saver, ap = sv.apply; G = game; I = I || (OC.j && OC.j.I) || { world: 'iles' }; sv.apply = function (t) { try { noter(t); } catch (e) { console.error('assaut sol', e); } return ap.apply(this, arguments); }; } catch (e) { console.error('assaut sol', e); } return r; };
   var M = OC.module({
     id: 'assaut', etat: function () { return { vols: 0, rendues: 0, defendues: 0 }; },
     init: function (o) {
@@ -437,15 +559,17 @@
         var on = !!D.attack, k = pile.hp / (pile.max || 1); if (A.vol && A.vol.quoi === 'pile') { fermerVol(); pile.etat = 'pose'; } ea.call(D, win); if (on && win && D.near && pile.p && D.ally()) { M.s.defendues++; var n = 80 + Math.round(k * 12) * 10; O.payer(n, 'quete'); O.toast('🔋 Méga-Pile sauvée à ' + Math.round(k * 100) + ' % : +' + n + ' pièces', '#5dffa0', true); }
       };
       var ew = D.endWave; D.endWave = function (win) { if (A.vol && A.vol.quoi === 'coeur') { if (win) D.core.hp = max(D.core.hp, D.core.max * REG.COEUR.retour); fermerVol(); } return ew.call(D, win); };
+      try { brancherClasse(); } catch (e) { console.error('assaut classe', e); }
+      var fp = G.furniture && G.furniture.place; if (fp) G.furniture.place = function () { A.mien = true; try { return fp.apply(this, arguments); } finally { A.mien = false; } };   // une trappe se pose aussi dans le sol de la base
       try { creerPile(); } catch (e) { console.error('assaut pile', e); }
       G.assaut = API;
     },
-    sync: function () { if (M.mort || !pile.p) return; if (M.s.vols > M.s.rendues) { if (!D.attack) { pile.etat = 'volee'; pile.hp = 0; camp(); } } else if (pile.etat === 'volee') finCamp(); },
+    sync: function () { if (M.mort) return; try { reboucher(); } catch (e) { console.error('assaut sol', e); } if (!pile.p) return; if (M.s.vols > M.s.rendues) { if (!D.attack) { pile.etat = 'volee'; pile.hp = 0; camp(); } } else if (pile.etat === 'volee') finCamp(); },
     update: function (dt) {
       if (M.mort) return; A.t += dt; var j = G.player, L = G.enemies.list, i, e, n = 0; if (I.mode !== 'playing') return;
       A.voleurs = 0; A.geant = false;
-      for (i = 0; i < L.length; i++) { e = L[i]; if (e.dead) continue; if (!e.mcA) adopter(e); if (e.type === 'gigaFeu') A.geant = true; if (e._goal && e._goal.pile && e.mcA.voleur) A.voleurs++; if (e.arme && !e.duoCopie) { n++; tirerSur(e, j, dt); if (e.dead) lacher(e); } if (e.mcA.bat && !e.duoCopie) { auDessus(e, dt); if (e.mcA.bat === 'base') frapperPortail(e); } }
-      A.armes = n; suivreTirs(dt);
+      for (i = 0; i < L.length; i++) { e = L[i]; if (e.dead) continue; if (!e.mcA) adopter(e); if (e.type === 'gigaFeu') A.geant = true; if (e._goal && e._goal.pile && e.mcA.voleur) A.voleurs++; if (e.arme && !e.duoCopie) { n++; tirerSur(e, j, dt); if (e.dead) lacher(e); } if (!e.mcA.bat && !e.duoCopie && !e.mcPrison && !e.mcCap && !e.mcSort && e.world === 'iles') { e.mcA.ft = (e.mcA.ft || rnd()) - dt; if (e.mcA.ft < 0) { e.mcA.ft = .6; if (auFond(e, j)) { if ((e.mcA.fond = (e.mcA.fond || 0) + 1) > 3) { e.mcA.fond = ressortir(e, j) ? 0 : 1; } } else e.mcA.fond = 0; } } if (e.mcA.bat && !e.duoCopie && !e.mcSort) { auDessus(e, dt); if (e.mcA.bat === 'base') frapperPortail(e); } }
+      A.armes = n; suivreTirs(dt); if (A.direSol > 0 && (A.direSol -= dt) <= 0) O.popup({ title: 'LE SOL EST RÉPARÉ !', text: '🚧 Les soldats ont rebouché les trous devant la base. Les zombies ne creusent plus : maintenant, ils sortent de la terre !', sub: 'Tes constructions n\'ont pas bougé', color: '#9fd36a' });
       for (i = A.cercles.length - 1; i >= 0; i--) if ((A.cercles[i][1] -= dt) <= 0) { G.enemies.dropRing(A.cercles[i][0]); A.cercles.splice(i, 1); }
       // un sniper battu pendant qu'il vise : son rayon s'éteint
       (A.tireurs || []).forEach(function (z) { if (z.dead && z.arme) lacher(z); }); A.tireurs = L.filter(function (z) { return z.arme && z.arme.ray; });
@@ -465,7 +589,7 @@
 
   // ce que les autres fichiers (missions, mode Duo) peuvent demander
   var API = window.MCAssaut = {
-    REG: REG, A: A, pile: pile, armer: function (e, id) { if (!e.mcA) adopter(e); return armer(e, id); }, etat: function () { return { armes: A.armes, sortis: A.sortis || 0, vol: A.vol && A.vol.quoi + ' ' + A.vol.etat, pile: pile.etat, hp: Math.round(pile.hp), max: pile.max, voleurs: A.voleurs }; },
+    REG: REG, A: A, pile: pile, tenue: function (e, nom) { return tenue(e, nom); }, sortir: function (e, d) { sortir(e, d); }, naturel: function (x, y, z) { return naturel(x, y, z); }, niveau: niveau, lacher: function (e) { lacher(e); }, armer: function (e, id) { if (!e.mcA) adopter(e); return armer(e, id); }, etat: function () { return { armes: A.armes, sortis: A.sortis || 0, vol: A.vol && A.vol.quoi + ' ' + A.vol.etat, pile: pile.etat, hp: Math.round(pile.hp), max: pile.max, voleurs: A.voleurs }; },
     instantane: function () { var v = A.vol, r = function (n) { return Math.round(n * 100) / 100; }; return { e: pile.etat, h: Math.round(pile.hp), m: pile.max, a: D.attack ? 1 : 0, v: v ? { q: v.quoi, e: v.etat, x: r(v.p.x), y: r(v.p.y), z: r(v.p.z) } : null }; },
     appliquer: function (o) {
       if (!o || !pile.p || D.attack) return;
