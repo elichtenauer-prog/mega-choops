@@ -18,7 +18,7 @@
     [/ ?\(carnet : J\)/g, ' (carnet 📖)'], [/Carnet : J/g, 'Carnet'], [/Fermer \((J|M)\)/g, 'Fermer'], [/Ralentis \(S\)/g, 'Ralentis (🕹️ ↓)'], [/d'abord \(S\)/g, "d'abord (🕹️ ↓)"],
     [/(^|[^'’a-zéèA-Z])Espace\b(?! et| infini)/g, '$1⬆'], [/\bMaj\b/g, '⬇']];
   // les infos qui restent, de la plus urgente à la moins urgente
-  var LIGNES = [['#mc-duo-terre', 0], ['.boss', 0], ['#mc-pose-bande', 1], ['#gm-chrono', 1], ['#sq-race', 1], ['#tv-chaud', 2], ['.p2i-hud', 2], ['.def-wave', 2], ['#nv-coque', 3], ['#tt-gat', 3], ['#surf-hud', 4], ['#oc-info', 5], ['#nv-but', 5], ['#mc-porte-but', 6], ['#mc-but', 6], ['.mc-ligne', 5], ['#tt-flair', 7], ['.tip', 5.5], ['.build', 9]];
+  var LIGNES = [['#mc-duo-terre', 0], ['.boss', 0], ['#mc-pose-bande', 1], ['#gm-chrono', 1], ['#sq-race', 1], ['#tv-chaud', 2], ['.p2i-hud', 2], ['.def-wave', 2], ['#nv-coque', 3], ['#tt-gat', 3], ['#gd-j', 3], ['#ac-jauge', 3], ['#ae-hud', 3], ['#sk-hud .cb', 3], ['#sk-hud .ht', 5], ['#mc-sous', 4], ['#fl-but', 5], ['#surf-hud', 4], ['#oc-info', 5], ['#nv-but', 5], ['#mc-porte-but', 6], ['#mc-but', 6], ['.mc-ligne', 5], ['#tt-flair', 7], ['.tip', 5.5], ['.build', 9]];
   var BULLES = ['#av-dialog', '#am-dialog', '#gm-dialog', '#oc-dialog', '#sq-dialog', '.cr-dialog', '#ep-radio', '.mc-bulle'];
   var T = 'html.touch ', H = 'html.touch #hud ';
   function tous(L, suite) { return L.map(function (s) { return T + 'body ' + s + (suite || ''); }).join(','); }
@@ -47,6 +47,13 @@
       T + 'body #surf-hud,' + T + 'body #tv-chaud{padding:0!important}' + T + 'body #surf-hud b{font-size:17px!important}' + T + 'body #surf-hud i{font-size:12px;background:#14102cb8;border-radius:8px;padding:0 8px;width:max-content;margin:0 auto}' + T + 'body #surf-hud s{font-size:10.5px;margin:0;padding:1px 7px}' +
       T + 'body .p2i-hud{gap:10px;flex-wrap:nowrap}' + T + 'body .p2i-hud .pl{font-size:16px}' + T + 'body .def-wave{white-space:nowrap;max-width:none!important;font-size:11.5px!important}' + T + 'body .def-wave .core{width:130px;height:6px;margin-top:2px}' + T + 'body #nv-coque{width:170px;padding:0!important}' + T + 'body #nv-coque div{height:9px;border-width:2px;margin-top:1px}' +
       T + 'body #mc-but .f{font-size:14px}' + T + 'body #mc-but em{font-size:12px}' + T + 'body #mc-duo-terre i{height:6px;margin-top:3px}' + T + 'body #mc-pose-bande button{width:34px;height:30px}' + T + 'body #tt-gat>div{height:6px!important;margin-top:2px!important}' +
+      // les jauges et panneaux des chantiers du 2 janvier (gendarmerie, Atlantide, aéroport, skatepark, flotte)
+      T + 'body #gf-bt{left:calc(var(--sl) + 140px);top:calc(var(--tt-col,74px) + 62px);width:38px;height:38px;padding:0;box-sizing:border-box;font-size:0;border-width:2px;border-radius:11px;box-shadow:none}' + T + 'body #gf-bt:before{content:"🎨";font-size:20px;line-height:34px}' +
+      // un grand titre de film passe tout seul : le reste attend
+      T + 'body:has(#mc-cine .ti.haut.on) :is(#tt-annonce,#oc-info,#mc-but,.tip){visibility:hidden!important}' +
+      T + 'body #gd-j,' + T + 'body #ac-jauge{width:200px!important}' + T + 'body #gd-j div,' + T + 'body #ac-jauge i{height:10px;margin-top:3px;border-width:2px}' + T + 'body #gd-j i{top:-5px;height:18px;width:7px}' + T + 'body #gd-j b{min-height:0}' +
+      T + 'body #ae-hud .j{font-size:12px}' + T + 'body #ae-hud .d{font-size:12px;padding:2px 10px;margin-top:2px;max-width:100%;box-sizing:border-box}' + T + 'body #ae-hud{padding:0!important}' +
+      T + 'body #sk-hud .ht{padding:0!important}' + T + 'body #sk-hud .ht s{font-size:12px;padding:2px 9px}' + T + 'body #sk-hud .ht i{font-size:12px;margin-top:2px}' + T + 'body #sk-hud .cb b{font-size:20px!important}' + T + 'body #sk-hud .cb span{font-size:11px}' + T + 'body #sk-hud .gr{top:24%;font-size:26px}' + T + 'body #sk-hud .gr small{font-size:12px}' + T + 'body #sk-hud .ha{top:22%;font-size:17px}' +
       H + '.boss{width:210px}' + H + '.boss .boss-name{font-size:12px;line-height:1.1}' + H + '.boss .boss-bar{height:8px;border-width:2px}' +
       H + '.tip{background:#14102cc4}' + H + '.tip kbd{font-size:11px!important;line-height:1.1!important;padding:0 4px!important;margin:0!important;border-width:1px;min-width:0;height:auto;display:inline-block;box-shadow:none;border-radius:4px}' + H + '.build{font-size:11.5px;padding:2px 9px;gap:6px}' + H + '.build img{width:20px;height:20px;border-width:1px}' + H + '.build .b-ico{font-size:15px}' +
       // ---- quelqu'un parle : bande en bas, à la place de la barre d'armes
