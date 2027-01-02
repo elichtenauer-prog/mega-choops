@@ -33,7 +33,7 @@
     var a = o && o.audio && o.audio(); if (!a || !a.ctx) return;
     try { if (!bruitN) { if (!oui) return; var c = a.ctx, n = c.createBuffer(1, c.sampleRate, c.sampleRate), d = n.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; var s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = n; s.loop = true; f.type = 'highpass'; f.frequency.value = 3800; g.gain.value = 0; s.connect(f); f.connect(g); g.connect(a.sortie || c.destination); s.start(); bruitN = { s: s, g: g, c: c }; } bruitN.g.gain.setTargetAtTime(oui ? .05 : 0, bruitN.c.currentTime, .03); } catch (e) { bruitN = null; }
   }
-  function taille() { if (!S || !S.mur) return; var t = S.mur.parentNode, w = min(t.clientWidth - 12, (t.clientHeight - (S.res || 0)) * 2); w = max(160, w); S.mur.style.width = w + 'px'; S.mur.style.height = w / 2 + 'px'; }
+  function taille() { if (!S || !S.mur) return; var t = S.mur.parentNode, w = innerHeight > innerWidth ? min(t.clientWidth - 12, innerHeight * .8) : min(t.clientWidth - 12, (t.clientHeight - (S.res || 0)) * 2); w = max(160, w); S.mur.style.width = w + 'px'; S.mur.style.height = w / 2 + 'px'; }
   function vide() { souffle(false); S && S.stop && S.stop(); el.textContent = ''; S = {}; }
   function tete(t) { var h = E('div', 'h', null, el); E('h2', '', t, h); return h; }
 
