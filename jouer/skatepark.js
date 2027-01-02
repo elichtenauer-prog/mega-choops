@@ -55,7 +55,7 @@
   // =====================================================================================
   function creer(genre, n) {
     var g = new K.Group(), kind = 'glisse-' + genre, L = SK.ENGINS[genre], d = { kind: kind, nom: L.nom, modele: g, x: SK.X, z: SK.Z, yaw: 0, long: 1.2, large: .5, rayon: .45, enterR: .01, exitOff: .9, siege: { x: 0, y: .78, z: 0, stand: true }, boutons: ['Figure', 'Sauter', 'Glisser', 'Attraper'] };
-    var B = new OC.Bateau(O, d), E = SK.etat(genre); B.marin = false; B.fixed = true; B.heavy = true; B.glisse = genre; B.num = n; B.E = E; B.peau = null; B.spawn = { x: SK.X, y: -30, z: SK.Z, yaw: 0 }; B.reset = function () { garer(B); };
+    var B = new OC.Bateau(O, d), E = SK.etat(genre); B.marin = false; B.fixed = true; B.heavy = true; B.glisse = genre; B.num = n; B.E = E; B.peau = null; B.passagers = []; B.spawn = { x: SK.X, y: -30, z: SK.Z, yaw: 0 }; B.reset = function () { garer(B); };
     B.surf = { attitude: SK.attitude(E), membres: SK.membres(E), pose: { mode: 'debout', haut: .85 }, envoi: function () { return coder(E); }, recoit: function (c) { decoder(E, c); B.vuT = I.time; } };
     B.update = function (dt, inp, moi) { conduire(B, dt, inp, moi); }; B.camera = function (cam, dt) { camera(B, cam, dt); }; game.vehicles.list.push(B); LES.push(B); garer(B); return B;
   }
