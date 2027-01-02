@@ -1,7 +1,7 @@
 /* MEGA CHOOPS - LA BANDE DES PSCHITT : les graffitis de Choops-sur-Mer (janvier 2027)
    Une histoire à nous : Zazou, Bidon et Mamie Fluo remettent des couleurs sur les murs, Monsieur Beige et ses robots-rouleaux, les Beigeos, repassent tout en beige.
    On ne peint que les murs marqués d'une étoile : leur propriétaire a dit oui.
-   Ici : les murs peignables, les étiquettes libres (touche P), les caisses de bombes, le vieux dépôt du métro sous le parc, 8 missions.
+   Ici : les murs peignables, les étiquettes libres (touche L), les caisses de bombes, le vieux dépôt du métro sous le parc, 8 missions.
    Les dessins sont dans graffiti-dessins.js, l'écran de peinture dans graffiti-atelier.js.
    Partie gardée (et partagée à deux, règle de /jeu-mode-duo) : s.n étape en cours ; s.k morceaux d'étape ; s.f murs déjà peints une fois ; s.c caisses trouvées ;
      s.p peintures { 'mur_numéro': code } ; s.tags { id: 'x*2,y*2,z*2,face,grand|code' } ; s.d carnet { id: suite de nombres }.
@@ -51,7 +51,7 @@
   // un côté de bâtiment : c = 'g' (gauche), 'd' (droite) vu de la rue, ou 'k' (derrière), k = milieu, w = largeur (toujours deux fois la hauteur), y = le bas
   function cote(id, nom, bid, c, k, w, y) { var b = PAR[bid]; if (!b) return; var s = c === 'g' ? -1 : 1, q = c === 'k' ? P.pt(b, k, b.D + .12) : P.pt(b, c === 'g' ? -.12 : b.W + .12, k); mur({ id: id, nom: nom, x: q.x, y: (y || 22.25) + w / 4, z: q.z, yaw: c === 'k' ? P.cap(b) : Math.atan2(b.ux * s, b.uz * s), w: w, h: w / 2 }); }
   function mur(d) {   // appelable par les autres chantiers : voir l'en-tête
-    var m = parId[d.id]; if (m) { vider(m); MURS.splice(MURS.indexOf(m), 1); } m = { id: String(d.id), nom: d.nom || 'le mur', x: d.x, y: d.y, z: d.z, yaw: d.yaw || 0, w: d.w || 8, h: d.h || (d.w || 8) / 2, monde: d.monde || 'iles', racine: d.racine || null, sig: '', bloc: d.bloc }; m.nx = sin(m.yaw); m.nz = cos(m.yaw); parId[m.id] = m; MURS.push(m); return m;
+    var m = parId[d.id]; if (m) { vider(m); MURS.splice(MURS.indexOf(m), 1); } m = { id: String(d.id), nom: !d.nom ? 'le mur' : /^(l[ea'’]|les|un)/i.test(d.nom) ? d.nom : 'le ' + d.nom.charAt(0).toLowerCase() + d.nom.slice(1), x: d.x, y: d.y, z: d.z, yaw: d.yaw || 0, w: d.w || 8, h: d.h || (d.w || 8) / 2, monde: d.monde || 'iles', racine: d.racine || null, sig: '', bloc: d.bloc }; m.nx = sin(m.yaw); m.nz = cos(m.yaw); parId[m.id] = m; MURS.push(m); return m;
   }
   var TROIS = ['ecole', 'boulangerie', 'surf'];
   function listeMurs() {
@@ -79,7 +79,8 @@
   }
   function eclatMur(m) { for (var i = 0; i < 5; i++) O.eclat(m.x + m.nz * (i - 2) * m.w / 5 + m.nx * .5, m.y, m.z - m.nx * (i - 2) * m.w / 5 + m.nz * .5, [0xff5a8a, 0xffd21f, 0x4dff3a, 0x1f9be8], 12); }
   function devant(m, p) { var dx = p.x - m.x, dz = p.z - m.z, f = dx * m.nx + dz * m.nz, l = dx * m.nz - dz * m.nx; return f > -.3 && f < 4.2 && abs(l) < m.w / 2 + .6 && p.y > m.y - m.h / 2 - 3.5 && p.y < m.y + m.h / 2 + 1; }
-  function pose(m, code) { var r = derniere(m.id), s = S(); for (var k in s.p) if (k.slice(0, k.lastIndexOf('_')) === m.id) delete s.p[k]; s.p[m.id + '_' + (r[0] + 1)] = code; var neuf = !s.f[m.id]; s.f[m.id] = 1; m.der = null; mettre(m, 0); eclatMur(m); O.son('craft'); if (neuf) O.toast('🎨 ' + m.nom.charAt(0).toUpperCase() + m.nom.slice(1) + ' est en couleurs ! ' + villeFaite() + ' / ' + VILLE.length + ' murs', '#ffd0f0', true); tousPeints(); O.sync(); O.sauver(); }
+  function compte(m) { var L = m.monde !== 'iles' ? MURS.filter(function (q) { return q.monde === m.monde; }) : VILLE.indexOf(m.id) >= 0 ? VILLE.map(function (i) { return parId[i]; }) : null; return L ? ' ' + L.filter(function (q) { return S().f[q.id]; }).length + ' / ' + L.length + ' murs' : ''; }
+  function pose(m, code) { var r = derniere(m.id), s = S(); for (var k in s.p) if (k.slice(0, k.lastIndexOf('_')) === m.id) delete s.p[k]; s.p[m.id + '_' + (r[0] + 1)] = code; var neuf = !s.f[m.id]; s.f[m.id] = 1; m.der = null; mettre(m, 0); eclatMur(m); O.son('craft'); if (neuf) O.toast('🎨 ' + m.nom.charAt(0).toUpperCase() + m.nom.slice(1) + ' est en couleurs !' + compte(m), '#ffd0f0', true); tousPeints(); O.sync(); O.sauver(); }
   var VILLE = ['atelier', 'ecole', 'boulangerie', 'surf', 'cinema', 'fleurs', 'jouets', 'cafe', 'garage', 'musee', 'bonbons', 'hotel', 'tour'];
   function villeFaite() { return VILLE.filter(function (i) { return S().f[i]; }).length; }
   function tousPeints() { if (S().tous || villeFaite() < VILLE.length) return; S().tous = 1; O.bravo({ title: 'TOUTE LA VILLE EN COULEURS !', text: '🌈 Les 13 murs de Choops-sur-Mer sont peints', color: '#ff8ad0' }, REG.PIECES.tous, 'quete'); O.medaille('gf-ville', 'Artiste de la ville', '🌈', 'Peindre les 13 murs étoilés de Choops-sur-Mer'); }
@@ -94,7 +95,7 @@
   function peindreMur(m) { var r = derniere(m.id); atelier({ titre: m.nom.charAt(0).toUpperCase() + m.nom.slice(1), depart: r[1] || (D.lire(dernier).g === 'p' && !S().d[D.lire(dernier).id] ? '' : dernier), moi: m.id === 'grand' && !r[1], mur: m.id.indexOf('wagon') === 0 ? '#7f8d98' : m.id === 'grand' || m.monde !== 'iles' ? '#a9705a' : '#d2c09a', fini: function (c) { pose(m, c); } }); }
 
   // =====================================================================================
-  //  3. LES ÉTIQUETTES LIBRES (touche P ou le bouton) : sur n'importe quel mur de la carte
+  //  3. LES ÉTIQUETTES LIBRES (touche L ou le bouton) : sur n'importe quel mur de la carte
   // =====================================================================================
   var FACES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
   function viser() {
@@ -139,7 +140,7 @@
   // { qui: à qui parler, dit } ou { txt, but(), debut(a), pas(a, dt) }
   var ETAPES = [
     { qui: 'zazou', dit: 'Salut ! Moi, c\'est Zazou, de la bande des Pschitt. On remet des couleurs sur les murs tristes ! Notre règle : on peint SEULEMENT les murs qui ont une étoile. L\'étoile veut dire que le propriétaire est d\'accord. Tiens, un sac avec 5 bombes de peinture. Essaie sur le mur de mon atelier, juste là !' },
-    { txt: 'Peins ton premier graffiti sur le <b>mur de l\'atelier</b>', but: function () { return versMur('atelier'); }, pas: function () { if (S().f.atelier || S().f['metro-ville-1']) { finir(1); bravo('TON PREMIER GRAFFITI !', '🎨 Bienvenue dans la bande des Pschitt', (G.touch ? 'Bouton 🎨' : 'Touche P') + ' : pose un graffiti où tu veux', REG.PIECES.premier); } } },
+    { txt: 'Peins ton premier graffiti sur le <b>mur de l\'atelier</b>', but: function () { return versMur('atelier'); }, pas: function () { if (S().f.atelier || S().f['metro-ville-1']) { finir(1); bravo('TON PREMIER GRAFFITI !', '🎨 Bienvenue dans la bande des Pschitt', (G.touch ? 'Bouton 🎨' : 'Touche L') + ' : pose un graffiti où tu veux', REG.PIECES.premier); } } },
     { qui: 'zazou', dit: 'WAOUH ! Tu as le coup de bombe ! Trois voisins veulent aussi un beau mur : l\'école, la boulangerie et le magasin de surf. Choisis ton mot, ton dessin, tes couleurs : c\'est toi l\'artiste.' },
     { txt: '', dit2: function () { return 'Peins les 3 murs : ' + ['l\'école', 'la boulangerie', 'le magasin de surf'].map(function (n, i) { return (S().f[TROIS[i]] ? '✅ ' : '⬜ ') + n; }).join(' · '); }, but: function () { return proche(TROIS, function (i) { return S().f[i]; }); }, duo: ['commence par l\'école', 'commence par la boulangerie'], pas: function () { if (TROIS.every(function (i) { return S().f[i]; })) { finir(3); bravo('TROIS MURS, TROIS SOURIRES !', '🏫🥖🏄 Le quartier est déjà plus joyeux', 'Bidon te cherche, près de l\'atelier', REG.PIECES.trois); } } },
     { qui: 'bidon', dit: 'Psst ! Moi, c\'est Bidon. Je garde les stocks de la bande. Enfin, je gardais... J\'ai caché 7 caisses de bombes en ville, et j\'ai oublié où ! Chaque caisse donne de nouvelles couleurs. Trouves-en 3 pour commencer. Regarde dans les ruelles, à la plage, au port et même sur les toits.' },
@@ -230,8 +231,8 @@
   };
   function bouton() {
     var st = document.createElement('style'); st.textContent = '#gf-bt{position:fixed;left:14px;top:calc(50% + 84px);z-index:6;background:rgba(27,20,56,.86);border:3px solid #ff8ad0;border-radius:14px;color:#fff;font:800 15px var(--text,sans-serif);padding:6px 10px;box-shadow:0 4px 0 rgba(0,0,0,.5);cursor:pointer;display:none}body.mc-cine-on #gf-bt,body.mc-ailleurs #gf-bt{display:none!important}@media(max-height:480px){#gf-bt{top:198px;left:226px;font-size:12px;padding:3px 8px}}#oc-info .gf-i{display:block;white-space:normal;text-align:center;width:max-content;max-width:min(33vw,440px);font-size:.85em;line-height:1.25;letter-spacing:.3px}'; document.head.appendChild(st);
-    bt = document.createElement('button'); bt.id = 'gf-bt'; bt.textContent = G.touch ? '🎨 Graffiti' : '🎨 Graffiti : P'; bt.addEventListener('click', function (e) { e.stopPropagation(); bt.blur(); tag(); }); document.body.appendChild(bt);
-    addEventListener('keydown', function (e) { if (e.code !== 'KeyP' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || AT.ouvert() || /INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) return; if (O.I.mode === 'playing' && S().n >= 1) { e.preventDefault(); tag(); } });
+    bt = document.createElement('button'); bt.id = 'gf-bt'; bt.textContent = G.touch ? '🎨 Graffiti' : '🎨 Graffiti : L'; bt.addEventListener('click', function (e) { e.stopPropagation(); bt.blur(); tag(); }); document.body.appendChild(bt);
+    addEventListener('keydown', function (e) { if (e.code !== 'KeyL' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || AT.ouvert() || /INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) return; if (O.I.mode === 'playing' && S().n >= 1) { e.preventDefault(); tag(); } });
   }
   function entrer(n) { var e = ETAPES[n]; if (act && act.r) act.r.forEach(function (r) { if (!r) return; if (r.fini && n === 8) G.later(14, function () { r.e.die(true); }); else r.e.die(true); }); if (act && act.boss) act.boss.die(true); cur = n; act = {}; if (e && e.debut) e.debut(act); }
   function vise(q) { if (!rayon) { rayon = K.beam(0xff6fb5, 30, .45); O.racine.add(rayon); Q.ry = rayon.position.y; } rayon.visible = !!q; if (q) rayon.position.set(q.x, Q.ry + (q.y || 22), q.z); }
