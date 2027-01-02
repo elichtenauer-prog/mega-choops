@@ -321,7 +321,7 @@
       var s = this.s, m = this, t = O.t, q = s.q, pl = O.game.player, p = pl.pos, px = p.x - X, pz = p.z - ZC, c = null, nom = '', txt = '', i, n, film = AB.enFilm(), but = q >= 2 ? 1.6 : .55; if (this.ciel > 0) { this.ciel--; O.game.applySky && O.game.applySky(1); }
       this.eclat += (but - this.eclat) * min(1, dt * .8); if (q < 2) this.eclat = .5 + (sin(t * 13) * sin(t * 7.3) > .6 ? .25 : 0);
       // la remontée vers le petit dôme
-      if (hyp(px - SPHERE[0], pz - SPHERE[2]) < 3.2 && p.y < P + 3 && !film && q !== 0 && O.pressE('remonter au petit dôme 🐠')) { this.remonter(O); return; }
+      if (hyp(px - SPHERE[0], pz - SPHERE[2]) < 3.2 && p.y < P + 3 && !film && O.pressE('remonter au petit dôme 🐠')) { this.remonter(O); return; }
       if (q === 0) { c = this.apos(); nom = '🎩 Archimède'; txt = '🏛️ Atlantide<small>parle au vieux majordome</small>'; }
       else if (q === 1) { n = this.nb(s.fus); txt = '🔌 Fusibles<small>' + n + ' / 3</small>'; for (i = 0; i < 3 && !c; i++) if (!s.fus[i]) { c = FUS[i]; nom = '🔌 Fusible'; } if (!c) { c = this.apos(); nom = '🎩 Archimède'; } }
       else if (q === 2) {

@@ -108,6 +108,8 @@
     arrive: function (O, prem, Q) { if (Q.s.k > 0) { var e = Q.S[Q.s.k], q = e && (e.repere || e.pts && e.pts[0]); if (q) O.tp(q[0] + .5, (q[2] == null ? R.h(q[0], q[1]) : q[2]) + .2, q[1] + .5); } },
     update: function (dt, O, Q) {
       if (Q.s.k > 0 && Q.s.k < Q.S.length && !E.cineEnCours) Q.s.t = (Q.s.t || 0) + dt; O.casse.visible = Q.s.k < Q.numero('voiture');
+      // on n'est jamais coincé chez les dinosaures : la radio de la voiture cassée appelle Tocante (la mission reste où elle en est)
+      if (O.casse.visible && !E.cineEnCours && Q.s.k > 0 && !O.game.player.vehicle && O.pres(CR.x, CR.h, CR.z, 3.6, 3) && O.pressE('appeler Tocante à la radio pour rentrer 📻')) { O.sauver(); MM.retour(); return; }
       if (O.casse.visible && O.dist(CR.x, CR.z) < 60 && alea() < dt * 7 && O.game.effects.puff) O.game.effects.puff(new O.K.V3(CR.x, 26, CR.z), { n: 1, color: 0x55505a, size: .6, grow: 1.4, life: 1.8, rise: 1.6, spread: .4, alpha: .5 });
       O.calme.forEach(function (c, i) { c.a += dt * .1; var x = c.x + cos(c.a) * c.r, z = c.z + sin(c.a) * c.r; c.g.visible = O.dist(x, z) < 260; if (!c.g.visible) return; c.g.position.set(x, R.h(x, z), z); c.g.rotation.y = -c.a + PI; E.animer(c.g, O.t + i, 1, false, 0); });
       O.ailes.forEach(function (g, i) { var a = O.t * .16 + i * 1.05, r = 90 + i * 22; g.position.set(-40 + cos(a) * r, 96 + i * 5 + sin(O.t * .5 + i) * 4, -60 + sin(a) * r); g.rotation.y = -a + PI; E.animer(g, O.t + i, 8, true, 0); });

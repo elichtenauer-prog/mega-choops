@@ -323,7 +323,7 @@
     var m = game.missions, u0 = m.update, vu = 0;
     m.update = function (dt) { u0.call(m, dt); try { self.update(dt); } catch (e) { if (vu++ < 3) console.error('ocean', e); } };
     var sv = game.saver; if (sv && sv.collect) { var c0 = sv.collect; sv.collect = function () { var d = c0.call(sv); try { (d.mods || (d.mods = {})).ocean = self.serialize(); } catch (e) { } return d; }; }
-    OC.modules.forEach(function (mo) { mo.s = mo.etat ? mo.etat() : {}; });
+    OC.modules.forEach(function (mo) { OC.remettre(mo, mo.etat ? mo.etat() : {}); });
   }
   var P = Jeu.prototype;
   P.fresh = function () { return { v: 1, air: REG.AIR, eq: {}, vu: {}, rel: {}, fin: 0, intro: 0, retour: null, bord: null }; };
@@ -333,7 +333,7 @@
     OC.modules.forEach(function (m) { try { o.mods[m.id] = JSON.parse(JSON.stringify(m.s)); } catch (e) { } }); return o; };
   P.deserialize = function (d) {
     var self = this; this.s = this.fresh(); if (d && d.v === 1) for (var k in this.s) if (d[k] != null) this.s[k] = JSON.parse(JSON.stringify(d[k]));
-    OC.modules.forEach(function (m) { var f = m.etat ? m.etat() : {}, q = d && d.mods && d.mods[m.id]; if (q) for (var k2 in q) f[k2] = JSON.parse(JSON.stringify(q[k2])); m.s = f; });
+    OC.modules.forEach(function (m) { var f = m.etat ? m.etat() : {}, q = d && d.mods && d.mods[m.id]; if (q) for (var k2 in q) f[k2] = JSON.parse(JSON.stringify(q[k2])); OC.remettre(m, f); });
     this.sync();
   };
   P.remonter = function () {
@@ -759,6 +759,8 @@
 
   // enregistrer un module de contenu : { id, etat: function () { return {...} }, init: function (O) {}, update: function (dt, O) {}, sync: function (O) {} }
   // m.s = son état, gardé dans la sauvegarde. O = le jeu de l'océan (tous les outils ci-dessus).
+  // l'état change de contenu mais reste LE MEME objet : un init qui a gardé « var s = this.s » voit toujours la bonne partie
+  OC.remettre = function (m, f) { var k, s = m.s; if (!s) { m.s = f; return; } for (k in s) delete s[k]; for (k in f) s[k] = f[k]; };
   OC.module = function (m) { OC.modules.push(m); if (OC.j) { m.s = m.etat ? m.etat() : {}; } return m; };
   OC.jeu = function (game, K) { try { var J = new Jeu(game, K); game.ocean = J; OC.j = J; return J; } catch (e) { console.error('ocean', e); return null; } };
 })();
