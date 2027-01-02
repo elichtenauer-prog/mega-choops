@@ -26,6 +26,7 @@
     function bouton(ou, avant) { if (!ou) return; var b = document.createElement('button'); b.className = 'btn alt mc-graph'; b.textContent = NOMS[B.mode]; b.addEventListener('click', function (e) { e.stopPropagation(); b.textContent = '🎨 Un instant...'; var n = B.mode === 1 ? 0 : B.mode === 0 ? 2 : 1; setTimeout(function () { choisir(n); maj(); }, 30); }); ou.insertBefore(b, avant || null); }
     function maj() { Array.prototype.forEach.call(document.querySelectorAll('.mc-graph'), function (b) { b.textContent = NOMS[B.mode]; }); }
     bouton(document.querySelector('#pause .card'));
+    var mc = document.querySelector('#menu .card'); if (mc && !document.documentElement.classList.contains('touch')) bouton(mc, Array.prototype.filter.call(mc.children, function (e) { return e.tagName !== 'BUTTON' && e.querySelector('kbd'); })[0]);   // un vieil ordinateur doit pouvoir choisir avant de jouer
     conseil(g, K);
     if (B.mode !== 2) return;
     var S = g.scene, R = g.renderer, c = R.domElement;
