@@ -113,7 +113,7 @@
     if (s.voile) s.voile = min(1, s.voile + dt * 2.4); var v = s.voile ? 9.5 : 17, a = s.voile ? 1.8 : 1.1, y = P.yaw, vx = (-sin(y) * n + cos(y) * l) * v, vz = (-cos(y) * n - sin(y) * l) * v; P.padFlight = { vx: 0, vz: 0, t: 9 }; P.stamina = 0; P.gliding = !s.voile;
     P.vel.x += (vx - P.vel.x) * min(1, a * dt); P.vel.z += (vz - P.vel.z) * min(1, a * dt); var vy = s.voile ? -(R.VOILE + 21 * Math.pow(1 - s.voile, 2)) : max(-R.CHUTE, P.vel.y - 15 * dt); s.vy = vy; P.vel.y = vy; P.invuln = max(P.invuln || 0, .5);
     s.an.forEach(function (r) { if (r.visible && abs(P.pos.y - r.position.y) < 2 && hyp(P.pos.x - r.position.x, P.pos.z - r.position.z) < 7) { r.visible = false; s.g = (s.g || 0) + 1; O.eclat(P.pos.x, P.pos.y, P.pos.z, [0xffd34d, 0xffffff], 24); O.son('pickup'); O.payer(10, 'quete'); O.toast('⭕ Dans l\'anneau ! +10', '#ffd34d'); } });
-    voile.visible = s.voile > 0; if (voile.visible) { voile.position.copy(P.pos); voile.rotation.set(sin(T * 1.3) * .05, P.yaw, -(P.vel.x * cos(y) - P.vel.z * sin(y)) * .025, 'YXZ'); voile.scale.set(.3 + .7 * s.voile, .4 + .6 * s.voile, .3 + .7 * s.voile); }
+    voile.visible = s.voile > 0; if (voile.visible) { voile.position.copy(P.pos); voile.position.y -= .75 * s.voile; voile.rotation.set(sin(T * 1.3) * .05, P.yaw, -(P.vel.x * cos(y) - P.vel.z * sin(y)) * .025, 'YXZ'); voile.scale.set(.3 + .55 * s.voile, .4 + .5 * s.voile, .3 + .55 * s.voile); }
     else if (al() < dt * 20 && G.effects.puff) G.effects.puff(new K.V3(P.pos.x + al() - .5, P.pos.y + 1.5, P.pos.z + al() - .5), { n: 1, color: 0xffffff, size: .25, grow: 1, life: .5, rise: 4, spread: .3, alpha: .35 });
     if (s.t > .5 && (P.onGround || h < .25 || OC.eau(P.pos.x, P.pos.y + .4, P.pos.z))) atterrir(d);
   }
@@ -216,7 +216,7 @@
     Object.defineProperty(L, 'passagers', { get: function () { return ami() ? [[.9, R.SOL + 1.1, R.RANG0 + 5 * R.PAS], [.9, R.SOL + 1.1, R.RANG0 + 6 * R.PAS], [-.9, R.SOL + 1.1, R.RANG0 + 6 * R.PAS]] : []; } });
     V = M.autre = new AE.Ligne(O); V.model.visible = false; V.repos = 4; voile = AE.voile(K); voile2 = AE.voile(K); O.racine.add(voile); O.racine.add(voile2);
     var ex = G.vehicles.exit; G.vehicles.exit = function (t) { if (P.vehicle !== L) return ex.apply(this, arguments); if (t === true) { var r = ex.call(this, true); if (!sortie) annuler(); return r; } agir(); };
-    var uc = P.updateCamera; P.updateCamera = function (cam) { uc.apply(this, arguments); if (saut) { var k = saut.cam = min(1, (saut.cam || 0) + .02), a = P.yaw; cam.position.x += sin(a) * 7 * k; cam.position.z += cos(a) * 7 * k; cam.position.y += 3.2 * k; cam.updateMatrixWorld(); } };   // on recule pour voir toute la voile
+    var uc = P.updateCamera; P.updateCamera = function (cam) { uc.apply(this, arguments); if (saut) { var k = saut.cam = min(1, (saut.cam || 0) + .02), a = P.yaw; cam.position.x += sin(a) * 11 * k; cam.position.z += cos(a) * 11 * k; cam.position.y += 3.6 * k; cam.updateMatrixWorld(); } };   // on recule pour voir toute la voile
     // les gens
     var U = { haut: R.PRUNE, bas: 0x2a1640, chapeau: 'marin', couleurChapeau: R.PRUNE, foulard: R.MANGUE, cheveux: 0xf0e0c0, chignon: 1 }, q = [{ x: -56, z: -452.5 }, { x: 416, z: -1604.5 }];
     plume = q.map(function (p, i) { return O.pnj({ id: 'ae-plume' + i, nom: 'Commandante Plume', ico: '🦉', col: '#54287c', pitch: 1.15, look: U, x: p.x, y: 22, z: p.z, yaw: i ? 0 : PI, marque: marque(i), parler: parler(i) }); });
