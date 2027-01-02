@@ -967,7 +967,7 @@
       D.etat = 'jeu'; fileBlocs.length = 0; dernierProfil = ''; if (D.role === 'i') ami.la = true; envoyerProfil(true); construire();
       if (M) M.debut();
       annonce('👫 À PLUSIEURS', D.role === 'h' ? nomAmi() + ' est arrivé dans ton monde !' : 'Te voilà dans le monde de ' + nomAmi() + ' !',
-        g.touch ? 'Vous faites les missions ensemble · 🚀 pour rejoindre un ami' : 'Vous faites les missions ensemble · P : rejoindre · U : coucou · Pause : les défis', '#7fe6ff');
+        g.touch ? 'Vous faites les missions ensemble · 🚀 pour rejoindre un ami' : 'Vous faites les missions ensemble · I : rejoindre · U : coucou · Pause : les défis', '#7fe6ff');
       son('victory', .7); ecran.relie(); hud();
     }
     var installe = false;
@@ -1068,7 +1068,7 @@
     }, 3000);
     var pas0 = g.step;
     g.step = function (dt) { pas0.call(this, dt); try { tac(dt); } catch (e) { console.warn('[duo]', e); } };
-    K.on('player:ko', function () { if (D.etat === 'jeu' && ami) g.later(3, function () { if (D.etat === 'jeu') dire(g.touch ? '🚀 Touche 🚀 pour retrouver ' + nomTous() : '🚀 Appuie sur P pour retrouver ' + nomTous(), '#7fe6ff'); }); });
+    K.on('player:ko', function () { if (D.etat === 'jeu' && ami) g.later(3, function () { if (D.etat === 'jeu') dire(g.touch ? '🚀 Touche 🚀 pour retrouver ' + nomTous() : '🚀 Appuie sur I pour retrouver ' + nomTous(), '#7fe6ff'); }); });
     addEventListener('pagehide', function () { if (visite && !g.saver.blocked) g.saver.save(); if (D.lien) { envoyer(['b']); D.lien.fermer(); } });
 
     /* =====================================================================
@@ -1112,7 +1112,7 @@
             else d += ' : ' + Math.ceil(defi.reste || 0) + ' s' + (defi.role === 'cherche' ? ' · ' + (defi.chaud || '') : '');
           }
           h += '<div class="defi">' + d + '</div>';
-        } else h += '<small class="clav"><kbd>U</kbd> coucou <kbd>Y</kbd> viens voir <kbd>P</kbd> rejoindre</small>';
+        } else h += '<small class="clav"><kbd>U</kbd> coucou <kbd>Y</kbd> viens voir <kbd>I</kbd> rejoindre</small>';
       }
       if (h !== hudTexte) { hudTexte = h; panneau.innerHTML = h; panneau.classList.toggle('cache', !h); }
       tactile.classList.toggle('on', !!h);
@@ -1123,7 +1123,7 @@
       if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
       if (g.riddles && g.riddles.open) return;
       var k = (e.key || '').toLowerCase();
-      if (k === 'u') signe(0); else if (k === 'y') montrer(); else if (k === 'p') rejoindre(); else if (k === 'l') signe(1); else if (k === 'o') signe(2);
+      if (k === 'u') signe(0); else if (k === 'y') montrer(); else if (k === 'i') rejoindre(); else if (k === 'l') signe(1); else if (k === 'o') signe(2);
     });
 
     /* ----- l'écran "Jouer à 2" ----- */
@@ -1165,7 +1165,7 @@
         q('[data-autres]').classList.toggle('hidden', !place);
         if (place) { D.lien.rouvrir(); q('[data-code2]').innerHTML = D.lien.code.map(function (c) { return '<b>' + ICONES[c][0] + '</b> ' + ICONES[c][1]; }).join(' · '); }
         q('[data-score]').textContent = marques(score) ? '🏆 ' + tableau(score) : '';
-        q('[data-aide]').innerHTML = g.touch ? '👋 faire un signe · 📍 montrer un endroit · 🚀 rejoindre un ami<br>💞 Restez ensemble : vos cœurs remontent plus vite.' : '<kbd>U</kbd> coucou · <kbd>L</kbd> ha ha · <kbd>O</kbd> bravo · <kbd>Y</kbd> « viens voir » (là où tu regardes) · <kbd>P</kbd> rejoindre un ami<br>💞 Restez ensemble : vos cœurs remontent plus vite, et vous pouvez vous relever.<br>🚗 <kbd>E</kbd> près du véhicule d\'un ami : tu montes avec lui, à plusieurs s\'il y a de la place.';
+        q('[data-aide]').innerHTML = g.touch ? '👋 faire un signe · 📍 montrer un endroit · 🚀 rejoindre un ami<br>💞 Restez ensemble : vos cœurs remontent plus vite.' : '<kbd>U</kbd> coucou · <kbd>L</kbd> ha ha · <kbd>O</kbd> bravo · <kbd>Y</kbd> « viens voir » (là où tu regardes) · <kbd>I</kbd> rejoindre un ami<br>💞 Restez ensemble : vos cœurs remontent plus vite, et vous pouvez vous relever.<br>🚗 <kbd>E</kbd> près du véhicule d\'un ami : tu montes avec lui, à plusieurs s\'il y a de la place.';
       }
       function relie() {
         if (el.classList.contains('hidden')) return;
