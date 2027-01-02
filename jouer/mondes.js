@@ -132,7 +132,7 @@
     if (o === G.camera || o === G.hemi || o === G.sun || o === G.sun.target || o === G.bossLight || o === G.sky || o === G.stars || o === G.clouds || o === P.model || o === P.outline || o === P.crack || o === P.line || o === G.missions.arrow || o.name === 'blocs-hd' || (pet && o === pet.model)) return true;
     for (k in F) if (F[k] === o) return true;
     for (k in P) if (P[k] === o) return true;
-    var ami = G.duo && G.duo.ami; return !!(ami && (ami.modele === o || ami.g === o));
+    var am = G.duo && G.duo.amis ? G.duo.amis() : []; return am.some(function (a) { return a.modele === o; });
   }
   function detacher() { var S = G.scene, L = [], reste = [], c = S.children, i; for (i = 0; i < c.length; i++) (estCommun(c[i]) ? reste : L).push(c[i]); c.length = 0; for (i = 0; i < reste.length; i++) c.push(reste[i]); L.forEach(function (o) { o.parent = null; }); return new Set(L); }
   function rattacher(ens) { var S = G.scene; ens.forEach(function (o) { if (o.parent) return; o.parent = S; S.children.push(o); }); ens.clear(); }

@@ -1,15 +1,18 @@
-/* MEGA CHOOPS - Mode Duo : jouer à deux avec quelqu'un qu'on connaît (décembre 2026)
-   Un joueur invite : le jeu lui donne un code de 4 dessins. Son ami choisit les 4 mêmes dessins
-   et arrive dans SON monde : on se voit, on construit ensemble, on se fait coucou, on se lance des défis.
-   Sécurité enfants : 2 joueurs seulement, aucun texte libre (que des signes tout faits), code à usage unique.
-   L'invité joue la partie de l'hôte (mêmes missions, mêmes monstres : voir duo-missions.js) avec ses propres affaires.
-   En partant, il retrouve SA partie, avec ce qu'il a gagné.
-   Branché par outils/brancher-duo.py. Serveur : api/duo.php (mise en relation, puis liaison directe). */
+/* MEGA CHOOPS - Jouer à plusieurs, jusqu'à 4, avec des gens qu'on connaît (décembre 2026, 4 joueurs depuis janvier 2027)
+   Un joueur invite : le jeu lui donne un code de 4 dessins. Ses amis choisissent les 4 mêmes dessins
+   et arrivent dans SON monde : on se voit, on construit ensemble, on se fait coucou, on se lance des défis.
+   Sécurité enfants : 4 joueurs au plus, aucun texte libre (que des signes tout faits), code valable 15 minutes.
+   Les invités jouent la partie de l'hôte (mêmes missions, mêmes monstres : voir duo-missions.js) avec leurs propres affaires.
+   En partant, chacun retrouve SA partie, avec ce qu'il a gagné.
+   Qui est qui : 'h' l'hôte, 'i', 'j', 'k' les invités. Un invité n'envoie qu'à l'hôte, qui fait passer aux autres :
+   ['@', de, message] vient d'un autre invité, ['>', pour, message] est destiné à un seul joueur.
+   Dans ce fichier, `amis` contient tous les autres joueurs et `ami` celui dont on s'occupe à cet instant (sinon le plus proche).
+   Branché par outils/brancher-duo.py. Serveur : api/duo4.php (mise en relation, puis liaison directe). */
 (function () {
   'use strict';
 
-  var VERSION = 3;           // les deux joueurs doivent avoir la même
-  var API = '../api/duo.php';
+  var VERSION = 4;           // tous les joueurs doivent avoir la même
+  var API = '../api/duo4.php';
   var ICONES = [['🐉', 'dragon'], ['🍕', 'pizza'], ['🚀', 'fusée'], ['🐸', 'grenouille'], ['⭐', 'étoile'], ['🦄', 'licorne'], ['🍌', 'banane'], ['🤖', 'robot'],
     ['🐙', 'pieuvre'], ['🌈', 'arc-en-ciel'], ['🎸', 'guitare'], ['🍩', 'donut'], ['🦖', 'dino'], ['⚽', 'ballon'], ['🐧', 'pingouin'], ['🔥', 'feu']];
   var HEROS = ['Léo', 'Maya', 'Nao', 'Zoé'];
@@ -31,6 +34,10 @@
   var BLOCS_MONDE = 250000;  // au-delà, le monde de l'hôte n'accepte plus de blocs de l'ami (sa sauvegarde doit rester petite)
   var SIEGES = { car: [-.38, 1, .2], gunjeep: [-.38, 1, .25], kart: [0, .55, .1], plane: [0, 1.15, .35], jet: [0, 1.35, .9], heli: [0, 1, -.4], tank: [0, 2.1, 0, 1], dino: [0, 2.35, .3] };
 
+  var COULEURS = { h: '#ffd34d', i: '#7fe6ff', j: '#ff9ad5', k: '#9dff8a' }, TEINTES = { h: 0xffd34d, i: 0x7fe6ff, j: 0xff9ad5, k: 0x9dff8a };   // une couleur par joueur
+  var PRIVE = { h: 1, w0: 1, w: 1, w1: 1, b: 1, n: 1, x: 1, '@': 1, '>': 1 };   // ne passe jamais d'un invité à l'autre
+  function rang(id) { return 'hijk'.indexOf(id); }   // en cas d'hésitation, le plus petit rang décide
+
   function r2(n) { return Math.round(n * 100) / 100; }
   function r3(n) { return Math.round(n * 1000) / 1000; }
   function alea(n) { return Math.floor(Math.random() * n); }
@@ -40,49 +47,55 @@
 
   /* =====================================================================
      LA LIAISON : trois façons de se parler, choisies toutes seules
-       local  : deux fenêtres du même navigateur (essai sans serveur)
-       rtc    : liaison directe entre les deux appareils (le serveur ne sert qu'à se trouver)
+       local  : plusieurs fenêtres du même navigateur (essai sans serveur)
+       rtc    : liaison directe entre deux appareils (le serveur ne sert qu'à se trouver)
        relais : si le direct ne passe pas, les messages transitent par le serveur du site
+     L'hôte ('h') est au centre : un canal par invité ('i', 'j', 'k'). Un invité n'a qu'un canal, vers l'hôte.
      ===================================================================== */
+  var INVITES = ['i', 'j', 'k'];
   function creerLien(cb) {
-    var L = { mode: '', role: '', ouvert: false, code: null };
+    var L = { role: '', moi: '', code: null };
     var mort = false, local = location.protocol === 'file:' || /[?&]duo=local\b/.test(location.search);
-    var trace = [];
     var sansRtc = /[?&]duo=relais\b/.test(location.search);
-    var bc = null, monId = String(Math.random()).slice(2), pris = null;
-    var cle = null, sortie = [], etatRelais = {}, sonde = null, enCours = false, delai = 1000, pairVu = false, echecs = 0;
-    var pc = null, dc = null, rtcT = null, relais = false, glaces = [], decrit = false, veille = null;
+    var bc = null, monId = String(Math.random()).slice(2);
+    var canaux = {}, cle = null, sortie = [], sonde = null, enCours = false, veille = null, ouvertJusqua = 0;
 
-    function recu(m) { if (mort || !Array.isArray(m)) return; try { cb.message(m); } catch (e) { console.warn('[duo]', e); } }
-    function ouvrir(mode) { if (mort) return; L.mode = mode; if (L.ouvert) return; L.ouvert = true; try { cb.ouvert(mode); } catch (e) { console.warn('[duo]', e); } }
-    function finir(raison) {
-      if (mort) return; mort = true; L.ouvert = false;
-      clearTimeout(sonde); clearTimeout(rtcT); clearInterval(veille);
-      try { if (dc) dc.close(); } catch (e) { }
-      try { if (pc) pc.close(); } catch (e) { }
-      try { if (bc) bc.close(); } catch (e) { }
-      cb.ferme(raison);
-    }
+    function dit(nom) { try { if (cb[nom]) cb[nom].apply(null, Array.prototype.slice.call(arguments, 1)); } catch (e) { console.warn('[duo]', e); } }
+    function liste() { return Object.keys(canaux).map(function (k) { return canaux[k]; }); }
+    function canal(id, jeton) { return canaux[id] = { id: id, jeton: jeton, mode: '', ouvert: false, mort: false, pc: null, dc: null, relais: false, glaces: [], decrit: false, minuterie: null, traces: {}, dernier: {} }; }
+    function recu(c, m) { if (mort || c.mort || !Array.isArray(m)) return; dit('message', m, c.id); }
+    function ouvrir(c, mode) { if (mort || c.mort) return; c.mode = mode; if (c.ouvert) return; c.ouvert = true; dit('ouvert', c.id, mode); }
+    function couper(c) { c.mort = true; c.ouvert = false; clearTimeout(c.minuterie); try { if (c.dc) c.dc.close(); } catch (e) { } try { if (c.pc) c.pc.close(); } catch (e) { } if (canaux[c.id] === c) delete canaux[c.id]; }
+    function eteindre() { mort = true; clearTimeout(sonde); clearInterval(veille); liste().forEach(couper); try { if (bc) bc.close(); } catch (e) { } }
+    function finir(raison) { if (mort) return; eteindre(); cb.ferme(raison); }
+    function perdre(c) { var etait = c.ouvert; couper(c); if (L.role === 'i') return finir('parti'); if (etait) dit('parti', c.id); }   // un invité s'en va : les autres restent
 
-    /* ----- local : deux fenêtres du même navigateur ----- */
-    function ecouter(c) {
-      try { bc = new BroadcastChannel('mc-duo-' + c.join('.')); } catch (e) { return finir('serveur'); }
+    /* ----- local : plusieurs fenêtres du même navigateur ----- */
+    function ecouter(code) {
+      try { bc = new BroadcastChannel('mc-duo4-' + code.join('.')); } catch (e) { return finir('serveur'); }
       bc.onmessage = function (e) {
-        var d = e.data; if (!d || d.de === L.role || mort) return;
-        if (d.t === 'toc' && L.role === 'h') {
-          if (!pris) { pris = d.id; bc.postMessage({ de: 'h', t: 'entre', id: d.id }); ouvrir('local'); }
-          else if (d.id !== pris) bc.postMessage({ de: 'h', t: 'plein', id: d.id });
-        } else if (d.t === 'entre' && L.role === 'i' && d.id === monId) ouvrir('local');
-        else if (d.t === 'plein' && L.role === 'i' && d.id === monId) finir('inconnu');
-        else if (d.t === 'm' && L.ouvert && (L.role === 'h' ? d.id === pris : true)) recu(d.m);
-        else if (d.t === 'fin' && L.ouvert && (L.role === 'h' ? d.id === pris : true)) finir('parti');
+        var d = e.data, c; if (!d || mort) return;
+        if (L.role === 'h') {
+          if (d.de === 'h') return;
+          if (d.t === 'toc') {
+            var n = INVITES.filter(function (x) { return !canaux[x]; })[0];
+            if (!n) return bc.postMessage({ de: 'h', t: 'plein', id: d.de });
+            c = canal(n, d.de); bc.postMessage({ de: 'h', t: 'entre', id: d.de, n: n }); return ouvrir(c, 'local');
+          }
+          c = liste().filter(function (x) { return x.jeton === d.de; })[0]; if (!c) return;
+          if (d.t === 'm') recu(c, d.m); else if (d.t === 'fin') perdre(c);
+        } else if (d.de === 'h' && (d.id === monId || d.id === '*')) {
+          if (d.t === 'entre' && !canaux.h) { L.moi = d.n; ouvrir(canal('h', ''), 'local'); }
+          else if (d.t === 'plein') finir('plein');
+          else if (canaux.h && d.t === 'm') recu(canaux.h, d.m); else if (canaux.h && d.t === 'fin') finir('parti');
+        }
       };
     }
-    function localCreer() { local = true; L.role = 'h'; L.code = [alea(16), alea(16), alea(16), alea(16)]; ecouter(L.code); if (!mort) cb.code(L.code, true); }
+    function localCreer() { local = true; L.role = L.moi = 'h'; L.code = [alea(16), alea(16), alea(16), alea(16)]; ecouter(L.code); if (!mort) dit('code', L.code, true); }
     function localRejoindre(c) {
       local = true; L.role = 'i'; L.code = c; ecouter(c); if (mort) return;
-      bc.postMessage({ de: 'i', t: 'toc', id: monId });
-      setTimeout(function () { if (!L.ouvert) finir('inconnu'); }, 1500);
+      bc.postMessage({ de: monId, t: 'toc' });
+      setTimeout(function () { if (!canaux.h) finir('inconnu'); }, 1500);
     }
 
     /* ----- serveur du site ----- */
@@ -91,74 +104,81 @@
         return r.text().then(function (t) { var j; try { j = JSON.parse(t); } catch (e) { j = null; } if (!j || typeof j !== 'object') j = { ok: false, absent: chezMoi }; j.http = r.status; return j; });
       });
     }
-    function versServeur(o) { var j = JSON.stringify(o); if (j.length > 19000) return; sortie.push(j); if (sortie.length > 2000) sortie.splice(0, sortie.length - 2000); }
-    function sonder(ms) { delai = ms; clearTimeout(sonde); if (!mort) sonde = setTimeout(tour, ms); }
+    function versServeur(c, o) { var j = JSON.stringify(o); if (j.length > 19500) return; sortie.push([c.id, j]); if (sortie.length > 6000) sortie.splice(0, sortie.length - 6000); }
+    // combien de temps avant la prochaine visite au serveur : souvent s'il porte le jeu, presque jamais si tout est en direct
+    function besoin() {
+      var l = liste(); if (l.some(function (c) { return c.relais; })) return 300; if (l.some(function (c) { return !c.ouvert; })) return 450;
+      if (L.role === 'h') return !l.length ? 1000 : l.length < INVITES.length && Date.now() < ouvertJusqua ? 2500 : 15000; return 15000;
+    }
+    function sonder(ms) { clearTimeout(sonde); if (!mort) sonde = setTimeout(tour, ms == null ? besoin() : ms); }
     var panneT = 0;   // coupure d'Internet : on réessaie pendant 2 minutes avant d'arrêter
-    function garder(x) { return x.indexOf('{"m":["S"') !== 0; }   // après une panne, les vieilles positions ne servent plus
+    function garder(x) { return x[1].indexOf('{"m":["S"') !== 0 && x[1].indexOf('{"v":1') !== 0; }   // après une panne, les vieilles positions ne servent plus
     function patience() { var t = performance.now(); if (!panneT) panneT = t; return t - panneT < 120000; }
     function tour() {
-      if (mort) return; if (enCours) return sonder(delai);
-      enCours = true; var m = sortie.splice(0, 60);
-      for (var d in etatRelais) m.push(etatRelais[d]); etatRelais = {};
-      if (trace.length) { m.push(JSON.stringify({ m: ['S', trace] })); trace = []; }
+      if (mort) return; if (enCours) return sonder(150);
+      enCours = true; var m = [], poids = 0; while (sortie.length && m.length < 150 && poids < 700000) { poids += sortie[0][1].length; m.push(sortie.shift()); }
+      liste().forEach(function (c) {
+        for (var d in c.dernier) m.push([c.id, c.dernier[d]]); c.dernier = {};
+        for (var k in c.traces) m.push([c.id, JSON.stringify({ v: 1, m: k ? ['@', k, ['S', c.traces[k]]] : ['S', c.traces[k]] })]); c.traces = {};
+      });
+      function rate(min) { enCours = false; sortie = m.filter(garder).concat(sortie); if (!patience()) return finir('serveur'); sonder(Math.max(besoin(), min)); }
       api({ a: 'echange', cle: cle, m: m }).then(function (j) {
-        enCours = false; if (mort) return;
-        if (j.fini || j.http === 410) return finir('parti');
-        if (!j.ok) { sortie = m.filter(garder).concat(sortie); return patience() ? sonder(Math.max(delai, 1000)) : finir('serveur'); }
-        panneT = 0;
-        if (j.pair && !pairVu) { pairVu = true; apparier(); }
-        (j.m || []).forEach(function (x) { var o; try { o = JSON.parse(x); } catch (e) { return; } signal(o); });
-        sonder(delai);
-      }, function () { enCours = false; sortie = m.filter(garder).concat(sortie); if (!patience()) return finir('serveur'); sonder(Math.max(delai, 1500)); });
+        if (mort) return; if (j.fini || j.http === 410) return finir('parti'); if (!j.ok) return rate(1000);
+        enCours = false; panneT = 0;
+        if (L.role === 'h') places(j.ici || {});
+        (j.m || []).forEach(function (x) { var c = canaux[x[0]], o; if (!c) return; try { o = JSON.parse(x[1]); } catch (e) { return; } signal(c, o); });
+        sonder();
+      }, function () { if (!mort) rate(1500); });
     }
-    function signal(o) {
-      if (!o || mort) return;
-      if (o.s) rtcSignal(o.s);
-      else if (o.relais) passerRelais(true);
-      else if (o.m) { if (!L.ouvert) passerRelais(true); recu(o.m); }
+    function places(ici) {   // qui est arrivé, qui est parti
+      liste().forEach(function (c) { if (ici[c.id] !== c.jeton) { sortie = sortie.filter(function (x) { return x[0] !== c.id; }); perdre(c); } });
+      INVITES.forEach(function (n) { if (ici[n] && !canaux[n] && !mort) apparier(canal(n, ici[n])); });
     }
-    function apparier() {   // les deux joueurs sont dans le salon : on tente la liaison directe
-      cb.trouve && cb.trouve();
-      if (sansRtc || typeof RTCPeerConnection === 'undefined') return passerRelais();
-      rtcT = setTimeout(function () { passerRelais(); }, 9000);
-      if (L.role === 'h') rtc();
+    function signal(c, o) {
+      if (!o || mort || c.mort) return;
+      if (o.s) rtcSignal(c, o.s);
+      else if (o.relais) passerRelais(c, true);
+      else if (o.m) { if (!c.ouvert) passerRelais(c, true); recu(c, o.m); }
     }
-    function passerRelais(venuDeLAutre) {
-      if (mort || relais) return; if (L.mode === 'rtc' && dc && dc.readyState === 'open') return;
-      relais = true; clearTimeout(rtcT);
-      try { if (pc) pc.close(); } catch (e) { } pc = null; dc = null;
-      if (!venuDeLAutre) versServeur({ relais: 1 });
-      ouvrir('relais'); sonder(300);
+    function apparier(c) {   // les deux appareils sont dans le salon : on tente la liaison directe
+      dit('trouve', c.id);
+      if (sansRtc || typeof RTCPeerConnection === 'undefined') return passerRelais(c);
+      c.minuterie = setTimeout(function () { passerRelais(c); }, 9000);
+      if (L.role === 'h') rtc(c);
     }
-    function rtc() {
-      try { pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] }); } catch (e) { return passerRelais(); }
-      pc.onicecandidate = function (e) { if (e.candidate) versServeur({ s: { c: e.candidate.toJSON() } }); };
-      pc.onconnectionstatechange = function () { if (pc && pc.connectionState === 'failed') directPerdu(); };
+    function passerRelais(c, venuDeLAutre) {
+      if (mort || c.mort || c.relais) return; if (c.mode === 'rtc' && c.dc && c.dc.readyState === 'open') return;
+      c.relais = true; clearTimeout(c.minuterie);
+      var pc = c.pc; c.pc = null; c.dc = null; try { if (pc) pc.close(); } catch (e) { }
+      if (!venuDeLAutre) versServeur(c, { relais: 1 });
+      ouvrir(c, 'relais'); sonder(300);
+    }
+    function rtc(c) {
+      var pc; try { pc = c.pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] }); } catch (e) { return passerRelais(c); }
+      pc.onicecandidate = function (e) { if (e.candidate && !c.mort) versServeur(c, { s: { c: e.candidate.toJSON() } }); };
+      pc.onconnectionstatechange = function () { if (c.pc === pc && pc.connectionState === 'failed') directPerdu(c); };
       if (L.role === 'h') {
-        brancher(pc.createDataChannel('duo', { ordered: true }));
-        pc.createOffer().then(function (o) { return pc.setLocalDescription(o); }).then(function () { versServeur({ s: { d: pc.localDescription.toJSON() } }); }).catch(function () { passerRelais(); });
-      } else pc.ondatachannel = function (e) { brancher(e.channel); };
+        brancher(c, pc.createDataChannel('duo', { ordered: true }));
+        pc.createOffer().then(function (o) { return pc.setLocalDescription(o); }).then(function () { versServeur(c, { s: { d: pc.localDescription.toJSON() } }); }).catch(function () { passerRelais(c); });
+      } else pc.ondatachannel = function (e) { brancher(c, e.channel); };
     }
-    function brancher(c) {
-      dc = c;
-      c.onopen = function () { if (relais || mort) return; clearTimeout(rtcT); ouvrir('rtc'); sonder(15000); };
-      c.onmessage = function (e) { var o; try { o = JSON.parse(e.data); } catch (x) { return; } recu(o); };
-      c.onclose = function () { if (c === dc) directPerdu(); };
+    function brancher(c, dc) {
+      c.dc = dc;
+      dc.onopen = function () { if (c.relais || mort || c.mort) return; clearTimeout(c.minuterie); ouvrir(c, 'rtc'); sonder(); };
+      dc.onmessage = function (e) { var o; try { o = JSON.parse(e.data); } catch (x) { return; } recu(c, o); };
+      dc.onclose = function () { if (dc === c.dc) directPerdu(c); };
     }
-    function directPerdu() {   // le direct est tombé en route : on continue par le serveur
-      if (mort || relais) return;
-      if (L.mode === 'rtc') { L.mode = ''; dc = null; relais = false; passerRelais(); } else passerRelais();
-    }
-    function rtcSignal(s) {
-      if (relais) return;
-      if (!pc) { if (L.role !== 'i') return; rtc(); if (!pc) return; }
-      var p = pc;
+    function directPerdu(c) { if (mort || c.mort || c.relais) return; c.mode = ''; c.dc = null; passerRelais(c); }   // le direct est tombé en route : on continue par le serveur
+    function rtcSignal(c, s) {
+      if (c.relais) return;
+      if (!c.pc) { if (L.role !== 'i') return; rtc(c); if (!c.pc) return; }
+      var p = c.pc;
       if (s.d) {
         p.setRemoteDescription(s.d).then(function () {
-          decrit = true; glaces.forEach(function (c) { p.addIceCandidate(c).catch(function () { }); }); glaces = [];
-          if (s.d.type === 'offer') return p.createAnswer().then(function (a) { return p.setLocalDescription(a); }).then(function () { versServeur({ s: { d: p.localDescription.toJSON() } }); sonder(400); });
-        }).catch(function () { passerRelais(); });
-      } else if (s.c) { if (decrit) p.addIceCandidate(s.c).catch(function () { }); else glaces.push(s.c); }
+          c.decrit = true; c.glaces.forEach(function (x) { p.addIceCandidate(x).catch(function () { }); }); c.glaces = [];
+          if (s.d.type === 'offer') return p.createAnswer().then(function (a) { return p.setLocalDescription(a); }).then(function () { versServeur(c, { s: { d: p.localDescription.toJSON() } }); sonder(200); });
+        }).catch(function () { passerRelais(c); });
+      } else if (s.c) { if (c.decrit) p.addIceCandidate(s.c).catch(function () { }); else c.glaces.push(s.c); }
     }
 
     // une demande qui échoue est refaite deux fois ; l'essai entre deux fenêtres ne sert que sur un ordinateur sans le serveur du site
@@ -170,7 +190,7 @@
         if (mort) return;
         if (j.absent || chezMoi && (j.http === 404 || j.http === 405)) return localCreer();   // pas de serveur ici : essai entre deux fenêtres
         if (!j.ok) return finir(j.attendre ? 'attendre' : 'serveur');
-        cle = j.cle; L.code = j.code; L.role = 'h'; cb.code(j.code, false); sonder(1000);
+        cle = j.cle; L.code = j.code; L.role = L.moi = 'h'; ouvertJusqua = Date.now() + 9e5; dit('code', j.code, false); sonder(1000);
       }, function () { if (mort) return; if (chezMoi) localCreer(); else finir('serveur'); });
     };
     L.rejoindre = function (c) {
@@ -178,30 +198,33 @@
       insister({ a: 'rejoindre', code: c }, 1).then(function (j) {
         if (mort) return;
         if (j.absent || chezMoi && (j.http === 404 || j.http === 405)) return localRejoindre(c);
-        if (!j.ok) return finir(j.attendre ? 'attendre' : 'inconnu');
-        cle = j.cle; L.role = 'i'; L.code = c; pairVu = true; apparier(); sonder(500);
+        if (!j.ok) return finir(j.attendre ? 'attendre' : j.plein ? 'plein' : 'inconnu');
+        cle = j.cle; L.role = 'i'; L.moi = j.n; L.code = c; apparier(canal('h', '')); sonder(500);
       }, function () { if (mort) return; if (chezMoi) localRejoindre(c); else finir('serveur'); });
     };
-    L.envoyer = function (m) {
-      if (!L.ouvert || mort) return;
-      if (L.mode === 'local') { try { bc.postMessage({ de: L.role, t: 'm', id: L.role === 'h' ? pris : monId, m: m }); } catch (e) { } }
-      else if (L.mode === 'rtc' && dc && dc.readyState === 'open') { try { dc.send(JSON.stringify(m)); } catch (e) { } }
-      else if (m[0] === 's') { trace.push(m); if (trace.length > 12) trace.shift(); }   // en relais, toutes les positions depuis le dernier envoi partent ensemble
-      else if (m[0] === 'ms' || m[0] === 'v' || m[0] === 'as') { var j = JSON.stringify({ m: m }); if (j.length < 19000) etatRelais[m[0]] = j; }   // en relais, seule la dernière position compte
-      else if (m[0] !== 'k' || !sortie.length) versServeur({ m: m });
+    // l'hôte veut inviter encore quelqu'un : le même code remarche 15 minutes
+    L.rouvrir = function () { if (mort || L.role !== 'h' || local || !cle || ouvertJusqua - Date.now() > 6e5) return; api({ a: 'ouvrir', cle: cle }).then(function (j) { if (j.ok) { ouvertJusqua = Date.now() + 9e5; sonder(500); } }, function () { }); };
+    L.renvoyer = function (id) { var c = canaux[id]; if (!c) return; if (cle) api({ a: 'liberer', cle: cle, n: id }).catch(function () { }); if (bc) bc.postMessage({ de: 'h', t: 'fin', id: c.jeton }); couper(c); };
+    L.envoyer = function (id, m) {
+      var c = canaux[id]; if (mort || !c || !c.ouvert) return;
+      if (c.mode === 'local') { try { bc.postMessage(L.role === 'h' ? { de: 'h', t: 'm', id: c.jeton, m: m } : { de: monId, t: 'm', m: m }); } catch (e) { } return; }
+      if (c.mode === 'rtc' && c.dc && c.dc.readyState === 'open') { try { c.dc.send(JSON.stringify(m)); } catch (e) { } return; }
+      var de = m[0] === '@' ? m[1] : '', x = de ? m[2] : m, t = x[0];
+      if (t === 's') { var l = c.traces[de] || (c.traces[de] = []); l.push(x); if (l.length > 12) l.shift(); }   // en relais, toutes les positions depuis le dernier envoi partent ensemble
+      else if (t === 'S') c.traces[de] = (c.traces[de] || []).concat(x[1]).slice(-12);
+      else if (t === 'ms' || t === 'v' || t === 'as') { var j = JSON.stringify({ v: 1, m: m }); if (j.length < 19500) c.dernier[de + t] = j; }   // en relais, seul le dernier état compte
+      else if (t !== 'k' || !sortie.length) versServeur(c, { m: m });
     };
     L.fermer = function () {
       if (mort) return;
-      try { if (bc && L.ouvert) bc.postMessage({ de: L.role, t: 'fin', id: L.role === 'h' ? pris : monId }); } catch (e) { }
+      try { if (bc) bc.postMessage(L.role === 'h' ? { de: 'h', t: 'fin', id: '*' } : { de: monId, t: 'fin' }); } catch (e) { }
       if (cle) { try { var b = JSON.stringify({ a: 'quitter', cle: cle }); if (!(navigator.sendBeacon && navigator.sendBeacon(API, b))) api({ a: 'quitter', cle: cle }).catch(function () { }); } catch (e) { } }
-      mort = true; L.ouvert = false;
-      clearTimeout(sonde); clearTimeout(rtcT); clearInterval(veille);
-      try { if (dc) dc.close(); } catch (e) { }
-      try { if (pc) pc.close(); } catch (e) { }
-      try { if (bc) bc.close(); } catch (e) { }
+      eteindre();
     };
+    L.mode = function () { var l = liste(); return l.some(function (c) { return c.mode === 'relais'; }) ? 'relais' : l.length ? l[0].mode : ''; };
+    L.places = function () { return INVITES.length - liste().length; };
     // petit signe de vie, même quand le jeu est en pause ou la fenêtre derrière une autre
-    veille = setInterval(function () { if (L.ouvert) L.envoyer(['k']); }, 2500);
+    veille = setInterval(function () { liste().forEach(function (c) { if (c.ouvert) L.envoyer(c.id, ['k']); }); }, 2500);
     return L;
   }
 
@@ -218,6 +241,7 @@
     '#mc-duo .etat{color:#ffe066;min-height:28px}#mc-duo .err{color:#ff9a8a;min-height:26px}' +
     '#mc-duo .defis{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}#mc-duo .score{font:400 30px "Lilita One",sans-serif;color:#ffe066;margin:6px 0}' +
     '#mc-duo .regles{text-align:left;font-size:16px;background:#ffffff1f;border-radius:14px;padding:10px 16px;max-width:600px;margin:10px auto}' +
+    '#mc-duo .autres{font:800 17px Nunito,sans-serif;background:#ffffff1f;border-radius:14px;padding:8px 14px;max-width:600px;margin:8px auto}#mc-duo .autres b{font-size:26px;font-weight:400}#mc-duo .autres.hidden{display:none}#mc-duo-hud .j+.j{margin-top:5px;border-top:1px solid #ffffff2b;padding-top:4px}' +
     '#mc-duo-hud{position:absolute;left:16px;top:150px;padding:7px 12px 8px;border-radius:14px;background:#14102ccc;border:3px solid #7fe6ff;color:#fff;font:800 15px/1.35 Nunito,sans-serif;max-width:250px}' +
     '#mc-duo-hud.cache{display:none}#mc-duo-hud b{font:400 18px "Lilita One",sans-serif;color:#7fe6ff}#mc-duo-hud .fl{display:inline-block;font-size:20px;line-height:1;color:#ffe066;transition:transform .15s}' +
     '#mc-duo-hud small{display:block;font-size:12.5px;opacity:.9}#mc-duo-hud kbd{min-width:18px;font-size:13px;line-height:18px;padding:1px 5px 0;border-bottom-width:3px}' +
@@ -236,10 +260,11 @@
 
   window.MCDuo = function (g, K) {
     var I = K.I, W = g.world, P = g.player, V3 = K.V3;
-    var D = { etat: 'off', role: '', lien: null, mode: '' };   // etat : off, attente (code affiché), entree, lie (reliés, on prépare), jeu
-    var ami = null;            // ce qu'on sait de l'autre joueur
-    var score = [0, 0];        // moi, ami
-    var tic = 0, dernierProfil = '', moiPret = false, amiPret = false, mondeEnvoye = false;
+    var D = { etat: 'off', role: '', moi: '', lien: null, get mode() { return D.lien ? D.lien.mode() : ''; } };   // etat : off, attente (code affiché), entree, lie (reliés, on prépare), jeu
+    var amis = {};             // ce qu'on sait de chaque autre joueur, par lettre
+    var ami = null;            // celui dont on s'occupe maintenant ; le reste du temps, le plus proche
+    var score = {};            // défis gagnés, par lettre
+    var tic = 0, dernierProfil = '', moiPret = false;
     var tmp = new V3(), tmp2 = new V3();
     var mondeRecu = null, mondeT = 0;   // le monde de l'ami, morceau par morceau
     var enAttente = [];        // ce que l'ami fait pendant que je m'installe chez lui
@@ -249,7 +274,20 @@
     function dire(texte, couleur, gros) { K.emit('hud:toast', { text: texte, color: couleur || '#7fe6ff', big: !!gros }); }
     function annonce(titre, texte, sous, couleur) { K.emit('hud:popup', { title: titre, text: texte, sub: sous || '', color: couleur || '#7fe6ff' }); }
     function son(nom, vol) { try { g.audio.play(nom, { vol: vol == null ? 1 : vol }); } catch (e) { } }
-    function envoyer(m) { if (D.lien) D.lien.envoyer(m); }
+    function tous() { return Object.keys(amis).sort(function (a, b) { return rang(a) - rang(b); }).map(function (k) { return amis[k]; }); }
+    function presents() { return tous().filter(function (a) { return a.la; }); }   // ceux qui jouent vraiment avec moi
+    function avec(a, f) { var av = ami; ami = a; try { return f(a); } finally { ami = av && amis[av.id] === av ? av : tous()[0] || null; } }
+    function envoyer(m, pour) {   // à tout le monde, ou à un seul
+      if (!D.lien) return;
+      if (D.role !== 'h') return D.lien.envoyer('h', pour ? ['>', pour, m] : m);
+      if (pour) return D.lien.envoyer(pour, m);
+      tous().forEach(function (a) { if (a.la || m[0] === 'b') D.lien.envoyer(a.id, m); });
+    }
+    function nomTous() { var l = presents(); return l.length > 1 ? l.slice(0, -1).map(function (a) { return a.nom || 'un ami'; }).join(', ') + ' et ' + (l[l.length - 1].nom || 'un ami') : nomAmi(); }
+    function choisirAmi() {   // le plus proche, sans changer d'avis à chaque pas
+      var l = presents(), m = null, md = 1e18; if (!l.length) { ami = tous()[0] || null; return; }
+      l.forEach(function (a) { var d = (a.monde === I.world && a.points.length ? a.dist : 1e6) + (a === ami ? -4 : 0) + rang(a.id) * .01; if (d < md) { md = d; m = a; } }); ami = m;
+    }
     function enJeu() { return I.mode !== 'menu' && !!W.track; }
     function nomAmi() { return ami && ami.nom ? ami.nom : 'Ton ami'; }
 
@@ -314,7 +352,7 @@
       var hote; try { hote = verifierMonde(JSON.parse(texte)); } catch (e) { hote = null; }
       if (!hote || !vierge()) return arreter('serveur');
       var mienne = maPartie();
-      if (!mienne) { mienne = JSON.parse(JSON.stringify(g.saver.collect())); mienne.player.pos = null; mienne.character = (ami.perso + 1) % 4; }   // jamais joué : je repartirai avec une partie à moi
+      if (!mienne) { mienne = JSON.parse(JSON.stringify(g.saver.collect())); mienne.player.pos = null; mienne.character = (ami.perso + rang(D.moi)) % 4; }   // jamais joué : je repartirai avec une partie à moi
       var v = window.MCDuoMissions.partieDeVisite(hote, mienne, mienne.character || 0), collecter = g.saver.collect;
       visite = { mienne: mienne, debut: null, ailesPretees: v.prets.ailes, avant: { m: (mienne.gs.medals || []).length, a: (mienne.player.items || []).slice(), i: mienne.missions.i || 0 } };
       distant++;
@@ -328,7 +366,7 @@
       meublesVus = JSON.stringify(meubles()); mondeT = 0;
       enDuo();
       if (Array.isArray(ou) && nb(ou[0]) && nb(ou[1]) && nb(ou[2])) { I.mode = 'playing'; allerVers(ou[0], ou[1], ou[2], String(ou[3]), true); }
-      var l = enAttente; enAttente = []; l.forEach(recevoir);
+      var l = enAttente; enAttente = []; l.forEach(function (x) { recevoir(x[0], x[1]); });
     }
     function bilan(fin) {
       var f = {}; for (var k in fin) f[k] = k === 'edits' ? [] : fin[k];
@@ -378,20 +416,22 @@
       moins.forEach(function (k) { delete vus[k]; }); plus.forEach(function (m) { vus[cleMeuble(m)] = m; });
       meublesVus = JSON.stringify(Object.keys(vus).map(function (k) { return vus[k]; }));
     }
-    function envoyerMonde() {   // hôte : toute ma partie part chez l'invité (sans mes affaires à moi)
+    function envoyerMonde(a) {   // hôte : toute ma partie part chez cet invité (sans mes affaires à moi)
+      if (fileBlocs.length) envoyerBlocs(); if (D.etat === 'jeu') envoyerMeubles();
       var d = g.saver.collect(), p = P.vehicle ? P.vehicle.pos : P.pos, s;
       d.player = { wings: P.hasWings }; d.mods = Object.assign({}, d.mods); delete d.mods.boutique; if (d.mods.mondes) { d.mods.mondes = Object.assign({}, d.mods.mondes); d.mods.mondes.a = null; } d.pickups = Object.assign({}, d.pickups, { drops: [] });
       s = JSON.stringify(d); meublesVus = JSON.stringify(meubles());
-      var n = Math.ceil(s.length / 9000); envoyer(['w0', n]);
-      for (var i = 0; i < n; i++) envoyer(['w', s.slice(i * 9000, (i + 1) * 9000)]);
-      envoyer(['w1', [r2(p.x), r2(p.y), r2(p.z), I.world]]);
+      var n = Math.ceil(s.length / 9000); envoyer(['w0', n], a.id);
+      for (var i = 0; i < n; i++) envoyer(['w', s.slice(i * 9000, (i + 1) * 9000)], a.id);
+      envoyer(['w1', [r2(p.x), r2(p.y), r2(p.z), I.world]], a.id);
+      a.mondeT = performance.now();
     }
 
     /* =====================================================================
        L'AMI : son personnage chez moi
        ===================================================================== */
-    function nouvelAmi() {
-      return { perso: 0, nom: '', armure: 0, or: 0, ailes: false, objet: 'pickaxe', monde: 'iles', pause: false,
+    function nouvelAmi(id) {
+      return amis[id] = { id: id, la: false, pret: false, mondeT: 0, profil: null, couleur: COULEURS[id], pv: '', place: 0, vehPassager: null, placeDite: null, ens: false, nonDefi: false, perso: 0, nom: '', armure: 0, or: 0, ailes: false, objet: 'pickaxe', monde: 'iles', pause: false,
         vu: performance.now(), points: [], x: 0, y: 0, z: 0, yaw: 0, pitch: 0, bits: 1, veh: -1, vr: null,
         look: null, lookS: '', lookFait: null, modele: null, modelePerso: -1, etiquette: null, etiquetteTexte: '', bulle: null, bulleT: 0, phare: null,
         marche: 0, vitesse: 0, vx: 0, vy: 0, vz: 0, lu: null, ref: null, refN: 1e12, refT: 0, retard: 0, coups: 0, tirs: 0, dist: 0, tenu: '', tenue: '', vehLocal: null, visible: false, vie: null, aTerre: false };
@@ -403,7 +443,7 @@
       var m = K.hero(g.textures, a.perso); m.rotation.order = 'YXZ'; m.visible = false; g.scene.add(m);
       if (ancien) { m.position.copy(ancien.position); g.scene.remove(ancien); }
       a.modele = m; a.modelePerso = a.perso; a.tenu = ''; a.tenue = ''; a.lookFait = null; a.etiquette = null; a.etiquetteTexte = ''; a.bulle = null;
-      a.phare = K.beam(0x7fe6ff, 90, .45); a.phare.visible = false; m.add(a.phare);
+      a.phare = K.beam(TEINTES[a.id] || 0x7fe6ff, 90, .45); a.phare.visible = false; m.add(a.phare);
     }
     function habiller() {
       var a = ami, m = a.modele, u = m.userData;
@@ -418,13 +458,17 @@
       var texte = (a.pause ? '⏸ ' : performance.now() - a.vu > SILENCE ? '💤 ' : '') + nomAmi();
       if (texte !== a.etiquetteTexte) {
         if (a.etiquette) m.remove(a.etiquette);
-        a.etiquette = K.label(texte, '#7fe6ff', .6); a.etiquette.position.set(0, 2.45, 0); m.add(a.etiquette); a.etiquetteTexte = texte;
+        a.etiquette = K.label(texte, a.couleur, .6); a.etiquette.position.set(0, 2.45, 0); m.add(a.etiquette); a.etiquetteTexte = texte;
       }
     }
-    function oublierAmi() {
-      if (!ami) return;
-      if (ami.modele) g.scene.remove(ami.modele);
-      ami = null;
+    function oublier(a) { avec(a, lacherVehicule); if (a.modele) { g.scene.remove(a.modele); if (a.modele.parent) a.modele.parent.remove(a.modele); } delete amis[a.id]; if (ami === a) ami = tous()[0] || null; }
+    function retirer(id, raison) {   // un joueur s'en va, les autres continuent
+      var a = amis[id]; if (!a) return; var la = a.la, nom = a.nom || 'Ton ami';
+      if (M && la) avec(a, function () { M.parti(a); });
+      if (defi && la && (defi.d.par === id || presents().length < 2)) { nettoyerDefi(); dire('Le défi est arrêté', '#ffd34d'); }
+      oublier(a);
+      if (D.role === 'h') tous().forEach(function (b) { if (b.la) D.lien.envoyer(b.id, ['x', id]); });
+      if (la) { dire('👋 ' + nom + (raison === 'perdu' ? ' a perdu la connexion' : ' est parti'), '#ffd34d', true); if (tous().length) ecran.relie(); }
     }
     /* ['s', heure de l'ami, x, y, z, yaw, pitch, bits, véhicule, rx, ry, rz]
        Chaque position porte l'heure à laquelle elle a été vécue : peu importe si le réseau la livre en retard ou par paquets,
@@ -434,7 +478,7 @@
       for (var i = 1; i <= 7; i++) if (!nb(m[i])) return;
       if (typeof m[8] !== 'string' || m[8].length > 40) return;
       if (Math.abs(m[2]) > 1e5 || Math.abs(m[4]) > 1e5 || m[3] < -200 || m[3] > 2000 || Math.abs(m[5]) > 1e4 || Math.abs(m[6]) > 4) return;
-      var p = { T: m[1], x: m[2], y: m[3], z: m[4], yaw: m[5], pitch: m[6], bits: m[7] | 0, veh: m[8], vr: nb(m[9]) && nb(m[10]) && nb(m[11]) ? [m[9], m[10], m[11]] : null, saut: false };
+      var p = { T: m[1], x: m[2], y: m[3], z: m[4], yaw: m[5], pitch: m[6], bits: m[7] | 0, veh: m[7] & 16 ? '' : m[8], pv: m[7] & 16 ? m[8] : '', place: m[7] & 16 && ent(m[9]) ? Math.max(0, Math.min(9, m[9])) : 0, vr: nb(m[9]) && nb(m[10]) && nb(m[11]) ? [m[9], m[10], m[11]] : null, saut: false };
       var t = performance.now(), ec = t - p.T, d = a.points.length ? a.points[a.points.length - 1] : null;
       if (d && p.T <= d.T) { if (p.T > d.T - 3000) return; d = null; }
       if (a.ref === null || !d || ec - a.ref > 2000 || p.T - d.T > 2000) { a.points.length = 0; a.ref = ec; a.refN = ec; a.refT = t; a.lu = null; a.retard = 0; d = null; }   // il revient d'une pause : on repart de zéro
@@ -448,7 +492,7 @@
       var a = ami; if (!a || !a.modele) return;
       var pts = a.points, m = a.modele, u = m.userData;
       var memeMonde = a.monde === I.world && pts.length > 0;
-      var cache = defi && defi.type === 'cache' && defi.phase === 'yeux' && defi.role === 'cherche';
+      var cache = defi && defi.type === 'cache' && defi.phase === 'yeux' && defi.role === 'cherche' && defi.d.par === a.id;
       if (!memeMonde || cache) { m.visible = false; a.visible = false; lacherVehicule(); return; }
       // l'heure à laquelle on montre l'ami : elle avance au rythme du jeu et se recale en douceur, sans jamais sauter
       var but = performance.now() - a.ref - a.retard - RETARD, i = 0, pas = dt * 1000;
@@ -461,15 +505,16 @@
       a.x = p0.x + (p1.x - p0.x) * k; a.y = p0.y + (p1.y - p0.y) * k; a.z = p0.z + (p1.z - p0.z) * k;
       a.vx += ((p1.x - p0.x) * h - a.vx) * l; a.vy += ((p1.y - p0.y) * h - a.vy) * Math.min(1, dt * 20); a.vz += ((p1.z - p0.z) * h - a.vz) * l;
       a.yaw = angleCourt(p0.yaw, p1.yaw, k); a.pitch = p0.pitch + (p1.pitch - p0.pitch) * k;
-      var pe = k < .5 ? p0 : p1, avant = a.bits; a.bits = pe.bits; a.veh = pe.veh; a.vr = pe.vr && p0.vr && p1.vr ? [angleCourt(p0.vr[0], p1.vr[0], k), angleCourt(p0.vr[1], p1.vr[1], k), angleCourt(p0.vr[2], p1.vr[2], k)] : pe.vr;
+      var pe = k < .5 ? p0 : p1, avant = a.bits; a.bits = pe.bits; a.veh = pe.veh; a.pv = pe.pv; a.place = pe.place; a.vr = pe.vr && p0.vr && p1.vr ? [angleCourt(p0.vr[0], p1.vr[0], k), angleCourt(p0.vr[1], p1.vr[1], k), angleCourt(p0.vr[2], p1.vr[2], k)] : pe.vr;
       if ((avant ^ a.bits) & 512) a.coups++;   // il vient de donner un coup
       a.vitesse = Math.hypot(a.vx, a.vz);
       a.dist = Math.hypot(a.x - P.pos.x, a.y - P.pos.y, a.z - P.pos.z);
       a.visible = true; m.visible = true;
       var sol = !!(a.bits & 1), plane = !!(a.bits & 2), n = Math.min(1, a.vitesse / 6);
       a.aTerre = !!(a.bits & 8);
-      if (a.bits & 16 && P.vehicle && M) {   // il est monté à côté de moi
-        lacherVehicule(); M.placePassager(P.vehicle, tmp); tmp.y -= .23; m.position.copy(tmp); P.vehicle.model.getWorldQuaternion(m.quaternion); m.rotation.y += angleCourt(0, a.yaw - m.rotation.y, 1);
+      var va = a.bits & 16 && M ? vehicule(a.pv) : null; a.vehPassager = va; a.siege = null;
+      if (va) {   // il est passager : je le pose sur son siège, dans mon exemplaire du véhicule
+        lacherVehicule(); a.siege = M.placePassager(va, tmp, a.place); tmp.y -= .23; m.position.copy(tmp); if (va.kind === 'bat-goeland') va.model.getWorldQuaternion(m.quaternion); else M.orienter(va, m, a.yaw, !!(a.bits & 128), a.siege, a.assise || (a.assise = {}), dt);
         u.legL.rotation.x = u.legR.rotation.x = 1.45; u.armL.rotation.x = u.armR.rotation.x = Math.PI / 2.2 + a.pitch; u.armL.rotation.z = -.4; u.head.rotation.x = a.pitch * .7; if (u.wings) u.wings.visible = false;
       } else if (a.aTerre) { lacherVehicule(); m.position.set(a.x, a.y, a.z); m.rotation.set(-1.45, a.yaw, 0); u.legL.rotation.x = u.legR.rotation.x = u.armL.rotation.x = u.armR.rotation.x = .1; }
       else if (a.veh) { asseoir(a, m, u); }
@@ -495,7 +540,7 @@
           u.wingL.rotation.y = pli; u.wingR.rotation.y = -pli; u.wings.scale.setScalar(!sol ? 1 : .6);
         }
       }
-      var secret = defi && defi.type === 'cache' && defi.role === 'cherche';
+      var secret = defi && defi.type === 'cache' && defi.role === 'cherche' && defi.d.par === a.id;
       if (a.etiquette) a.etiquette.visible = !secret;
       if (a.phare) { a.phare.visible = a.dist > 28 && !secret; a.phare.rotation.set(0, 0, 0); }
       if (a.bulle) {
@@ -515,20 +560,22 @@
     nommer();
     function asseoir(a, m, u) {
       var v = a.veh.indexOf('bq-') ? vehicule(a.veh) : null;   // la voiture de sport de la boutique n'existe pas chez moi
-      if (v && P.vehicle === v) v = null;
+      if (v && P.vehicle === v) {   // montés en même temps au volant : le plus petit rang conduit, l'autre se retrouve à côté
+        if (rang(D.moi) > rang(a.id) && M) { g.vehicles.exit(true); M.monter(v, true); } else v = null;
+      }
       if (a.vehLocal && a.vehLocal !== v) lacherVehicule();
       u.legL.rotation.x = u.legR.rotation.x = 1.45; u.armL.rotation.x = u.armR.rotation.x = 1.05; u.armL.rotation.z = 0; u.head.rotation.x = 0;
       if (u.wings) u.wings.visible = false;
       if (!v) { m.position.set(a.x, a.y + .4, a.z); m.rotation.set(0, a.yaw, 0); return; }
       a.vehLocal = v;
       var nv = v.kind === 'bat-goeland' && window.MCOcean.navire; if (nv && !nv.autre && nv.suivre() && M) M.monter(v, true);   // le Goéland appareille chez moi aussi, et m'emmène si je suis à bord
-      v.pos.set(a.x, a.y, a.z); v.yaw = a.yaw; if (v.vel && v.vel.set) v.vel.set(0, 0, 0); if (typeof v.vy === 'number') v.vy = 0;
+      var saute = Math.hypot(v.pos.x - a.x, v.pos.y - a.y, v.pos.z - a.z) > 6; v.pos.set(a.x, a.y, a.z); v.yaw = a.yaw; if (v.vel && v.vel.set) v.vel.set(0, 0, 0); if (Object.prototype.hasOwnProperty.call(v, 'vy')) v.vy = 0;   // l'hélico calcule son vy : y écrire plantait tout le mode à plusieurs
       if (typeof v.visY === 'number') v.visY = a.y;
       var mo = v.model;
       mo.position.set(a.x, a.y, a.z);
       if (a.vr) mo.rotation.set(a.vr[0], a.vr[1], a.vr[2], 'YXZ'); else mo.rotation.set(0, a.yaw, 0, 'YXZ');
-      if (v._p0) { v._p0.copy(v._p1); v._q0.copy(v._q1); v._p1.copy(mo.position); v._q1.copy(mo.quaternion); if (v._p0.distanceToSquared(v._p1) > 36) { v._p0.copy(v._p1); v._q0.copy(v._q1); } }
-      var s = SIEGES[v.kind], sm = !s && v.d && v.d.siege; if (sm && nb(sm.x)) s = [sm.x, sm.y, sm.z];   // les bateaux portent leur siège avec eux
+      if (v._p0) { if (!a.vp) a.vp = { v: null, p: new V3(), q: mo.quaternion.clone() }; if (a.vp.v !== v) { a.vp.v = v; saute = true; } v._p0.copy(a.vp.p); v._q0.copy(a.vp.q); v._p1.copy(mo.position); v._q1.copy(mo.quaternion); a.vp.p.copy(mo.position); a.vp.q.copy(mo.quaternion); if (saute) { v._p0.copy(v._p1); v._q0.copy(v._q1); } }
+      var s = SIEGES[v.kind], sm = !s && (v.d && v.d.siege || v.siege); if (sm && nb(sm.x)) s = [sm.x, sm.y, sm.z];   // les bateaux portent leur siège avec eux
       if (!s) { m.visible = false; return; }
       mo.updateMatrixWorld(true);
       tmp.set(s[0], s[1] - .78, s[2]); mo.localToWorld(tmp); m.position.copy(tmp);
@@ -539,7 +586,8 @@
     // on ne monte pas dans le véhicule que l'ami conduit
     var monter0 = g.vehicles.enter;
     g.vehicles.enter = function (v) {
-      if (ami && ami.vehLocal === v && D.etat === 'jeu') { if (M && M.monter(v)) return false; dire('🚗 ' + nomAmi() + ' conduit déjà ce véhicule', '#ffd34d'); return false; }
+      var pilote = D.etat === 'jeu' && presents().filter(function (a) { return a.vehLocal === v; })[0];
+      if (pilote) return avec(pilote, function () { if (M && !M.monter(v)) dire('🚗 ' + nomAmi() + ' conduit déjà ce véhicule, et il n\'y a plus de place', '#ffd34d'); return false; });
       if (M && D.etat === 'jeu' && M.passager()) M.descendre(true);
       return monter0.apply(this, arguments);
     };
@@ -564,7 +612,7 @@
       dernierProfil = s; envoyer(['p', p]);
     }
     function lireProfil(p) {
-      if (!ami || !p || typeof p !== 'object') return;
+      if (!ami || !p || typeof p !== 'object') return; ami.profil = p;
       ami.perso = ent(p.c) ? ((p.c % 4) + 4) % 4 : 0;
       // prénom : des lettres seulement (pas de chiffres, donc pas de numéro), 12 au plus, et il ne change plus pendant le duo
       if (!ami.nomFixe) { var nom = typeof p.n === 'string' ? p.n.replace(/[^A-Za-zÀ-ÖØ-öø-ÿ\-]/g, '').slice(0, 12) : ''; ami.nom = nom || HEROS[ami.perso]; ami.nomFixe = true; }
@@ -587,7 +635,8 @@
       var p = v ? v.pos : P.pos, ng = g.nager, ch = g.plus && g.plus.chargeur ? g.plus.chargeur(P.item) : null;
       var bits = (P.onGround ? 1 : 0) | (P.gliding ? 2 : 0) | (P.breaking && P.breaking.p > 0 ? 4 : 0) | (M && M.aTerre() ? 8 : 0) | (M && M.passager() ? 16 : 0) |
         (!v && ng && ng.nage ? 32 : 0) | (!v && ng && ng.surface ? 64 : 0) | (viseT > 0 ? 128 : 0) | (ch && ch.recharge > 0 ? 256 : 0) | (coup ? 512 : 0) | (v && v.surf && v.surf.pose.mode !== 'couche' ? 1024 : 0);
-      var m = ['s', Math.round(horloge), r2(p.x), r2(p.y), r2(p.z), r3(v ? v.yaw : P.yaw), r3(P.pitch), bits, v ? v.duoNom : ''];
+      var pv = !v && M ? M.passager() : null; if (pv) nommer();
+      var m = ['s', Math.round(horloge), r2(p.x), r2(p.y), r2(p.z), r3(v ? v.yaw : P.yaw), r3(P.pitch), bits, v ? v.duoNom : pv ? pv.duoNom : '']; if (pv) m.push(M.place());
       if (v && v.model) { var r = v.model.rotation; m.push(r3(r.x), r3(r.y), r3(r.z)); }
       envoyer(m);
     }
@@ -604,15 +653,15 @@
       if (!ami || !SIGNES[i] || !ami.modele) return;
       if (ami.bulle) ami.modele.remove(ami.bulle);
       ami.bulle = bulle(SIGNES[i][0] + ' ' + SIGNES[i][1]); ami.bulle.position.set(0, 3.05, 0); ami.modele.add(ami.bulle); ami.bulleT = 4; ami.bulleSigne = i;
-      dire(nomAmi() + ' : ' + SIGNES[i][0] + ' ' + SIGNES[i][1], '#ffffff'); son('coin', .5);
+      dire(nomAmi() + ' : ' + SIGNES[i][0] + ' ' + SIGNES[i][1], ami.couleur); son('coin', .5);
     }
     var reperes = [];
     function repere(x, y, z, deMoi) {
       var gr = new K.Group(); gr.position.set(x, y, z);
-      gr.add(K.beam(deMoi ? 0xffe066 : 0x7fe6ff, 60, .5));
-      var e = K.label(deMoi ? '📍 Ici !' : '📍 ' + nomAmi() + ' : viens voir !', deMoi ? '#ffe066' : '#7fe6ff', 1.1); e.position.y = 3.2; gr.add(e);
+      gr.add(K.beam(deMoi ? 0xffffff : TEINTES[ami.id], 60, .5));
+      var e = K.label(deMoi ? '📍 Ici !' : '📍 ' + nomAmi() + ' : viens voir !', deMoi ? '#ffffff' : ami.couleur, 1.1); e.position.y = 3.2; gr.add(e);
       g.scene.add(gr); reperes.push({ g: gr, t: 12, monde: I.world });
-      while (reperes.length > 4) g.scene.remove(reperes.shift().g);
+      while (reperes.length > 8) g.scene.remove(reperes.shift().g);
     }
     function montrer() {   // "viens voir" : un rayon de lumière là où je regarde
       if (D.etat !== 'jeu' || I.mode !== 'playing') return;
@@ -620,7 +669,7 @@
       var x, y, z;
       if (h) { x = h.x + .5; y = h.y + 1; z = h.z + .5; } else { x = P.pos.x; y = P.pos.y; z = P.pos.z; }
       envoyer(['g', r2(x), r2(y), r2(z), I.world]); repere(x, y, z, true); son('coin', .35);
-      dire('📍 Tu montres cet endroit à ' + nomAmi(), '#ffe066');
+      dire('📍 Tu montres cet endroit à ' + nomTous(), '#ffffff');
     }
     var rejoindreT = 0;
     function solSous(x, y, z) { var t = W.topAt(x, z, Math.min(255, y + 2), Math.max(0, y - 40)); return t > -900 ? t : null; }
@@ -659,18 +708,22 @@
       try { g.flash(); son('portal', .6); } catch (e) { }
       return true;
     }
-    function rejoindre() {
-      if (D.etat !== 'jeu' || !ami) return;
+    // à plusieurs, on rejoint le plus proche de ceux qui ne sont pas déjà à côté de moi
+    function aRejoindre() { var l = presents().filter(function (a) { return a.points.length; }), d = function (a) { return a.monde === I.world ? a.dist : 1e5; }; l.sort(function (a, b) { return d(a) - d(b); }); return l.filter(function (a) { return d(a) > 12; })[0] || l[0] || null; }
+    function rejoindre(id) {
+      if (D.etat !== 'jeu') return; var a = typeof id === 'string' && amis[id] || aRejoindre(); if (!a) return;
       if (defi) return dire('⏳ Pas pendant un défi !', '#ffd34d');
-      if (!ami.points.length) return;
-      if (I.time < rejoindreT) return dire('⏳ Encore ' + Math.ceil(rejoindreT - I.time) + ' s avant de pouvoir rejoindre ' + nomAmi(), '#ffd34d');
-      var p = ami.points[ami.points.length - 1];
-      if (ami.vehLocal && ami.vehLocal.kind === 'bat-goeland' && ami.monde === I.world && M) { if (P.vehicle) return dire('⚓ Descends d\'abord de ton véhicule', '#ffd34d'); if (M.monter(ami.vehLocal)) rejoindreT = I.time + REJOINDRE; return; }   // en pleine mer : on arrive sur le pont
-      if (allerVers(p.x, p.y, p.z, ami.monde)) { rejoindreT = I.time + REJOINDRE; dire('🚀 Te voilà à côté de ' + nomAmi() + ' !', '#5bd75b'); }
+      if (!a.points.length) return;
+      avec(a, function () {
+        if (I.time < rejoindreT) return dire('⏳ Encore ' + Math.ceil(rejoindreT - I.time) + ' s avant de pouvoir rejoindre ' + nomAmi(), '#ffd34d');
+        var p = a.points[a.points.length - 1], v = a.vehLocal || a.vehPassager;
+        if (v && v.kind === 'bat-goeland' && a.monde === I.world && M) { if (P.vehicle) return dire('⚓ Descends d\'abord de ton véhicule', '#ffd34d'); if (M.monter(v)) rejoindreT = I.time + REJOINDRE; return; }   // en pleine mer : on arrive sur le pont
+        if (allerVers(p.x, p.y, p.z, a.monde)) { rejoindreT = I.time + REJOINDRE; dire('🚀 Te voilà à côté de ' + nomAmi() + ' !', '#5bd75b'); }
+      });
     }
 
     /* =====================================================================
-       LES DÉFIS DUO : course, chasse aux étoiles, cache-cache
+       LES DÉFIS : course, chasse aux étoiles, cache-cache
        L'hôte tient les comptes : c'est lui qui dit qui a gagné.
        ===================================================================== */
     var defi = null;   // { type, phase, t, role, ... }
@@ -686,14 +739,15 @@
       return null;
     }
     function proposer(type) {
-      if (D.etat !== 'jeu' || !ami) return 'Tu n\'es pas encore relié à ton ami.';
+      if (D.etat !== 'jeu' || !ami) return 'Tu n\'es pas encore relié à un ami.';
       if (defi) return 'Un défi est déjà en cours.';
-      if (ami.pause || performance.now() - ami.vu > SILENCE) return nomAmi() + ' est en pause : attends qu\'il revienne.';
       if (g.arena) return 'Finis d\'abord ton combat.';
-      if (I.world !== ami.monde) return nomAmi() + ' n\'est pas dans le même monde que toi.';
+      var l = presents(), ici = l.filter(function (a) { return a.monde === I.world; });
+      if (!ici.length) return l.length > 1 ? 'Tes amis ne sont pas dans le même monde que toi.' : nomAmi() + ' n\'est pas dans le même monde que toi.';
+      if (!ici.some(function (a) { return !a.pause && performance.now() - a.vu < SILENCE; })) return (ici.length > 1 ? 'Tes amis sont en pause : attends qu\'ils reviennent.' : ici[0].nom + ' est en pause : attends qu\'il revienne.');
       var p = P.vehicle ? P.vehicle.pos : P.pos, s = solSous(p.x, p.y, p.z);
       if (s == null) return 'Pose-toi par terre pour lancer un défi.';
-      var d = { type: type, o: [r2(p.x), r2(p.y), r2(p.z)], m: I.world };
+      var d = { type: type, par: D.moi, o: [r2(p.x), r2(p.y), r2(p.z)], m: I.world };
       if (type === 'course') {
         var b = endroitLibre(p.x, p.y, p.z, 95, 150) || endroitLibre(p.x, p.y, p.z, 50, 95);
         if (!b) return 'Pas assez de place ici pour une course : va sur une grande île.';
@@ -709,6 +763,7 @@
     }
     function point(p) { return Array.isArray(p) && nb(p[0]) && nb(p[1]) && nb(p[2]) && Math.abs(p[0]) < 1e5 && Math.abs(p[2]) < 1e5 && p[1] > -10 && p[1] < 400; }
     function lancer(d, deMoi) {
+      if (d && typeof d === 'object') d.par = deMoi ? D.moi : ami.id;
       if (defi || !d || typeof d !== 'object' || !NOMS.hasOwnProperty(d.type) || !point(d.o)) return;
       if (d.type === 'course' && !point(d.but)) return;
       if (d.type === 'etoiles' && !(Array.isArray(d.et) && d.et.length >= 3 && d.et.length <= 15 && d.et.every(point))) return;
@@ -716,7 +771,7 @@
       if (!deMoi) {   // l'ami me propose : je le rejoins pour partir du même endroit
         if (I.mode !== 'playing' || !allerVers(d.o[0], d.o[1], d.o[2], d.m, true) && Math.hypot(P.pos.x - d.o[0], P.pos.z - d.o[2]) > 14) { envoyer(['d', 'non']); return dire('😕 ' + nomAmi() + ' voulait lancer un défi, mais tu es trop loin', '#ffd34d'); }
       } else if (P.vehicle && d.type !== 'course') g.vehicles.exit(true);
-      defi = { type: d.type, phase: 'compte', t: 0, d: d, moi: deMoi, dernier: 6, objets: [], pris: [], fini: false };
+      defi = { type: d.type, phase: 'compte', t: 0, d: d, moi: deMoi, dernier: 6, objets: [], pris: [], fini: false, non: 0, par: {} };
       var mo = P.vehicle || P; defi.cale = [mo.pos.x, mo.pos.y, mo.pos.z];
       if (d.type === 'course') {
         defi.gr = new K.Group(); defi.gr.position.set(d.but[0], d.but[1], d.but[2]);
@@ -728,11 +783,11 @@
           var c = K.Ln(gr, [[.55, .55, .55, 0, 0, 0, 0xffd34d], [.3, .3, .3, 0, 0, 0, 0xfff6c2]]); c.rotation.set(.6, 0, .6);
           gr.add(K.beam(0xffe066, 9, .16)); gr.userData.c = c; gr.userData.duoEtoile = true; g.scene.add(gr); defi.objets[i] = gr;
         });
-        defi.pts = [0, 0];
+        defi.pts = {};
         annonce('⭐ CHASSE AUX ÉTOILES !', d.et.length + ' étoiles sont cachées tout près', 'Celui qui en attrape le plus a gagné', '#ffe066');
       } else {
         defi.role = deMoi ? 'cache' : 'cherche'; defi.phase = 'yeux';
-        if (deMoi) annonce('🙈 CACHE-CACHE !', 'Va vite te cacher : tu as 25 secondes', nomAmi() + ' a les yeux fermés. Ne pars pas trop loin !', '#c79bff');
+        if (deMoi) annonce('🙈 CACHE-CACHE !', 'Va vite te cacher : tu as 25 secondes', (presents().length > 1 ? 'Les autres ont' : nomAmi() + ' a') + ' les yeux fermés. Ne pars pas trop loin !', '#c79bff');
         else annonce('🙈 CACHE-CACHE !', nomAmi() + ' se cache : ferme les yeux 25 secondes', 'Ensuite, tu as 2 minutes pour le trouver', '#c79bff');
       }
       son('quiz', .7);
@@ -744,31 +799,36 @@
       if (nuit) nuit.classList.remove('on');
       defi = null;
     }
-    function resultat(qui, pourquoi) {   // qui : 'h', 'i' ou '' (personne) ; décidé par l'hôte
+    function resultat(qui, pourquoi) {   // qui : la lettre du gagnant, ou '' (personne) ; décidé par l'hôte
       if (!defi) return;
-      var nom = NOMS[defi.type], moi = qui === D.role;
+      var nom = NOMS[defi.type], moi = qui === D.moi, lui = amis[qui] ? amis[qui].nom : 'Ton ami';
       nettoyerDefi();
       if (!qui) { annonce(nom, pourquoi || 'Égalité !', 'Personne ne marque de point', '#ffffff'); son('coin', .6); return; }
-      if (moi) { score[0]++; annonce('🏆 GAGNÉ !', pourquoi || 'Bravo, tu as gagné : ' + nom, 'Toi ' + score[0] + ' - ' + score[1] + ' ' + nomAmi(), '#5bd75b'); son('victory', .9); P.heal(999); try { g.effects.burst(tmp.set(P.pos.x, P.pos.y + 2, P.pos.z), [0xffd34d, 0x7fe6ff, 0xff6ad5, 0x5bd75b], 40, 6, 1.4, .18); } catch (e) { } }
-      else { score[1]++; annonce('👏 ' + nomAmi().toUpperCase() + ' A GAGNÉ', pourquoi || 'Bien joué quand même ! La revanche ?', 'Toi ' + score[0] + ' - ' + score[1] + ' ' + nomAmi(), '#7fe6ff'); son('coin', .7); }
+      score[qui] = (score[qui] || 0) + 1;
+      if (moi) { annonce('🏆 GAGNÉ !', pourquoi || 'Bravo, tu as gagné : ' + nom, tableau(score), '#5bd75b'); son('victory', .9); P.heal(999); try { g.effects.burst(tmp.set(P.pos.x, P.pos.y + 2, P.pos.z), [0xffd34d, 0x7fe6ff, 0xff6ad5, 0x5bd75b], 40, 6, 1.4, .18); } catch (e) { } }
+      else { annonce('👏 ' + lui.toUpperCase() + ' A GAGNÉ', pourquoi || 'Bien joué quand même ! La revanche ?', tableau(score), amis[qui] ? amis[qui].couleur : '#7fe6ff'); son('coin', .7); }
     }
     function trancher(qui, pourquoi) { if (D.role !== 'h' || !defi || defi.fini) return; defi.fini = true; envoyer(['d', 'res', qui, pourquoi || '']); resultat(qui, traduire(pourquoi)); }
-    function autre(r) { return r === 'h' ? 'i' : 'h'; }
+    function tableau(pts) { return ['Toi ' + (pts[D.moi] || 0)].concat(presents().map(function (a) { return (a.nom || 'Ami') + ' ' + (pts[a.id] || 0); })).join(' · '); }   // Toi 2 · Maya 1 · Léo 0
+    function marques(pts) { return Object.keys(pts).some(function (k) { return pts[k]; }); }
     function recevoirDefi(m) {
       var a = m[1];
-      if (a === 'go') {   // lancés en même temps : c'est le défi de l'hôte qui compte
-        if (defi && defi.moi && defi.phase !== 'jeu' && defi.t < 4 && D.role === 'i') nettoyerDefi();
+      if (a === 'go') {   // deux défis lancés en même temps : c'est celui du plus petit rang qui compte
+        if (defi && defi.phase !== 'jeu' && defi.t < 4 && rang(ami.id) < rang(defi.d.par)) nettoyerDefi();
         return lancer(m[2], false);
       }
       if (a === 'stop') { if (defi) { nettoyerDefi(); dire('Le défi est arrêté', '#ffd34d'); } return; }
       if (!defi) return;
-      if (a === 'non') { nettoyerDefi(); return dire('😕 ' + nomAmi() + ' est trop loin pour ce défi : rejoins-le d\'abord', '#ffd34d'); }
-      if (a === 'res') { if (D.role === 'i') resultat(m[2] === 'h' || m[2] === 'i' ? m[2] : '', traduire(m[3])); return; }
+      if (a === 'non') {
+        if (!defi.moi || ++defi.non < presents().length) return dire('😕 ' + nomAmi() + ' ne peut pas jouer ce défi', '#ffd34d');
+        envoyer(['d', 'stop']); nettoyerDefi(); return dire('😕 ' + nomTous() + (presents().length > 1 ? ' sont trop loin pour ce défi' : ' est trop loin pour ce défi : rejoins-le d\'abord'), '#ffd34d');
+      }
+      if (a === 'res') { if (ami.id === 'h') resultat(m[2] === D.moi || amis[m[2]] ? m[2] : '', traduire(m[3])); return; }
       if (defi.phase !== 'jeu') return;
-      if (a === 'fin' && D.role === 'h' && defi.type === 'course') return trancher('i');                                // course : l'invité est arrivé
-      if (a === 'trouve' && D.role === 'h' && defi.type === 'cache' && defi.role === 'cache') return trancher('i', 'trouve');
-      if (a === 'et?' && D.role === 'h' && defi.type === 'etoiles') return prendreEtoile(m[2] | 0, 'i');
-      if (a === 'et' && D.role === 'i' && defi.type === 'etoiles') return etoilePrise(m[2] | 0, m[3] === 'h' ? 'h' : 'i');
+      if (a === 'fin' && D.role === 'h' && defi.type === 'course') return trancher(ami.id);                                // course : cet invité est arrivé
+      if (a === 'trouve' && D.role === 'h' && defi.type === 'cache' && ami.id !== defi.d.par) return trancher(ami.id, 'trouve');
+      if (a === 'et?' && D.role === 'h' && defi.type === 'etoiles') return prendreEtoile(m[2] | 0, ami.id);
+      if (a === 'et' && ami.id === 'h' && defi.type === 'etoiles') return etoilePrise(m[2] | 0, m[3] === D.moi || amis[m[3]] ? m[3] : 'h');
     }
     // les raisons voyagent en mots-clés : chacun les lit de son côté ("tu" ou le prénom de l'ami)
     function traduire(c) { return c === 'trouve' || c === 'temps' ? c : c === 'tard' ? 'Personne n\'est arrivé à temps' : ''; }
@@ -778,18 +838,19 @@
       defi.pris[i] = qui; var o = defi.objets[i];
       try { g.effects.burst(o.position.clone(), [0xffd34d, 0xfff6c2], 16, 4, .7, .14); } catch (e) { }
       g.scene.remove(o); defi.objets[i] = null;
-      defi.pts[qui === D.role ? 0 : 1]++; if (qui === D.role) son('coin', .8);
-      var reste = defi.objets.filter(Boolean).length;
-      if (D.role === 'h' && (!reste || Math.abs(defi.pts[0] - defi.pts[1]) > reste)) finEtoiles();
+      defi.pts[qui] = (defi.pts[qui] || 0) + 1; if (qui === D.moi) son('coin', .8);
+      var reste = defi.objets.filter(Boolean).length, c = classement();
+      if (D.role === 'h' && (!reste || c[0][1] - (c[1] ? c[1][1] : 0) > reste)) finEtoiles();
     }
-    function finEtoiles() { var a = defi.pts[0], b = defi.pts[1]; trancher(a === b ? '' : a > b ? 'h' : 'i'); }
+    function classement() { var p = defi.pts; return Object.keys(p).map(function (k) { return [k, p[k]]; }).sort(function (a, b) { return b[1] - a[1]; }); }
+    function finEtoiles() { var c = classement(); trancher(!c.length || c[1] && c[1][1] === c[0][1] ? '' : c[0][0]); }
     function defiTic(dt) {
       var f = defi; if (!f) return;
       if (!ami || D.etat !== 'jeu') return nettoyerDefi();
       f.t += dt;
       var mo = P.vehicle || P;
       if (f.phase === 'compte') {   // 5 secondes sur place, puis PARTEZ
-        mo.pos.set(f.cale[0], f.cale[1], f.cale[2]); if (mo.vel) mo.vel.set(0, 0, 0); if (typeof mo.vy === 'number') mo.vy = 0; if (mo !== P) P.pos.copy(mo.pos);
+        mo.pos.set(f.cale[0], f.cale[1], f.cale[2]); if (mo.vel) mo.vel.set(0, 0, 0); if (Object.prototype.hasOwnProperty.call(mo, 'vy')) mo.vy = 0; if (mo !== P) P.pos.copy(mo.pos);
         var n = Math.ceil(5 - f.t);
         if (n !== f.dernier && n > 0 && n <= 3) { f.dernier = n; dire(String(n), '#ffe066', true); son('coin', .5); }
         if (f.t >= 5) { f.phase = 'jeu'; f.t = 0; dire(f.type === 'course' ? '🏁 PARTEZ !' : '⭐ C\'EST PARTI !', '#5bd75b', true); son('quiz', .8); }
@@ -814,26 +875,27 @@
         if (yeux) {
           if (f.role === 'cherche') {
             mo.pos.set(f.cale[0], f.cale[1], f.cale[2]); if (mo.vel) mo.vel.set(0, 0, 0);
-            if (nuit) { nuit.classList.add('on'); nuit.innerHTML = '🙈<br>' + nomAmi() + ' se cache…<br>' + Math.max(0, Math.ceil(25 - f.t)); }
+            if (nuit) { nuit.classList.add('on'); nuit.innerHTML = '🙈<br>' + (amis[f.d.par] ? amis[f.d.par].nom : 'Ton ami') + ' se cache…<br>' + Math.max(0, Math.ceil(25 - f.t)); }
           }
-          if (f.t >= 25) { f.phase = 'jeu'; f.t = 0; if (nuit) nuit.classList.remove('on'); dire(f.role === 'cherche' ? '👀 Ouvre les yeux : trouve ' + nomAmi() + ' !' : '🤫 ' + nomAmi() + ' te cherche… ne bouge plus !', '#c79bff', true); son('quiz', .8); }
+          if (f.t >= 25) { f.phase = 'jeu'; f.t = 0; if (nuit) nuit.classList.remove('on'); dire(f.role === 'cherche' ? '👀 Ouvre les yeux : trouve ' + (amis[f.d.par] ? amis[f.d.par].nom : 'ton ami') + ' !' : '🤫 ' + (presents().length > 1 ? 'On' : nomAmi()) + ' te cherche… ne bouge plus !', '#c79bff', true); son('quiz', .8); }
           return;
         }
-        var d = ami.points.length ? Math.hypot(P.pos.x - ami.points[ami.points.length - 1].x, P.pos.y - ami.points[ami.points.length - 1].y, P.pos.z - ami.points[ami.points.length - 1].z) : 999;
+        var lui = amis[f.d.par], d = 999;   // celui qui cherche : distance à celui qui se cache ; celui qui se cache : distance au plus proche
+        (f.role === 'cherche' ? [lui] : presents()).forEach(function (a) { var q = a && a.monde === I.world && a.points[a.points.length - 1]; if (q) d = Math.min(d, Math.hypot(P.pos.x - q.x, P.pos.y - q.y, P.pos.z - q.z)); });
         f.chaud = d < 8 ? '🌋 Brûlant !' : d < 18 ? '🔥 Chaud' : d < 35 ? '🌤️ Tiède' : '❄️ Froid';
         f.reste = Math.max(0, 120 - f.t);
-        if (f.role === 'cherche' && !f.arrive && d < 3.2 && ami.monde === I.world) { f.arrive = true; if (D.role === 'h') trancher('h', 'trouve'); else envoyer(['d', 'trouve']); }
+        if (f.role === 'cherche' && !f.arrive && d < 3.2) { f.arrive = true; if (D.role === 'h') trancher('h', 'trouve'); else envoyer(['d', 'trouve']); }
         if (f.role === 'cache' && Math.hypot(P.pos.x - f.d.o[0], P.pos.z - f.d.o[2]) > 75 && !f.loin) { f.loin = true; dire('↩️ Tu es trop loin : reviens te cacher plus près !', '#ffd34d', true); }
         if (f.role === 'cache' && Math.hypot(P.pos.x - f.d.o[0], P.pos.z - f.d.o[2]) < 70) f.loin = false;
-        if (D.role === 'h' && f.t > 120) trancher(f.role === 'cache' ? 'h' : 'i', 'temps');
+        if (D.role === 'h' && f.t > 120) trancher(f.d.par, 'temps');
       }
     }
     // texte du résultat du cache-cache, selon qui lit
     var resultat0 = resultat;
     resultat = function (qui, pourquoi) {
       if (defi && defi.type === 'cache' && (pourquoi === 'trouve' || pourquoi === 'temps')) {
-        var moi = qui === D.role;
-        pourquoi = pourquoi === 'trouve' ? (moi ? 'Tu as trouvé ' + nomAmi() + ' !' : nomAmi() + ' t\'a trouvé !') : (moi ? nomAmi() + ' ne t\'a pas trouvé : super cachette !' : 'Le temps est écoulé : ' + nomAmi() + ' était trop bien caché');
+        var moi = qui === D.moi, n = function (id) { return amis[id] ? amis[id].nom : 'ton ami'; }, c = defi.d.par;
+        pourquoi = pourquoi === 'trouve' ? (moi ? 'Tu as trouvé ' + n(c) + ' !' : n(qui) + (c === D.moi ? ' t\'a trouvé !' : ' a trouvé ' + n(c) + ' !')) : (moi ? 'Personne ne t\'a trouvé : super cachette !' : 'Le temps est écoulé : ' + n(c) + ' était trop bien caché');
       }
       resultat0(qui, pourquoi);
     };
@@ -842,36 +904,38 @@
        CONNEXION
        ===================================================================== */
     function messageFin(raison) {
-      return { parti: '👋 ' + nomAmi() + ' est parti. Le duo est terminé.', inconnu: 'Ce code ne marche pas. Vérifie les 4 dessins avec ton ami.', attendre: 'Trop d\'essais : attends quelques minutes.',
-        serveur: 'La connexion ne marche pas. Vérifie Internet et réessaie.', version: 'Vous n\'avez pas la même version du jeu : fermez et rouvrez le jeu tous les deux.', perdu: '📡 La connexion avec ' + nomAmi() + ' est perdue.', moi: 'Tu as quitté le duo.' }[raison] || 'Le duo est terminé.';
+      return { parti: '👋 ' + nomAmi() + ' est parti. La partie à plusieurs est terminée.', plein: 'Cette partie est complète : vous êtes déjà 4.', inconnu: 'Ce code ne marche pas. Vérifie les 4 dessins avec ton ami.', attendre: 'Trop d\'essais : attends quelques minutes.',
+        serveur: 'La connexion ne marche pas. Vérifie Internet et réessaie.', version: 'Vous n\'avez pas la même version du jeu : fermez et rouvrez tous le jeu.', perdu: '📡 La connexion avec ' + nomAmi() + ' est perdue.', moi: 'Tu as quitté la partie à plusieurs.' }[raison] || 'La partie à plusieurs est terminée.';
     }
     function arreter(raison) {
       try { console.info('[duo-fin]', D.role, D.etat, D.mode, raison); } catch (e) { }
-      var etait = D.etat, texte = etait === 'attente' && raison === 'parti' ? 'Ce code a expiré : demande un nouveau code.' : messageFin(raison);
+      if (amis.h) ami = amis.h; var etait = D.etat, texte = etait === 'attente' && raison === 'parti' ? 'Ce code a expiré : demande un nouveau code.' : messageFin(raison);
       if (D.lien) { var l = D.lien; D.lien = null; l.fermer(); }
-      nettoyerDefi(); lacherVehicule();
+      nettoyerDefi();
       reperes.forEach(function (r) { g.scene.remove(r.g); }); reperes.length = 0;
       if (M && etait === 'jeu') M.fin();
-      mondeT = 0; mondeRecu = null; enAttente = [];
-      oublierAmi();
+      mondeT = 0; mondeRecu = null; enAttente = []; installe = false;
+      tous().forEach(oublier); ami = null;
       if (visite) { D.etat = 'off'; hud(); return rentrerChezMoi(texte); }
-      D.etat = 'off'; D.role = ''; D.mode = ''; fileBlocs.length = 0; amiPret = moiPret = mondeEnvoye = false; dernierProfil = '';
-      if (etait === 'jeu' || etait === 'lie') { if (raison !== 'moi') annonce('MODE DUO', texte, '', '#ffd34d'); else dire(texte, '#ffd34d'); }
+      D.etat = 'off'; D.role = ''; D.moi = ''; fileBlocs.length = 0; moiPret = false; dernierProfil = '';
+      if (etait === 'jeu' || etait === 'lie') { if (raison !== 'moi') annonce('À PLUSIEURS', texte, '', '#ffd34d'); else dire(texte, '#ffd34d'); }
       ecran.fin(raison, texte, etait);
       hud();
     }
     function demarrer(role, code) {
       if (D.lien || visite) return;
-      D.role = role; D.etat = role === 'h' ? 'attente' : 'entree'; score = [0, 0];
+      D.role = role; D.etat = role === 'h' ? 'attente' : 'entree'; score = {}; D.moi = role === 'h' ? 'h' : '';
       D.lien = creerLien({
         code: function (c, local) { ecran.code(c, local); },
-        trouve: function () { ecran.etat('🔗 ' + (role === 'h' ? 'Ton ami arrive…' : 'Code trouvé ! Connexion…')); },
-        ouvert: function (mode) {
-          D.mode = mode; D.etat = 'lie'; ami = nouvelAmi(); amiPret = false; mondeEnvoye = false; moiPret = role === 'i' || enJeu();
-          envoyer(['h', { v: VERSION, pret: moiPret, p: profil() }]);
+        trouve: function () { ecran.etat('🔗 ' + (role === 'h' ? 'Un ami arrive…' : 'Code trouvé ! Connexion…')); },
+        ouvert: function (id) {   // la liaison avec ce joueur marche
+          D.moi = D.lien.moi; if (D.etat !== 'jeu') { D.etat = 'lie'; moiPret = role === 'i' || enJeu(); }
+          var a = nouvelAmi(id); if (!ami) ami = a;
+          envoyer(['h', { v: VERSION, pret: moiPret, p: profil() }], role === 'h' ? id : null);
           ecran.relie();
         },
         message: recevoir,
+        parti: function (id) { retirer(id, 'parti'); if (!tous().length) arreter('parti'); },
         ferme: function (raison) { D.lien = null; arreter(raison); }
       });
       if (role === 'h') D.lien.creer(); else D.lien.rejoindre(code);
@@ -883,37 +947,57 @@
       try { sessionStorage.setItem('mc-duo-code', JSON.stringify(code)); } catch (e) { ecran.erreur('Reviens à l\'écran titre (recharge la page), puis entre le code.'); return; }
       g.saver.blocked = true; location.reload();
     }
-    function commencer() {   // l'hôte est dans sa partie : il l'envoie
-      if (D.etat !== 'lie' || !moiPret || !amiPret) return;
-      if (D.role === 'h' && !mondeEnvoye) { mondeEnvoye = true; mondeT = performance.now(); envoyerMonde(); enDuo(); }
+    function commencer() {   // l'hôte est dans sa partie : il l'envoie à chaque invité prêt
+      if (D.role !== 'h' || D.etat === 'off' || !moiPret) return;
+      tous().forEach(function (a) {
+        if (a.la || !a.pret) return;
+        var deja = presents(); envoyerMonde(a); a.la = true;
+        deja.forEach(function (b) { envoyer(['n', b.id, b.profil], a.id); envoyer(['n', a.id, a.profil], b.id); });   // les invités font connaissance
+        avec(a, function () { construire(); if (D.etat !== 'jeu') enDuo(); else { envoyerProfil(true); bienvenue(); } });
+      });
     }
+    function bienvenue() { dire('👋 ' + nomAmi() + ' arrive ! Vous êtes ' + (presents().length + 1), ami.couleur, true); son('victory', .6); ecran.relie(); hud(); }
     function enDuo() {
-      D.etat = 'jeu'; fileBlocs.length = 0; dernierProfil = ''; envoyerProfil(true); construire();
+      D.etat = 'jeu'; fileBlocs.length = 0; dernierProfil = ''; if (D.role === 'i') ami.la = true; envoyerProfil(true); construire();
       if (M) M.debut();
-      annonce('👫 MODE DUO', D.role === 'h' ? nomAmi() + ' est arrivé dans ton monde !' : 'Te voilà dans le monde de ' + nomAmi() + ' !',
-        g.touch ? 'Vous faites les missions ensemble · 🚀 pour le rejoindre' : 'Vous faites les missions ensemble · P : le rejoindre · U : coucou · Pause : les défis', '#7fe6ff');
+      annonce('👫 À PLUSIEURS', D.role === 'h' ? nomAmi() + ' est arrivé dans ton monde !' : 'Te voilà dans le monde de ' + nomAmi() + ' !',
+        g.touch ? 'Vous faites les missions ensemble · 🚀 pour rejoindre un ami' : 'Vous faites les missions ensemble · P : rejoindre · U : coucou · Pause : les défis', '#7fe6ff');
       son('victory', .7); ecran.relie(); hud();
     }
     var installe = false;
-    function recevoir(m) {
-      var t = m[0]; if (!ami) return;
-      ami.vu = performance.now();
+    function recevoir(m, de) {   // qui parle ? puis traiter()
+      var a = amis[de], x; if (!a) return; a.vu = performance.now();
+      if (D.role === 'h') {
+        if (m[0] === '>') {
+          x = m[2]; if (!Array.isArray(x) || PRIVE[x[0]]) return;
+          if (m[1] !== 'h') { if (a.la && amis[m[1]] && amis[m[1]].la && m[1] !== de) D.lien.envoyer(m[1], ['@', de, x]); return; }
+          m = x;
+        } else if (a.la && !PRIVE[m[0]]) tous().forEach(function (b) { if (b !== a && b.la) D.lien.envoyer(b.id, ['@', de, m]); });
+        return avec(a, function () { traiter(m); });
+      }
+      if (D.etat === 'lie' && installe && m[0] !== 'h' && m[0] !== 'b' && m[0] !== 'k') { if (enAttente.length < 6000) enAttente.push([m, de]); return; }   // je m'installe : je lirai tout ça juste après
+      if (m[0] === 'n') { if (INVITES.indexOf(m[1]) < 0 || m[1] === D.moi || D.etat !== 'jeu') return; x = amis[m[1]] || nouvelAmi(m[1]); x.la = true; return avec(x, function () { lireProfil(m[2]); construire(); bienvenue(); envoyer(['p', profil()], x.id); }); }
+      if (m[0] === 'x') return retirer(m[1], 'parti');
+      if (m[0] === '@') { x = amis[m[1]]; if (!x || !Array.isArray(m[2]) || PRIVE[m[2][0]]) return; x.vu = a.vu; return avec(x, function () { traiter(m[2]); }); }
+      avec(a, function () { traiter(m); });
+    }
+    function traiter(m) {
+      var t = m[0];
       if (t === 's') { if (D.etat === 'jeu') lireEtat(m); return; }
       if (t === 'S') { if (D.etat === 'jeu' && Array.isArray(m[1])) m[1].slice(0, 12).forEach(function (x) { if (Array.isArray(x)) lireEtat(x); }); return; }
       if (t === 'k') return;
       if (t === 'h') {
         var h = m[1] || {};
-        if (h.v !== VERSION) return arreter('version');
-        if (D.role === 'h' && D.etat === 'jeu') { if (h.attend && performance.now() - mondeT > 8000) { mondeT = performance.now(); envoyerMonde(); } return; }   // le monde s'est perdu en route : je le renvoie
-        amiPret = !!h.pret; lireProfil(h.p); ecran.relie(); commencer(); return;
+        if (h.v !== VERSION) { if (D.role === 'h' && tous().length > 1) { D.lien.renvoyer(ami.id); return retirer(ami.id, 'parti'); } return arreter('version'); }
+        if (ami.la && D.role === 'h') { if (h.attend && performance.now() - ami.mondeT > 8000) envoyerMonde(ami); return; }   // le monde s'est perdu en route : je le renvoie
+        ami.pret = !!h.pret; lireProfil(h.p); ecran.relie(); commencer(); return;
       }
       if (t === 'p') return lireProfil(m[1]);
-      if (t === 'b') return arreter('parti');
+      if (t === 'b') { if (D.role !== 'h') return arreter('parti'); var parti = ami.id; D.lien.renvoyer(parti); retirer(parti, 'parti'); if (!tous().length) arreter('parti'); return; }
       if (D.role === 'i' && D.etat === 'lie') {   // j'arrive chez mon ami
         if (t === 'w0') { if (!vierge() || !ent(m[1]) || m[1] < 1 || m[1] * 9000 > MAX_MONDE) return arreter('serveur'); mondeRecu = []; mondeRecu.total = m[1]; mondeT = performance.now(); ecran.etat('🌍 Le monde de ' + nomAmi() + ' arrive…'); return; }
         if (t === 'w' && mondeRecu && typeof m[1] === 'string' && m[1].length <= 9000 && mondeRecu.length < mondeRecu.total) { mondeRecu.push(m[1]); mondeT = performance.now(); if (mondeRecu.length % 10 === 0) ecran.etat('🌍 Le monde de ' + nomAmi() + ' arrive… ' + Math.round(mondeRecu.length / mondeRecu.total * 100) + ' %'); return; }
         if (t === 'w1' && mondeRecu) { if (mondeRecu.length !== mondeRecu.total) { mondeRecu = null; return; } var texte = mondeRecu.join(''); mondeRecu = null; ecran.etat('🌍 Le monde de ' + nomAmi() + ' se prépare…'); mondeT = 0; installe = true; setTimeout(function () { installe = false; if (D.etat === 'lie') arriver(texte, m[1]); }, 60); return; }
-        if (installe && enAttente.length < 3000 && (t === 'e' || t === 'f' || t === 'q' || t === 'mi' || t === 'r' || t === 's' || t === 'S' || t === 'na')) enAttente.push(m);
         return;
       }
       if (D.etat !== 'jeu') return;
@@ -925,12 +1009,14 @@
       }
       else if (t === 'f') recevoirMeubles(m[1], m[2]);
       else if (t === 'm') recevoirSigne(m[1] | 0);
-      else if (t === 'g' && nb(m[1]) && nb(m[2]) && nb(m[3])) { if (m[4] === I.world) { repere(m[1], m[2], m[3], false); dire('📍 ' + nomAmi() + ' te montre un endroit : suis le rayon bleu !', '#7fe6ff'); son('coin', .5); } }
+      else if (t === 'g' && nb(m[1]) && nb(m[2]) && nb(m[3])) { if (m[4] === I.world) { repere(m[1], m[2], m[3], false); dire('📍 ' + nomAmi() + ' te montre un endroit : suis le rayon de lumière !', ami.couleur); son('coin', .5); } }
       else if (t === 't') { ami.tirs++; if (ami.visible && ami.dist < 60 && typeof m[1] === 'string' && K.armes[m[1]]) { try { tmp.set(ami.x - Math.sin(ami.yaw) * .9, ami.y + 1.35, ami.z - Math.cos(ami.yaw) * .9); g.effects.muzzle(tmp); g.audio.play('shot', { weapon: m[1], vol: Math.max(.08, .6 * (1 - ami.dist / 60)) }); } catch (e) { } } }
-      else if (t === 'j' && nb(m[1])) { if (D.role === 'i') I.dayT = m[1]; }
+      else if (t === 'j' && nb(m[1])) { if (ami.id === 'h') I.dayT = m[1]; }
       else if (t === 'qe' && typeof m[1] === 'string' && /^[a-z0-9_]{1,20}$/.test(m[1]) && window.MCEpoques && MCEpoques.recu) MCEpoques.recu(m[1], m[2], D.role);   // l'avancement d'une époque (epoques.js)
       else if (t === 'd') recevoirDefi(m);
     }
+
+    function pres(a) { return a.visible && !a.pause && !a.aTerre && a.dist < PRES; }
 
     /* =====================================================================
        À CHAQUE CALCUL DU JEU
@@ -939,9 +1025,10 @@
       tic++;
       if (D.etat === 'off' || D.etat === 'attente' || D.etat === 'entree') return;
       var maintenant = performance.now();
-      if (ami && maintenant - ami.vu > PERDU) return arreter('perdu');
+      if (D.role === 'i') { if (amis.h && maintenant - amis.h.vu > PERDU) { ami = amis.h; return arreter('perdu'); } }
+      else { tous().forEach(function (a) { if (maintenant - a.vu > PERDU) { D.lien.renvoyer(a.id); retirer(a.id, 'perdu'); } }); if (!tous().length) return arreter('parti'); }
       var pret = D.role === 'i' || enJeu();
-      if (pret !== moiPret) { moiPret = pret; envoyer(['h', { v: VERSION, pret: pret, p: profil() }]); commencer(); }
+      if (pret !== moiPret) { moiPret = pret; tous().forEach(function (a) { if (!a.la) envoyer(['h', { v: VERSION, pret: pret, p: profil() }], D.role === 'h' ? a.id : null); }); commencer(); }
       if (D.etat !== 'jeu') return;
       var jeu = I.mode === 'playing';
       gestes(dt); if (tic % ENVOI === 0 && I.mode !== 'menu') envoyerEtat();   // même pendant une scène ou une annonce : l'ami doit savoir où je suis
@@ -950,9 +1037,12 @@
       if (tic % 90 === 0) envoyerMeubles();
       if (tic % 1200 === 0 && D.role === 'h') envoyer(['j', r3(I.dayT || 0)]);
       if (jeu && P.stats && P.stats.shots !== tirs) { tirs = P.stats.shots; if (I.time - tirT > .09) { tirT = I.time; envoyer(['t', P.item]); } }
+      if (tic % 15 === 0) choisirAmi();
+      // d'abord ceux qui marchent ou conduisent, ensuite les passagers, assis dans un véhicule déjà à sa place
+      var la = presents(), pied = la.filter(function (a) { return !(a.bits & 16); }), assis = la.filter(function (a) { return a.bits & 16; });
+      pied.concat(assis).forEach(function (a) { avec(a, function () { if (a.modele) try { habiller(); placerAmi(dt); } catch (e) { if (!a.panne) { a.panne = 1; console.warn('[duo] placer', e); } } }); });
       if (ami) {
-        if (ami.modele) { habiller(); placerAmi(dt); }
-        if (jeu && ami.visible && !ami.pause && !ami.aTerre && ami.dist < PRES && P.hp > 0 && !defi && !(M && M.aTerre())) P.heal(SOIN * dt);
+        if (jeu && P.hp > 0 && !defi && !(M && M.aTerre()) && la.some(pres)) P.heal(SOIN * dt);
         if (M) M.tac(dt);
       }
       for (var r = reperes.length - 1; r >= 0; r--) { var o = reperes[r]; o.t -= dt; o.g.visible = o.monde === I.world; if (o.t <= 0) { g.scene.remove(o.g); reperes.splice(r, 1); } }
@@ -962,15 +1052,17 @@
     // tant qu'on n'est pas installés : on se redit bonjour, au cas où un message se serait perdu en changeant de liaison
     var lieT = 0;
     setInterval(function () {
-      if (D.etat !== 'lie') { lieT = 0; return; }
-      var t = performance.now(); if (!lieT) lieT = t;
-      if (D.role === 'i' && ami && t - Math.max(ami.vu, lieT) > 60000) return arreter('serveur');
+      if (D.etat === 'off') { lieT = 0; return; }
+      var t = performance.now();
+      if (D.role === 'h') { tous().forEach(function (a) { if (!a.la) envoyer(['h', { v: VERSION, pret: moiPret, p: profil() }], a.id); }); return; }
+      if (D.etat !== 'lie') { lieT = 0; return; } if (!lieT) lieT = t;
+      if (amis.h && t - Math.max(amis.h.vu, lieT) > 60000) return arreter('serveur');
       if (installe) return; if (mondeRecu && t - mondeT > 20000) mondeRecu = null;
-      if (t - lieT > 2500) envoyer(['h', { v: VERSION, pret: moiPret, p: profil(), attend: D.role === 'i' && !mondeRecu }]);
+      if (t - lieT > 2500) envoyer(['h', { v: VERSION, pret: moiPret, p: profil(), attend: !mondeRecu }]);
     }, 3000);
     var pas0 = g.step;
     g.step = function (dt) { pas0.call(this, dt); try { tac(dt); } catch (e) { console.warn('[duo]', e); } };
-    K.on('player:ko', function () { if (D.etat === 'jeu' && ami) g.later(3, function () { if (D.etat === 'jeu') dire(g.touch ? '🚀 Touche 🚀 pour retrouver ' + nomAmi() : '🚀 Appuie sur P pour retrouver ' + nomAmi(), '#7fe6ff'); }); });
+    K.on('player:ko', function () { if (D.etat === 'jeu' && ami) g.later(3, function () { if (D.etat === 'jeu') dire(g.touch ? '🚀 Touche 🚀 pour retrouver ' + nomTous() : '🚀 Appuie sur P pour retrouver ' + nomTous(), '#7fe6ff'); }); });
     addEventListener('pagehide', function () { if (visite && !g.saver.blocked) g.saver.save(); if (D.lien) { envoyer(['b']); D.lien.fermer(); } });
 
     /* =====================================================================
@@ -989,26 +1081,28 @@
     });
     nuit = document.createElement('div'); nuit.id = 'mc-duo-nuit'; document.body.appendChild(nuit);
     var hudTexte = '';
+    function ligne(a) {   // un joueur dans le petit panneau
+      var secret = defi && defi.type === 'cache' && defi.role === 'cherche' && defi.d.par === a.id, h = '<div class="j"><b style="color:' + a.couleur + '">' + (a.nom || 'Ton ami') + '</b>';
+      if (a.monde !== I.world) h += '<small>est dans ' + (MONDES.hasOwnProperty(a.monde) ? MONDES[a.monde] : window.MCMondes && MCMondes.nom(a.monde) || 'un monde secret') + '</small>';
+      else if (a.visible && !secret) {
+        var dx = a.x - P.pos.x, dz = a.z - P.pos.z, y = P.yaw, devant = dx * -Math.sin(y) + dz * -Math.cos(y), droite = dx * Math.cos(y) + dz * -Math.sin(y);
+        h += ' <span class="fl" style="transform:rotate(' + Math.round(Math.atan2(droite, devant) * 180 / Math.PI) + 'deg)">⬆</span> ' + Math.round(a.dist) + ' m';
+        if (a.pause) h += '<small>⏸ en pause</small>'; else if (performance.now() - a.vu > SILENCE) h += '<small>💤 ne répond plus…</small>';
+      }
+      return h + (M && !defi ? M.ligne(a) : '') + '</div>';
+    }
     function hud() {
-      var h = '';
-      if (D.etat === 'jeu' && ami && I.mode !== 'menu') {
-        var secret = defi && defi.type === 'cache' && defi.role === 'cherche';
-        h = '<b>👫 ' + nomAmi() + '</b>';
-        if (ami.monde !== I.world) h += '<small>est dans ' + (MONDES.hasOwnProperty(ami.monde) ? MONDES[ami.monde] : window.MCMondes && MCMondes.nom(ami.monde) || 'un monde secret') + '</small>';
-        else if (ami.visible && !secret) {
-          var dx = ami.x - P.pos.x, dz = ami.z - P.pos.z, y = P.yaw;
-          var devant = dx * -Math.sin(y) + dz * -Math.cos(y), droite = dx * Math.cos(y) + dz * -Math.sin(y);
-          h += ' <span class="fl" style="transform:rotate(' + Math.round(Math.atan2(droite, devant) * 180 / Math.PI) + 'deg)">⬆</span> ' + Math.round(ami.dist) + ' m';
-          if (ami.pause) h += '<small>⏸ en pause</small>'; else if (performance.now() - ami.vu > SILENCE) h += '<small>💤 ne répond plus…</small>';
-          else if (ami.dist < PRES && !defi && P.hp < 99) h += '<small>💞 Ensemble : vos cœurs remontent</small>';
-        }
+      var h = '', la = presents();
+      if (D.etat === 'jeu' && la.length && I.mode !== 'menu') {
+        h = la.map(ligne).join('');
+        if (!defi && P.hp < 99 && la.some(pres)) h += '<small>💞 Ensemble : vos cœurs remontent</small>';
         if (M && !defi) h += M.panneau();
-        if (score[0] || score[1]) h += '<small>🏆 Toi ' + score[0] + ' - ' + score[1] + ' ' + nomAmi() + '</small>';
+        if (marques(score)) h += '<small>🏆 ' + tableau(score) + '</small>';
         if (defi) {
           var d = NOMS[defi.type];
           if (defi.phase === 'jeu') {
             if (defi.type === 'course') d += ' : ' + Math.round(defi.reste || 0) + ' m';
-            else if (defi.type === 'etoiles') d += ' : toi ' + defi.pts[0] + ' · ' + nomAmi() + ' ' + defi.pts[1];
+            else if (defi.type === 'etoiles') d += '<br>' + tableau(defi.pts);
             else d += ' : ' + Math.ceil(defi.reste || 0) + ' s' + (defi.role === 'cherche' ? ' · ' + (defi.chaud || '') : '');
           }
           h += '<div class="defi">' + d + '</div>';
@@ -1029,16 +1123,16 @@
     /* ----- l'écran "Jouer à 2" ----- */
     var ecran = (function () {
       var el = document.createElement('div'); el.id = 'mc-duo'; el.className = 'screen hidden';
-      el.innerHTML = '<div class="card"><h1 class="title">JOUER À 2</h1>' +
-        '<div class="dz" data-z="accueil"><p>Joue avec <b>un ami ou quelqu\'un de ta famille</b>, chacun sur son appareil.<br>Vous faites <b>les missions ensemble</b>, vous construisez et vous vous lancez des défis !</p>' +
-          '<p class="err" data-err0></p><button class="btn" data-a="inviter">🏠 J\'INVITE UN AMI</button><br><button class="btn alt" data-a="code">🔑 J\'AI LE CODE D\'UN AMI</button>' +
-          '<div class="regles">🔒 Seul celui qui connaît ton code peut venir, et vous n\'êtes jamais plus de 2.<br>💬 Pas de messages écrits : seulement des signes (coucou, bravo, viens voir…).<br>🏠 On joue la partie de celui qui invite. L\'autre vient avec ses armes et sa tenue, puis retrouve sa partie avec ce qu\'il a gagné.</div></div>' +
-        '<div class="dz" data-z="inviter"><p>Dis ces <b>4 dessins</b> à ton ami, dans l\'ordre :</p><div class="code" data-code></div><p class="etat" data-etat></p><p data-local class="hidden" style="font-size:15px">🧪 Essai sans Internet : ouvre le jeu dans une <b>deuxième fenêtre de ce navigateur</b> et choisis « J\'ai le code d\'un ami ».</p></div>' +
+      el.innerHTML = '<div class="card"><h1 class="title">JOUER À PLUSIEURS</h1>' +
+        '<div class="dz" data-z="accueil"><p>Joue <b>jusqu\'à 4</b> avec tes amis ou ta famille, chacun sur son appareil.<br>Vous faites <b>les missions ensemble</b>, vous construisez et vous vous lancez des défis !</p>' +
+          '<p class="err" data-err0></p><button class="btn" data-a="inviter">🏠 J\'INVITE MES AMIS</button><br><button class="btn alt" data-a="code">🔑 J\'AI LE CODE D\'UN AMI</button>' +
+          '<div class="regles">🔒 Seuls ceux qui connaissent ton code peuvent venir, et vous n\'êtes jamais plus de 4.<br>💬 Pas de messages écrits : seulement des signes (coucou, bravo, viens voir…).<br>🏠 On joue la partie de celui qui invite. Les autres viennent avec leurs armes et leur tenue, puis retrouvent leur partie avec ce qu\'ils ont gagné.</div></div>' +
+        '<div class="dz" data-z="inviter"><p>Dis ces <b>4 dessins</b> à tes amis, dans l\'ordre (le même code pour tous) :</p><div class="code" data-code></div><p class="etat" data-etat></p><p data-local class="hidden" style="font-size:15px">🧪 Essai sans Internet : ouvre le jeu dans une <b>deuxième fenêtre de ce navigateur</b> et choisis « J\'ai le code d\'un ami ».</p></div>' +
         '<div class="dz" data-z="code"><p>Touche les <b>4 dessins</b> que ton ami te dit, dans l\'ordre :</p><div class="code" data-saisie></div><div class="grille" data-grille></div><p class="err" data-err></p><button class="btn alt petit" data-a="effacer">⌫ Effacer</button></div>' +
         '<div class="dz" data-z="attente"><p class="etat" data-etat2></p></div>' +
-        '<div class="dz" data-z="duo"><p data-qui></p><div class="score" data-score></div><p style="font-size:17px">Lance un défi à ton ami :</p><div class="defis"><button class="btn alt" data-d="course">🏁 Course</button><button class="btn alt" data-d="etoiles">⭐ Chasse aux étoiles</button><button class="btn alt" data-d="cache">🙈 Cache-cache</button></div>' +
-          '<p class="err" data-err2></p><button class="btn alt" data-a="rejoindre">🚀 Rejoindre mon ami</button> <button class="btn alt petit" data-a="stop">✋ Arrêter le défi</button><div class="regles" data-aide></div></div>' +
-        '<div><button class="btn alt petit" data-a="quitter" style="display:none">🚪 Arrêter le duo</button> <button class="btn petit" data-a="retour">◀ Retour</button></div></div>';
+        '<div class="dz" data-z="duo"><p data-qui></p><div data-autres class="autres hidden">Encore de la place ! Le code pour venir : <span data-code2></span></div><div class="score" data-score></div><p style="font-size:17px">Lance un défi :</p><div class="defis"><button class="btn alt" data-d="course">🏁 Course</button><button class="btn alt" data-d="etoiles">⭐ Chasse aux étoiles</button><button class="btn alt" data-d="cache">🙈 Cache-cache</button></div>' +
+          '<p class="err" data-err2></p><span data-rej></span> <button class="btn alt petit" data-a="stop">✋ Arrêter le défi</button><div class="regles" data-aide></div></div>' +
+        '<div><button class="btn alt petit" data-a="quitter" style="display:none">🚪 Quitter la partie</button> <button class="btn petit" data-a="retour">◀ Retour</button></div></div>';
       document.body.appendChild(el);
       var q = function (s) { return el.querySelector(s); }, zone = 'accueil', saisie = [], depuis = 'menu';
       function montrerZone(z) { zone = z; Array.prototype.forEach.call(el.querySelectorAll('.dz'), function (d) { d.classList.toggle('on', d.getAttribute('data-z') === z); }); q('[data-a=quitter]').style.display = D.etat === 'off' ? 'none' : ''; }
@@ -1058,10 +1152,14 @@
       }
       function duo() {
         montrerZone('duo');
-        q('[data-a=stop]').style.display = defi ? '' : 'none'; Array.prototype.forEach.call(el.querySelectorAll('[data-d]'), function (b) { b.style.display = defi ? 'none' : ''; }); q('[data-a=rejoindre]').style.display = defi ? 'none' : '';
-        q('[data-qui]').innerHTML = (D.role === 'h' ? '🏠 <b>' + nomAmi() + '</b> joue dans ton monde.' : '🌍 Tu joues dans le monde de <b>' + nomAmi() + '</b>. Tu retrouveras ta partie en arrêtant le duo.') + (D.mode === 'relais' ? '<br><small>(connexion de secours : ton ami peut bouger avec un petit retard)</small>' : '');
-        q('[data-score]').textContent = score[0] || score[1] ? '🏆 Toi ' + score[0] + ' - ' + score[1] + ' ' + nomAmi() : '';
-        q('[data-aide]').innerHTML = g.touch ? '👋 faire un signe · 📍 montrer un endroit · 🚀 rejoindre ton ami<br>💞 Restez ensemble : vos cœurs remontent plus vite.' : '<kbd>U</kbd> coucou · <kbd>L</kbd> ha ha · <kbd>O</kbd> bravo · <kbd>Y</kbd> « viens voir » (là où tu regardes) · <kbd>P</kbd> rejoindre ton ami<br>💞 Restez ensemble : vos cœurs remontent plus vite, et vous pouvez vous relever.<br>🚗 <kbd>E</kbd> près du véhicule de ton ami : tu montes à côté de lui.';
+        q('[data-a=stop]').style.display = defi ? '' : 'none'; Array.prototype.forEach.call(el.querySelectorAll('[data-d]'), function (b) { b.style.display = defi ? 'none' : ''; });
+        q('[data-rej]').innerHTML = defi ? '' : presents().map(function (a) { return '<button class="btn alt petit" data-a="rejoindre" data-id="' + a.id + '">🚀 Rejoindre ' + (a.nom || 'mon ami') + '</button> '; }).join('');
+        var hote = D.role === 'h', n = presents().length, place = hote && D.lien && D.lien.places() > 0 && D.lien.code;
+        q('[data-qui]').innerHTML = (hote ? '🏠 <b>' + nomTous() + '</b> ' + (n > 1 ? 'jouent' : 'joue') + ' dans ton monde.' : '🌍 Tu joues dans le monde de <b>' + (amis.h ? amis.h.nom : 'ton ami') + '</b>' + (n > 1 ? ' avec ' + presents().filter(function (a) { return a.id !== 'h'; }).map(function (a) { return a.nom; }).join(' et ') : '') + '. Tu retrouveras ta partie en quittant.') + (D.mode === 'relais' ? '<br><small>(connexion de secours : les autres peuvent bouger avec un petit retard)</small>' : '');
+        q('[data-autres]').classList.toggle('hidden', !place);
+        if (place) { D.lien.rouvrir(); q('[data-code2]').innerHTML = D.lien.code.map(function (c) { return '<b>' + ICONES[c][0] + '</b> ' + ICONES[c][1]; }).join(' · '); }
+        q('[data-score]').textContent = marques(score) ? '🏆 ' + tableau(score) : '';
+        q('[data-aide]').innerHTML = g.touch ? '👋 faire un signe · 📍 montrer un endroit · 🚀 rejoindre un ami<br>💞 Restez ensemble : vos cœurs remontent plus vite.' : '<kbd>U</kbd> coucou · <kbd>L</kbd> ha ha · <kbd>O</kbd> bravo · <kbd>Y</kbd> « viens voir » (là où tu regardes) · <kbd>P</kbd> rejoindre un ami<br>💞 Restez ensemble : vos cœurs remontent plus vite, et vous pouvez vous relever.<br>🚗 <kbd>E</kbd> près du véhicule d\'un ami : tu montes avec lui, à plusieurs s\'il y a de la place.';
       }
       function relie() {
         if (el.classList.contains('hidden')) return;
@@ -1069,7 +1167,7 @@
         if (D.etat !== 'lie') return;
         montrerZone('attente');
         var t = '✅ Tu es relié à ' + nomAmi() + ' !';
-        if (!moiPret) t += '<br>Lance ta partie pour commencer.'; else if (!amiPret) t += '<br>' + nomAmi() + ' lance sa partie…'; else t += '<br>🌍 Préparation du monde…';
+        if (!moiPret) t += '<br>Lance ta partie pour commencer.'; else if (ami && !ami.pret) t += '<br>' + nomAmi() + ' lance sa partie…'; else t += '<br>🌍 Préparation du monde…';
         q('[data-etat2]').innerHTML = t;
         if (D.role === 'h' && !moiPret && depuis === 'menu') {   // depuis l'écran titre : on lance la partie tout de suite
           var menu = g.screens.menu, charger = menu.querySelector('[data-load]');
@@ -1084,24 +1182,24 @@
         else if (a === 'code') { saisie = []; majSaisie(); q('[data-err]').textContent = ''; montrerZone('code'); }
         else if (a === 'effacer') { if (D.etat === 'off') { saisie = []; majSaisie(); q('[data-err]').textContent = ''; } }
         else if (a === 'quitter') { if (D.etat !== 'off') { envoyer(['b']); arreter('moi'); if (visite) return el.classList.add('hidden'); } saisie = []; majSaisie(); montrerZone('accueil'); }
-        else if (a === 'rejoindre') { reprendre(); rejoindre(); }
+        else if (a === 'rejoindre') { reprendre(); rejoindre(b.getAttribute('data-id')); }
         else if (a === 'stop') { if (defi) { envoyer(['d', 'stop']); nettoyerDefi(); dire('Le défi est arrêté', '#ffd34d'); } reprendre(); }
         else if (a === 'retour') { if ((zone === 'code' || zone === 'inviter') && D.etat === 'off') montrerZone('accueil'); else fermer(); }
         else if (d) { reprendre(); var r = proposer(d); if (r) dire('😕 ' + r, '#ffd34d'); }
       });
       function reprendre() { el.classList.add('hidden'); if (I.mode === 'paused') g.resume(); }
       // les boutons d'entrée : écran titre et pause
-      var b1 = document.createElement('button'); b1.className = 'btn alt'; b1.innerHTML = '👫 JOUER À 2'; b1.setAttribute('data-duo', '');
+      var b1 = document.createElement('button'); b1.className = 'btn alt'; b1.innerHTML = '👫 JOUER À PLUSIEURS'; b1.setAttribute('data-duo', '');
       var zoneMenu = g.screens.menu.querySelector('.menu-btns'); if (zoneMenu) zoneMenu.appendChild(b1);
       b1.addEventListener('click', function () { ouvrir('menu'); });
-      var b2 = document.createElement('button'); b2.className = 'btn alt'; b2.innerHTML = '👫 Jouer à 2'; b2.setAttribute('data-duo', '');
+      var b2 = document.createElement('button'); b2.className = 'btn alt'; b2.innerHTML = '👫 Jouer à plusieurs'; b2.setAttribute('data-duo', '');
       var carte = g.screens.pause.querySelector('.card'), apres = carte && carte.querySelector('[data-resume]');
       if (carte) { if (apres && apres.nextSibling) carte.insertBefore(b2, apres.nextSibling); else carte.appendChild(b2); }
       b2.addEventListener('click', function () { g.screens.pause.classList.add('hidden'); ouvrir('pause'); });
       // si on reprend le jeu autrement (Échap…), l'écran se ferme
       var reprendre0 = g.resume; g.resume = function () { el.classList.add('hidden'); return reprendre0.apply(this, arguments); };
       return {
-        code: function (c, local) { q('[data-code]').innerHTML = cases(c, 4); q('[data-etat]').textContent = '⏳ J\'attends ton ami… (le code marche 15 minutes)'; q('[data-local]').classList.toggle('hidden', !local); },
+        code: function (c, local) { q('[data-code]').innerHTML = cases(c, 4); q('[data-etat]').textContent = '⏳ J\'attends tes amis… (le code marche 15 minutes, jusqu\'à 3 amis)'; q('[data-local]').classList.toggle('hidden', !local); },
         etat: function (t) { q('[data-etat]').textContent = t; q('[data-etat2]').textContent = t; if (zone === 'code') q('[data-err]').textContent = t; },
         relie: relie,
         erreur: function (t) { saisie = []; majSaisie(); montrerZone('code'); q('[data-err]').textContent = '😕 ' + t; },
@@ -1115,10 +1213,10 @@
       };
     })();
 
-    if (window.MCDuoMissions) M = window.MCDuoMissions(g, K, { D: D, envoyer: envoyer, ami: function () { return ami; }, nomAmi: nomAmi, dire: dire, annonce: annonce, son: son, monstres: K.monstres,
+    if (window.MCDuoMissions) M = window.MCDuoMissions(g, K, { D: D, envoyer: envoyer, ami: function () { return ami; }, amis: presents, avec: avec, nomTous: nomTous, rang: rang, vehicule: vehicule, nomAmi: nomAmi, dire: dire, annonce: annonce, son: son, monstres: K.monstres,
       defi: function () { return !!defi; }, degager: degager, sansEcho: function (f) { distant++; try { f(); } finally { distant--; } } });
 
-    g.duo = { actif: function () { return D.etat === 'jeu'; }, passager: function () { return M ? M.passager() : null; }, etat: function () { return { etat: D.etat, role: D.role, mode: D.mode, ami: ami ? { nom: ami.nom, monde: ami.monde, x: ami.x, y: ami.y, z: ami.z, veh: ami.veh, retard: Math.round(ami.retard + RETARD), visible: ami.visible, dist: ami.dist, pause: ami.pause, aTerre: ami.aTerre, vie: ami.vie } : null, score: score.slice(), defi: defi ? { type: defi.type, phase: defi.phase, role: defi.role || '', pts: defi.pts || null } : null, invite: !!visite, code: D.lien && D.lien.code, missions: M ? M.etat() : null }; },
+    g.duo = { actif: function () { return D.etat === 'jeu'; }, passager: function () { return M ? M.passager() : null; }, placePassager: function () { return M && M.passager() ? M.place() : -1; }, regard: function () { return M ? M.regard() : 0; }, amis: presents, nombre: function () { return D.etat === 'jeu' ? presents().length + 1 : 1; }, etat: function () { return { etat: D.etat, role: D.role, moi: D.moi, mode: D.mode, amis: presents().map(function (a) { return { id: a.id, nom: a.nom, monde: a.monde, x: a.x, y: a.y, z: a.z, veh: a.veh, pv: a.pv, place: a.place, visible: a.visible, dist: a.dist, aTerre: a.aTerre, vie: a.vie }; }), ami: ami ? { nom: ami.nom, monde: ami.monde, x: ami.x, y: ami.y, z: ami.z, veh: ami.veh, retard: Math.round(ami.retard + RETARD), visible: ami.visible, dist: ami.dist, pause: ami.pause, aTerre: ami.aTerre, vie: ami.vie } : null, score: Object.assign({}, score), defi: defi ? { type: defi.type, phase: defi.phase, role: defi.role || '', pts: defi.pts || null } : null, invite: !!visite, code: D.lien && D.lien.code, places: D.lien ? D.lien.places() : 0, missions: M ? M.etat() : null }; },
       inviter: function () { demarrer('h'); }, rejoindre: entrer, quitter: function () { if (D.etat !== 'off') { envoyer(['b']); arreter('moi'); } },
       signe: signe, montrer: montrer, retrouver: rejoindre, defi: proposer,
       // pour les autres fichiers du jeu : est-on deux ici, qui viser, mon rôle, partager un avancement
