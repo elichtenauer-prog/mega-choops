@@ -448,7 +448,7 @@
   function initCotes(rnd) {
     var i, L, r = function (n) { return (rnd() - .5) * n; };
     PLAGES.forEach(function (q, n) {
-      var c = rive(q[0], .5); if (c.l < 5) return; L = []; var y = 0, c1 = VIF[n % 7], c2 = VIF[(n + 3) % 7], yaw = versMer(q[0]), ex = min(2.5, c.l / 2 - 2);
+      var c = rive(q[0], .5); if (c.l < 5 || window.MCSkate && hyp(c.x - MCSkate.X, c.z - MCSkate.Z) < 68) return; L = []; var y = 0, c1 = VIF[n % 7], c2 = VIF[(n + 3) % 7], yaw = versMer(q[0]), ex = min(2.5, c.l / 2 - 2);
       if (q[1] === 'parasols') { for (i = -2; i <= 2; i++) { met(L, mParasol(VIF[(n + i + 7) % 7]), i * 5, y, r(ex), r(1)); met(L, mServiette(VIF[(n + i + 9) % 7]), i * 5 + 1.6, y, r(ex), r(.6)); if (i & 1) met(L, mServiette(c2), i * 5 - 1.6, y, r(ex), r(.6)); } met(L, mBallon(c1), 2.6, y, -ex, 0); met(L, mSeau(c2), -2.4, y, ex, 1); }
       else if (q[1] === 'cabines') { for (i = 0; i < 5; i++) met(L, mCabine(VIF[(i + n) % 7]), i * 2.7 - 5.4, y, 1, 0); met(L, mParasol(c1), -8.5, y, -.5, 0); met(L, mServiette(c2), -8.4, y, -1.6, .2); met(L, mBallon(c2), 8.2, y, -1, 0); }
       else if (q[1] === 'chateau') { met(L, mChateau(), 0, y, 0, .3); met(L, mSeau(c1), 2.2, y, -.6, 0); met(L, mSeau(c2), -2, y, 1, 2); met(L, mParasol(c1), 4.6, y, 1, 0); met(L, mServiette(c2), 5.6, y, -.6, .3); met(L, mPalmier(5, .5), -5, y, 1, 0); met(L, mPalmier(4, -.35), -7, y, 1.8, 1); }

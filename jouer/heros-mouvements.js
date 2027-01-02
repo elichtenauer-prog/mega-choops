@@ -140,6 +140,7 @@
     /* --- l'arme à feu, tenue à deux mains --- */
     this.vise += ((S.vise && gun ? 1 : 0) - this.vise) * vers(dt, S.vise ? 17 : 5.5); if (S.objet !== this.objet) { this.objet = S.objet; this.chg = 0; } this.chg = min(1, this.chg + dt / .32); this.gun = mix(this.gun || 0, gun ? 1 : 0, this.neuf ? 1 : vers(dt, 14)); this.recul = max(0, this.recul - dt * 9); if (S.tir > (this.tirAv || 0) + .05) this.recul = 1; this.tirAv = S.tir;
     if (gun) { this.tenir(S, dt, ph, bouge, course, sprint); doigt[0] = 1.0; doigt[1] = .92; if (S.recharge > 0) doigt[0] = mix(.5, 1.1, sin(S.recharge * PI)); }
+    if (S.surf && S.surf.membres) S.surf.membres(s, doigt); // mains et pieds vraiment posés sur la planche ou le vélo (skate-engins.js)
     /* --- doigts, paupières, cheveux au vent --- */
     ['G', 'D'].forEach(function (k, n) { moi.poing[n] += (doigt[n] - moi.poing[n]) * vers(dt, 16); var c = n ? -1 : 1, d = moi.poing[n]; qe(0, 0, c * d * 1.05, s.q[IX['doigts' + k]]); qe(0, 0, c * d * 1.25, s.q[IX['bouts' + k]]); qe(d * .35, c * -d * .35, c * d * .45, s.q[IX['pouce' + k]]); });
     this.clin -= dt; if (this.clin <= 0) { this.clin = Math.random() < .18 ? .22 : 2 + Math.random() * 3.4; this.clinK = .15; } this.clinK = max(0, this.clinK - dt); var ferme = this.clinK > 0 ? 1 - abs(this.clinK / .15 * 2 - 1) : 0; if (S.mal) ferme = max(ferme, .75);

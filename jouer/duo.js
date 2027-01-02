@@ -434,7 +434,7 @@
       for (var i = 1; i <= 7; i++) if (!nb(m[i])) return;
       if (typeof m[8] !== 'string' || m[8].length > 40) return;
       if (Math.abs(m[2]) > 1e5 || Math.abs(m[4]) > 1e5 || m[3] < -200 || m[3] > 2000 || Math.abs(m[5]) > 1e4 || Math.abs(m[6]) > 4) return;
-      var p = { T: m[1], x: m[2], y: m[3], z: m[4], yaw: m[5], pitch: m[6], bits: m[7] | 0, veh: m[8], vr: nb(m[9]) && nb(m[10]) && nb(m[11]) ? [m[9], m[10], m[11]] : null, saut: false };
+      var p = { T: m[1], x: m[2], y: m[3], z: m[4], yaw: m[5], pitch: m[6], bits: m[7] | 0, veh: m[8], vr: nb(m[9]) && nb(m[10]) && nb(m[11]) ? [m[9], m[10], m[11]] : null, fig: nb(m[12]) ? m[12] : null, saut: false };
       var t = performance.now(), ec = t - p.T, d = a.points.length ? a.points[a.points.length - 1] : null;
       if (d && p.T <= d.T) { if (p.T > d.T - 3000) return; d = null; }
       if (a.ref === null || !d || ec - a.ref > 2000 || p.T - d.T > 2000) { a.points.length = 0; a.ref = ec; a.refN = ec; a.refT = t; a.lu = null; a.retard = 0; d = null; }   // il revient d'une pause : on repart de zéro
@@ -461,7 +461,7 @@
       a.x = p0.x + (p1.x - p0.x) * k; a.y = p0.y + (p1.y - p0.y) * k; a.z = p0.z + (p1.z - p0.z) * k;
       a.vx += ((p1.x - p0.x) * h - a.vx) * l; a.vy += ((p1.y - p0.y) * h - a.vy) * Math.min(1, dt * 20); a.vz += ((p1.z - p0.z) * h - a.vz) * l;
       a.yaw = angleCourt(p0.yaw, p1.yaw, k); a.pitch = p0.pitch + (p1.pitch - p0.pitch) * k;
-      var pe = k < .5 ? p0 : p1, avant = a.bits; a.bits = pe.bits; a.veh = pe.veh; a.vr = pe.vr && p0.vr && p1.vr ? [angleCourt(p0.vr[0], p1.vr[0], k), angleCourt(p0.vr[1], p1.vr[1], k), angleCourt(p0.vr[2], p1.vr[2], k)] : pe.vr;
+      var pe = k < .5 ? p0 : p1, avant = a.bits; a.bits = pe.bits; a.veh = pe.veh; a.fig = pe.fig; a.vr = pe.vr && p0.vr && p1.vr ? [angleCourt(p0.vr[0], p1.vr[0], k), angleCourt(p0.vr[1], p1.vr[1], k), angleCourt(p0.vr[2], p1.vr[2], k)] : pe.vr;
       if ((avant ^ a.bits) & 512) a.coups++;   // il vient de donner un coup
       a.vitesse = Math.hypot(a.vx, a.vz);
       a.dist = Math.hypot(a.x - P.pos.x, a.y - P.pos.y, a.z - P.pos.z);
@@ -524,6 +524,7 @@
       var nv = v.kind === 'bat-goeland' && window.MCOcean.navire; if (nv && !nv.autre && nv.suivre() && M) M.monter(v, true);   // le Goéland appareille chez moi aussi, et m'emmène si je suis à bord
       v.pos.set(a.x, a.y, a.z); v.yaw = a.yaw; if (v.vel && v.vel.set) v.vel.set(0, 0, 0); if (typeof v.vy === 'number') v.vy = 0;
       if (typeof v.visY === 'number') v.visY = a.y;
+      if (a.fig != null && v.surf && v.surf.recoit) v.surf.recoit(a.fig);
       var mo = v.model;
       mo.position.set(a.x, a.y, a.z);
       if (a.vr) mo.rotation.set(a.vr[0], a.vr[1], a.vr[2], 'YXZ'); else mo.rotation.set(0, a.yaw, 0, 'YXZ');
@@ -588,7 +589,7 @@
       var bits = (P.onGround ? 1 : 0) | (P.gliding ? 2 : 0) | (P.breaking && P.breaking.p > 0 ? 4 : 0) | (M && M.aTerre() ? 8 : 0) | (M && M.passager() ? 16 : 0) |
         (!v && ng && ng.nage ? 32 : 0) | (!v && ng && ng.surface ? 64 : 0) | (viseT > 0 ? 128 : 0) | (ch && ch.recharge > 0 ? 256 : 0) | (coup ? 512 : 0) | (v && v.surf && v.surf.pose.mode !== 'couche' ? 1024 : 0);
       var m = ['s', Math.round(horloge), r2(p.x), r2(p.y), r2(p.z), r3(v ? v.yaw : P.yaw), r3(P.pitch), bits, v ? v.duoNom : ''];
-      if (v && v.model) { var r = v.model.rotation; m.push(r3(r.x), r3(r.y), r3(r.z)); }
+      if (v && v.model) { var r = v.model.rotation; m.push(r3(r.x), r3(r.y), r3(r.z)); if (v.surf && v.surf.envoi) m.push(v.surf.envoi()); }   // la figure en cours (skatepark.js)
       envoyer(m);
     }
 
