@@ -12,7 +12,7 @@
   var U = OC.outils, bruit = U.bruit, hyp = Math.hypot, abs = Math.abs, min = Math.min, max = Math.max, bas = Math.floor;
 
   var BASES = [
-    { id: 'plumes', nom: 'Aéroport des Plumes', DX: 0, DZ: 0, r: [-316, -524, 30, -402], cible: [-205, -428] },
+    { id: 'plumes', nom: 'Aéroport des Plumes', DX: 630, DZ: 508, r: [314, -16, 660, 106], cible: [425, 80] },
     { id: 'mangue', nom: "L'Île Mangue", DX: 470, DZ: -1152, r: [140, -1684, 512, -1556], cible: [250, -1588] }
   ];
   var PLAN = { PISTE: [-300, 14, -500, 10], PORTE: [-75, -464], TERMINAL: [-150, -446, -60, -424], TOUR: [-30, -437] };   // x0, x1, z du milieu, demi-largeur
@@ -31,8 +31,8 @@
   OC.terres = function (x, z, T, dV) {
     var nd = 1e9; for (var i = 0; i < 2; i++) {
       var b = BASES[i], d = dBase(b, x, z); if (d < nd) nd = d; if (d >= 0) continue;
-      if (i === 0 && x < -304 && terres0(x, z, T, dV) < 0) return T.d;   // le bord de la route des Grandes Terres garde son relief
-      T.t = 2; T.h = 22; T.d = d; T.m = bitume(x - b.DX, z - b.DZ) || hyp(x - b.cible[0], z - b.cible[1]) < 13.5 || !i && z > -420 && z < -404 && x < -18 ? 9 : d > -7 - 3 * bruit(x * .06, z * .06) ? 3 : 5; return d;
+      if (i === 0 && x < 322 && terres0(x, z, T, dV) < 0) return T.d;   // la côte du monde garde son relief
+      T.t = 2; T.h = 22; T.d = d; T.m = bitume(x - b.DX, z - b.DZ) || hyp(x - b.cible[0], z - b.cible[1]) < 13.5 || !i && z > 88 && z < 104 && x < 612 ? 9 : d > -7 - 3 * bruit(x * .06, z * .06) ? 3 : 5; return d;
     }
     return min(nd, terres0(x, z, T, dV));
   };
@@ -74,15 +74,13 @@
   function palmier(B, x, z, h) { var v = B.v, i; for (i = 0; i < h; i++) B.set(x, 22 + i, z, v.WOOD); i = 22 + h; B.set(x, i, z, v.JLEAVES); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { for (var k = 1; k < 4; k++) B.set(x + d[0] * k, i - (k > 2 ? 1 : 0), z + d[1] * k, v.JLEAVES); B.set(x + d[0] + d[1], i, z + d[1] - d[0], v.JLEAVES); }); if (h > 6) B.set(x + 1, i - 1, z + 1, v.GOLD); }
   function lampadaire(B, x, z) { var v = B.v; B.boite(x, 22, z, x, 26, z, v.IRON); B.set(x, 27, z, v.LAMP); }
 
-  OC.tampon({ id: 'aero-plumes', x0: -352, z0: -524, x1: 30, z1: -396, f: function (B) {
-    var v = B.v, o = BASES[0], x, z, y; marquages(B, o); aerogare(B, o, false); tour(B, o, AE.TOUR_H[0]);
-    // la route, depuis celle des Grandes Terres, et le parking des voitures
-    for (x = -348; x <= -20; x++) for (z = -412; z <= -406; z++) { B.set(x, 21, z, z === -412 || z === -406 ? v.CONCRETE : z === -409 && (x & 7) < 4 ? v.LINEX : v.ROAD); if (x < -300) for (y = 22; y < 40; y++) B.set(x, y, z, 0); }
-    // le pont vers la rue des tours (ville-super-heros : x = -172, jusqu'à z = -396)
-    for (x = -176; x <= -168; x++) for (z = -405; z <= -397; z++) { var bo = x === -176 || x === -168; B.set(x, 21, z, bo ? v.CONCRETE : x === -172 && (z & 3) < 2 ? v.LINE : v.ROAD); B.set(x, 20, z, v.CONCRETE); if (bo && z > -403) B.set(x, 22, z, z % 4 ? v.IRON : v.GOLDLAMP); }
-    B.boite(-150, 21, -419, -62, 21, -413, v.ROAD); for (x = -148; x <= -64; x += 6) B.boite(x, 21, -419, x, 21, -415, v.MARBLE);
-    for (x = -290; x < -20; x += 24) lampadaire(B, x, -404); for (x = -240; x < 0; x += 30) lampadaire(B, x, -450);
-    [[-280, -430], [-262, -418], [-240, -436], [-176, -420], [-165, -440], [-12, -420], [6, -440], [12, -416], [-290, -448]].forEach(function (q, i) { palmier(B, q[0], q[1], 5 + i % 3); });
+  OC.tampon({ id: 'aero-plumes', sud: 1, x0: 274, z0: -16, x1: 660, z1: 112, f: function (B) {
+    var v = B.v, o = BASES[0], X = o.DX, Z = o.DZ, x, z; marquages(B, o); aerogare(B, o, false); tour(B, o, AE.TOUR_H[0]);
+    // la route, depuis la côte du monde, et le parking des voitures (tout le reste est dans le plan de base)
+    for (x = 275; x <= 610; x++) for (z = -412; z <= -406; z++) { B.set(x, 21, z + Z, z === -412 || z === -406 ? v.CONCRETE : z === -409 && (x & 7) < 4 ? v.LINEX : v.ROAD); B.set(x, 20, z + Z, v.CONCRETE); }
+    B.boite(-150 + X, 21, -419 + Z, -62 + X, 21, -413 + Z, v.ROAD); for (x = -148; x <= -64; x += 6) B.boite(x + X, 21, -419 + Z, x + X, 21, -415 + Z, v.MARBLE);
+    for (x = -290; x < -20; x += 24) lampadaire(B, x + X, -404 + Z); for (x = -240; x < 0; x += 30) lampadaire(B, x + X, -450 + Z);
+    [[-280, -430], [-262, -418], [-240, -436], [-176, -420], [-165, -440], [-12, -420], [6, -440], [12, -416], [-290, -448]].forEach(function (q, i) { palmier(B, q[0] + X, q[1] + Z, 5 + i % 3); });
   } });
   OC.tampon({ id: 'aero-mangue', x0: 140, z0: -1684, x1: 512, z1: -1556, f: function (B) {
     var v = B.v, o = BASES[1], i, r = B.hasard(1953), x, z; marquages(B, o); aerogare(B, o, true); tour(B, o, AE.TOUR_H[1]);

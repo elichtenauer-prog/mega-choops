@@ -183,11 +183,12 @@
   OC.terresDebut = function () { hauts.clear(); };
   var hauts = new Map();
   OC.dessusTerre = function (W, v, cx, cz, C, c0) {
-    if (cz > -10) return; var x0 = cx * 32, z0 = cz * 32, k = cx + ',' + cz, H = [c0], x, y, z, i, h;
+    var sud = cz > -10; if (sud && !TAMPONS.some(function (t) { return t.sud && t.x1 >= cx * 32 && t.x0 <= cx * 32 + 31 && t.z1 >= cz * 32 && t.z0 <= cz * 32 + 31; })) return;   // au sud de z = -320 : seulement les tampons marqués « sud »
+    var x0 = cx * 32, z0 = cz * 32, k = cx + ',' + cz, H = [c0], x, y, z, i, h;
     function morceau(cy) { var c = H[cy]; if (c) return c; var avant = W.chunk(cx, cy, cz); c = avant || W.chunk(cx, cy, cz, true); if (!avant) { c.oc = true; var L = hauts.get(k); if (!L) hauts.set(k, L = []); L.push(c); } W.dirty.add(c); return H[cy] = c; }
     function p(X, Y, Z, id, mou) { X -= x0; Z -= z0; if (X < 0 || Z < 0 || X > 31 || Z > 31 || Y < 1 || Y > 94) return; var d = morceau(Y >> 5).data, o = ((Y & 31) * 32 + Z) * 32 + X; if (mou && d[o] && d[o] < 100) return; d[o] = id; }
     // les montagnes au-dessus du premier morceau
-    for (z = 0; z < 32; z++) for (x = 0; x < 32; x++) {
+    if (!sud) for (z = 0; z < 32; z++) for (x = 0; x < 32; x++) {
       i = z * 32 + x; h = C.h[i]; var X = x0 + x, Z = z0 + z, m = C.m[i], a = h2(X, Z);
       if (h > 32 && C.t[i] === 2) for (y = 32; y < h; y++) p(X, y, Z, m > 7 ? OC.matiere(m, h - 1 - y, a, X, Z, v) : m === 5 ? (y === h - 1 ? v.GRASS : v.DIRT) : a < .2 && y === h - 1 ? v.MOSS : v.STONE);
       if (C.t[i] === 2 && m > 9 && m !== 13) { if (m === 10 && a > .72) p(X, h, Z, a > .985 ? v.FLOWER_R : a > .97 ? v.FLOWER_B : v.TUFT, 1); else if (m === 12 && a > .8) p(X, h, Z, v.TUFT, 1); else if (m === 11 && a > .9988) p(X, h, Z, v.STONE, 1); }
@@ -196,7 +197,7 @@
     }
     // les arbres : une case de 7 x 7, un arbre au plus, tiré au hasard mais toujours le même
     var g0 = bas((x0 - 6) / 7), g1 = bas((x0 + 38) / 7), j0 = bas((z0 - 6) / 7), j1 = bas((z0 + 38) / 7);
-    for (var gz = j0; gz <= j1; gz++) for (var gx = g0; gx <= g1; gx++) {
+    if (!sud) for (var gz = j0; gz <= j1; gz++) for (var gx = g0; gx <= g1; gx++) {
       var r = h2(gx * 3 + 11, gz * 5 - 7), X2 = gx * 7 + bas(h2(gx, gz + 99) * 5), Z2 = gz * 7 + bas(h2(gx + 99, gz) * 5), ge = genre(X2, Z2, r); if (!ge) continue;
       if (X2 < x0 - 6 || X2 > x0 + 37 || Z2 < z0 - 6 || Z2 > z0 + 37 || dRoute(X2, Z2) < 7) continue;
       var lib = true; for (i = 0; i < LIEUX.length; i++) { var l = LIEUX[i]; if (hyp(X2 - l.x, Z2 - l.z) < l.plat + (l.id === 'perche' ? 2 : 1)) { lib = false; break; } } if (!lib) continue;
@@ -205,7 +206,7 @@
     }
     // les constructions
     for (i = 0; i < TAMPONS.length; i++) {
-      var t = TAMPONS[i]; if (t.x1 < x0 || t.x0 > x0 + 31 || t.z1 < z0 || t.z0 > z0 + 31) continue;
+      var t = TAMPONS[i]; if (sud && !t.sud || t.x1 < x0 || t.x0 > x0 + 31 || t.z1 < z0 || t.z0 > z0 + 31) continue;
       if (!t.pret) { var B = batisseur(v); try { t.f(B); } catch (e) { console.error('tampon ' + t.id, e); } t.pret = B.fini(); }
       var L = t.pret.get(k); if (L) for (var n = 0; n < L.length; n++) { var u = L[n], o = u >>> 8; y = o >> 10; morceau(y >> 5).data[o & 1023 | (y & 31) << 10] = u & 255; }
     }

@@ -254,7 +254,7 @@
     init: function (o) {
       O = L.O = o; K = o.K; G = o.game; if (!F.pret(K)) return; F.petit = !!G.touch || !!window.MCBasique; var s = this.s, e = this.etat(); for (var k in e) if (s[k] == null) s[k] = e[k];
       L.T = new F.Troupe(O, window.MCBasique ? 26 : F.petit ? 40 : 64); bateaux(); L.sites.forEach(decorer);
-      navire('corvette', 'La Raie', [[150, 380], [300, 300], [420, 180], [470, 20], [560, -60], [640, 60], [600, 200], [460, 330], [330, 500], [140, 520], [20, 420]], 6);
+      navire('corvette', 'La Raie', [[150, 380], [300, 300], [440, 190], [600, 160], [730, 130], [770, 220], [620, 290], [460, 330], [330, 500], [140, 520], [20, 420]], 6);
       navire('vedette', 'Le Frelon', [[-380, 60], [-370, 180], [-420, 260], [-500, 180], [-520, 20], [-480, -60]], 9);
       if (L.mission) L.mission.init(O); O.flux && L.oublie(); L.pretT = 1;
     },
