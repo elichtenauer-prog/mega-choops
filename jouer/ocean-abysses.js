@@ -10,7 +10,7 @@
   'use strict';
   var OC = window.MCOcean; if (!OC) return;
   var sin = Math.sin, cos = Math.cos, hyp = Math.hypot, abs = Math.abs, min = Math.min, max = Math.max, bas = Math.floor, rond = Math.round, PI = Math.PI, TAU = PI * 2, alea = Math.random;
-  var X = OC.outils, lisse = X.lisse, fbm = X.fbm, bruit = X.bruit, h2 = X.h2, tel = document.documentElement.classList.contains('touch');
+  var X = OC.outils, lisse = X.lisse, fbm = X.fbm, bruit = X.bruit, h2 = X.h2, tel = document.documentElement.classList.contains('touch') || !!window.MCBasique;   // tel = version légère (téléphone ou Blocs basiques)
 
   var REG = {
     HAUT: 200,          // la « surface » des zones (très haut : on n'y nage jamais, on y arrive)
@@ -31,7 +31,8 @@
   // la formule du sol (appelée par ocean.js pour x < -1500) : de grandes plaines, des dunes de vase, des pitons, aucune paroi
   AB.terrain = function (x, z, T) {
     T.h = T.t = T.m = 0; T.d = 99; var q = zoneDe(x, z); if (!q) return T;
-    var d = hyp(x - q.x, z - q.z), h = q.sol + fbm(x * .013, z * .013) * 5 + fbm(x * .05 + 9, z * .05) * 1.6, pi = bruit(x * .045 + 3, z * .045), m = bruit(x * .06, z * .06) > .3 ? 2 : 0;
+    var d = hyp(x - q.x, z - q.z); if (q.vide && d > q.vide) return T;   // une ville qui vole : rien autour
+    var h = q.sol + fbm(x * .013, z * .013) * 5 + fbm(x * .05 + 9, z * .05) * 1.6, pi = bruit(x * .045 + 3, z * .045), m = bruit(x * .06, z * .06) > .3 ? 2 : 0;
     var loin = lisse((d - q.plat) / 50); h = q.sol + (h - q.sol) * loin;
     if (pi > .5) { h += (pi - .5) * 62 * loin; if (loin > .3) m = 4; }
     if (q.relief) h = q.relief(x, z, d, h, loin);
@@ -45,7 +46,7 @@
   var kSec = '', aSec = null;
   AB.sec1 = function (x, y, z, s) { var k = cleC(x >> 5, y >> 5, z >> 5); if (k !== kSec) { kSec = k; aSec = AB.secs.get(k); if (!aSec) AB.secs.set(k, aSec = new Uint8Array(32768)); } aSec[((y & 31) * 32 + (z & 31)) * 32 + (x & 31)] = s; };
   AB.eau = function (x, y, z) {
-    var q = AB.act, bx = bas(x), by = bas(y), bz = bas(z); if (!q) return y < REG.HAUT; if (by < 0) return true;
+    var q = AB.act, bx = bas(x), by = bas(y), bz = bas(z); if (!q) return y < REG.HAUT; if (by < 0) return q.niveau > 0;
     var s = AB.secteur(bx, by, bz); if (y >= (s ? AB.niv[s] : q.niveau)) return false;
     var id = OC.j ? OC.j.W.get(bx, by, bz) : 0; return !(id > 0 && id < 100);
   };
@@ -92,7 +93,7 @@
     AB.charge = { q: q, k: 0 }; ecran(q.nom, q.sous || 'Descente en cours...'); O.son('wave', { pitch: .5 });
     var L = [], i = 0, n = 0, memes = AB.act === q;
     var poursuivre = function () {
-      if (!memes) L.push(function () { if (AB.act) quitter(O); effacer(O, q); q.niveau = q.niveauDe ? q.niveauDe() : REG.HAUT; AB.act = q; AB.C = outils(O, q); });
+      if (!memes) L.push(function () { if (AB.act) quitter(O); effacer(O, q); if (q.avant) q.avant(); q.niveau = q.niveauDe ? q.niveauDe() : REG.HAUT; AB.act = q; AB.C = outils(O, q); });
       if (!memes) L = L.concat(q.etapes(function () { return AB.C; }));
       if (!memes) L.push(function () { edits(O); O.W.chunks.forEach(function (c) { if (c.cx * 32 < -1500) O.W.dirty.add(c); }); AB.C.oublier(); });
       L.push(function () { pl.vel.set(0, 0, 0); O.tp(arrivee[0], arrivee[1], arrivee[2], arrivee[3] || 0); if (!memes) { objets(O, true); if (q.entrer) q.entrer(O); } });
@@ -199,7 +200,7 @@
   AB.jour = function () { return !!(AB.act && AB.act.jour && AB.act.jour()); };
   AB.limites = function (q, e, dire, dt, O) {
     var Z = AB.act; if (!Z) return; var dx = q.x - Z.x, dz = q.z - Z.z, R = hyp(dx, dz), d = R - (Z.r - REG.BORD);
-    if (d > 0) { var k = min(1, d / REG.BORD), f = k * k * 26 * dt; q.x -= dx / R * f; q.z -= dz / R * f; if (R > Z.r) { q.x = Z.x + dx / R * Z.r; q.z = Z.z + dz / R * Z.r; } if (k > .35) dire('🌊 Un grand courant froid te ramène vers les lumières'); }
+    if (d > 0) { var k = min(1, d / REG.BORD), f = k * k * 26 * dt; q.x -= dx / R * f; q.z -= dz / R * f; if (R > Z.r) { q.x = Z.x + dx / R * Z.r; q.z = Z.z + dz / R * Z.r; } if (k > .35) dire(Z.niveau < 0 ? '💨 Un grand vent doux te ramène vers la ville' : '🌊 Un grand courant froid te ramène vers les lumières'); }
     void e; void O;
   };
   // la neige marine et les ombres géantes au loin : tout dans un même petit groupe qui suit la caméra

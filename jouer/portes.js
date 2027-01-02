@@ -20,7 +20,7 @@
     if (window.MCEpoques) a('epoques', '🚗', 'Le Passé (chevaliers, Romains, dinosaures)', { x: -347, y: 23, z: -420 }, 'la voiture à voyager dans le temps, au nord de Choops-sur-Mer');
     if (cap) a('lune', '🚀', 'L\'Espace et la Lune', { x: cap.x, y: 23, z: cap.z }, 'la fusée du Cap Choops, chez le Professeur Comète');
     a('titanic', '🚢', 'Le Titanic', { x: -520, y: 22, z: -582 }, 'la plateforme de la Fosse, en pleine mer, chez le Commandant Hublot');
-    a('atlantide', '🏛️', 'Atlantide, la Cité perdue', { x: (c ? c.X : 64) + 13, y: 22, z: (c ? c.Z : 640) + 11.5 }, 'sous l\'eau, l\'ascenseur dans le petit dôme d\'Atlantis (il faut un masque)');
+    a('atlantide', '🏛️', 'Atlantide, la Cité perdue', { x: (c ? c.X : 64) + 13, y: 22, z: (c ? c.Z : 640) + 11.5 }, 'l\'ascenseur doré dans le petit dôme d\'Atlantis, sous l\'eau (il faut un masque). Il mène à la cité, même quand elle vole dans le ciel');
     return L;
   }
   function viser(l) { but = l; ray.position.set(l.x, Math.max(20, (l.y || 23) - 2), l.z); O.toast(l.ico + ' ' + l.nom + ' : ' + l.ou, '#c9b3ff', true); }
