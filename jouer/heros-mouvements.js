@@ -243,7 +243,13 @@
     p.model.userData.hand.visible = !ve || S.debout && !S.surf; // au volant, les deux mains conduisent
     if (gun && p.held3) S.prise = prise(p.item, p.held3);
     // pendant une cinématique (cine.js), le héros prend l'attitude demandée
-    S.bras = null; S.teteX = 0; if (window.MCCine && window.MCCine.pose) Object.assign(S, window.MCCine.pose); return S;
+    S.bras = null; S.teteX = 0; if (window.MCCine && window.MCCine.pose) Object.assign(S, window.MCCine.pose);
+    S.pas_ = null; var gr = game.grimpe; if (gr && gr.on && !ve) { grimper(S, gr.ph); p.model.userData.hand.visible = false; } return S;
+  }
+  // grimper à un mur (super-heros.js) : une main après l'autre, les pieds à plat contre la façade ; ph avance avec le chemin parcouru
+  function grimper(S, ph) {
+    var a = sin(ph), b = -a; S.sol = true; S.plane = S.gun = S.vise = S.frappe = S.creuse = false; S.vx = S.vz = S.vy = 0; S.pitch = .5; S.recharge = 0;
+    S.bras = [{ x: 2.35 + a * .5, z: -.28, coude: .75 - a * .5, doigt: .5, k: 1 }, { x: 2.35 + b * .5, z: .28, coude: .75 - b * .5, doigt: .5, k: 1 }]; S.pas_ = a * .55;
   }
 
   /* ---------- la vue à la première personne : deux vrais bras qui tiennent l'arme ---------- */
@@ -275,7 +281,7 @@
     // les gestes voulus par le jeu (saluer, parler, montrer) sont lus sur l'ancien modèle
     var marche = Math.hypot(S.vx, S.vz) > .35, dz = [u.armL.rotation, u.armR.rotation], r = S.bras || (S.bras = [null, null]); S.parle = false;
     dz.forEach(function (q, n) { var c = n ? 1 : -1, haut = abs(q.x) > 1.25 || abs(q.z) > .95, parle = !haut && (abs(q.z) > .42 || q.x < -.32 && !marche || q.x > .5 && !marche); if (haut) { var on = sin(a.t * 9); r[n] = { x: .35, z: c * 2.35, coude: .55 + on * .42, vrille: c * -1.3, doigt: .02, k: 1 }; S.parle = true; } else if (parle && !marche) { var o = a.t * 2.3 + n * 1.9; r[n] = { x: .5 + .22 * sin(o), z: c * (.16 + .1 * sin(o * 1.3)), coude: 1.15 + .35 * sin(o * 1.7 + 1), vrille: c * -.5, doigt: .1, k: 1 }; S.parle = true; } else r[n] = null; });
-    S.teteX = borne(u.head.rotation.x, -.5, .5); S.teteZ = borne(u.head.rotation.z, -.3, .3) * .6; S.teteY = borne(u.head.rotation.y, -.9, .9); return S;
+    S.teteX = borne(u.head.rotation.x, -.5, .5); S.teteZ = borne(u.head.rotation.z, -.3, .3) * .6; S.teteY = borne(u.head.rotation.y, -.9, .9); S.pas_ = null; if (u.mcGrimpe) grimper(S, y * 2.2); return S;
   }
   var tM1, tM2;
   function habitant(g, dt, d) {
@@ -313,7 +319,8 @@
     S.braque = 0; if (a.veh) { var d = tourAng(y - (S.yv == null ? y : S.yv)) / max(dt, .001); S.yv = y; S.br = mix(S.br || 0, borne(d * .5, -1, 1), vers(dt, 8)); S.braque = S.br; } else S.yv = null;
     if (a.aTerre) { S.sol = true; S.assis = S.nage = S.vise = S.plane = S.creuse = S.frappe = false; S.vx = S.vy = S.vz = 0; S.pitch = 0; }
     S.teteX = S.teteY = S.teteZ = 0; S.parle = false; S.bras = a.bulleT > 0 && a.bulleSigne === 0 ? [{ x: .3, z: -2.35, coude: .55 + sin(g.a.t * 9) * .42, vrille: 1.3, doigt: 0, k: 1 }, null] : null;
-    u.hand.visible = !a.veh || S.debout && !S.surf; var h = u.hand.children[0]; if (gun && h) S.prise = prise(a.objet, h); return S;
+    S.pas_ = null; var gr = game.grimpe; if (gr && gr.ami && gr.ami(a)) { grimper(S, a.y * 2.2); gun = false; }
+    u.hand.visible = (!a.veh || S.debout && !S.surf) && !S.pas_; var h = u.hand.children[0]; if (gun && h) S.prise = prise(a.objet, h); return S;
   }
 
   /* =============================== mise en route =============================== */

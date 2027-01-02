@@ -36,10 +36,11 @@
     ['ninja', 'Ninja', '🥷', 350], ['motard', 'Motard', '🏍️', 380], ['espace', 'Astronaute', '🚀', 400], ['neiges', 'Commando des neiges', '❄️', 420],
     ['robot', 'Robot', '🤖', 450], ['squelette', 'Squelette fluo', '💀', 480], ['arcenciel', 'Arc-en-ciel', '🌈', 500], ['dj', 'DJ Néon', '🎧', 550],
     ['heros', 'Super-héros', '🦸', 600], ['rockstar', 'Rock star', '🎸', 650], ['royal', 'Habit royal', '🤴', 800], ['samourai', 'Samouraï', '⛩️', 900],
-    ['dragon', 'Dresseur de dragons', '🐲', 1000], ['cyber', 'Cyber ninja', '🦾', 1200], ['galaxie', 'Galaxie', '🌌', 1300], ['feu', 'Roi du feu', '🔥', 1500], ['phenix', 'Phénix légendaire', '🐦‍🔥', 1800]
+    ['dragon', 'Dresseur de dragons', '🐲', 1000], ['cyber', 'Cyber ninja', '🦾', 1200], ['galaxie', 'Galaxie', '🌌', 1300], ['feu', 'Roi du feu', '🔥', 1500], ['phenix', 'Phénix légendaire', '🐦‍🔥', 1800],
+    ['courant', "Courant d'Air", '🌬️', 9999, 1]   // 1 à la fin : ne se vend pas, on la gagne (super-heros.js) et elle n'apparaît qu'à ce moment-là
   ];
   // ce que la tenue pose sur la tête : 1 = on garde des cheveux courts dessous, 2 = tout est caché, 0 = les cheveux restent comme ils sont
-  var COIFFES = { squelette: 2, motard: 1, dj: 0, dragon: 0, samourai: 1, cyber: 0, feu: 0, phenix: 0, jungle: 1, pompier: 1, noel: 1, pirate: 1, ninja: 2, robot: 2, heros: 0, royal: 0 };
+  var COIFFES = { squelette: 2, motard: 1, dj: 0, dragon: 0, samourai: 1, cyber: 0, feu: 0, phenix: 0, jungle: 1, pompier: 1, noel: 1, pirate: 1, ninja: 2, robot: 2, heros: 0, royal: 0, courant: 1 };
   var LUNETTES = [
     ['soleil', 'Lunettes de soleil', '😎', 90], ['pixel', 'Lunettes pixel', '🕶️', 150], ['etoiles', 'Lunettes étoiles', '⭐', 140], ['moustache', 'Fausse moustache', '🥸', 100],
     ['cache', 'Bandeau de pirate', '🏴‍☠️', 110], ['ski', 'Masque de ski', '⛷️', 180], ['renard', 'Masque de renard', '🦊', 260], ['neon', 'Visière néon', '🤩', 320]
@@ -340,6 +341,7 @@
     function etoile(x, c, cx, cy, r) { var p = []; for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.45 : r; p.push(cx + Math.cos(a) * q, cy + Math.sin(a) * q); } poly(x, c, p); }
     function lettre(t, c, bord) { return function (x) { x.font = '900 50px Nunito, Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 9; x.lineJoin = 'round'; x.strokeStyle = bord; x.strokeText(t, 32, 35); x.fillStyle = c; x.fillText(t, 32, 35); }; }
     var LOGOS = {
+      vent: function (x) { x.lineCap = 'round'; [['#5a2f14', 12], ['#ffb02e', 7]].forEach(function (q) { x.strokeStyle = q[0]; x.lineWidth = q[1]; x.beginPath(); x.moveTo(6, 27); x.lineTo(40, 27); x.arc(40, 17, 10, Math.PI / 2, -Math.PI, true); x.stroke(); x.beginPath(); x.moveTo(12, 41); x.lineTo(50, 41); x.arc(50, 50, 9, -Math.PI / 2, Math.PI * .8); x.stroke(); }); },
       eclair: function (x) { poly(x, '#7a4b00', [38, 2, 10, 36, 28, 36, 22, 64, 54, 26, 36, 26, 46, 2]); poly(x, '#ffd21f', [37, 5, 14, 34, 32, 34, 26, 57, 50, 28, 32, 28, 42, 5]); },
       m: lettre('M', '#ffffff', '#101a3a'), dix: lettre('10', '#ffffff', '#0c2a6a'), sept: lettre('7', '#ffd23a', '#0c2a6a'),
       etoile: function (x) { etoile(x, '#8a5200', 32, 34, 31); etoile(x, '#ffd23a', 32, 34, 25); },
@@ -372,6 +374,7 @@
     // v veste, g gilet (0 = comme la veste), m manches, p pantalon, b chaussures, s semelle, h gants (rien = peau), e écharpe (0 = aucune), sac (0 = aucun)
     // une couleur, ou le nom d'un motif
     var COUPES = {
+      courant: { v: 0x1d9c7e, g: 0x23b08e, m: 0x1d9c7e, p: 0x1b4650, b: 0x8a4e2a, s: 0xffe9c0, h: 0x8a4e2a },
       sweat: { v: 0x23232e, m: 0x23232e, p: 0x6d7480, b: 0xf4f4f4, s: 0xffd21f }, skateur: { v: 'carreaux', g: 0xf4f4f4, m: 'carreaux', p: 'jean', b: 0x17171f, s: 0xffffff },
       champion: { v: 0x1c2f7a, m: 0xf4f4f4, p: 0x23232e, b: 0xf4f4f4, s: 0xd41e2a }, motard: { v: 'cuir', m: 'cuir', p: 0x17171f, b: 0x101014, s: 0x3a3a44, h: 0x101014 },
       neiges: { v: 'neige', g: 0x4a6076, m: 'neige', p: 'neige', b: 0x33424f, s: 0x1c262e, h: 0x33424f, sac: 0x4a6076 }, dj: { v: 0x14141c, m: 0x14141c, p: 0x14141c, b: 0x14141c, s: [0xff3bd0, 1.3], h: 0x14141c },
@@ -406,6 +409,21 @@
       return e;
     }
     var COUTURE = {
+      courant: function (e) {   // le gardien du vent : manteau d'émeraude, cuivre, longue écharpe à deux pans, girouette sur le casque
+        var c = e.corps, cr = mat(0xfff0d0), cu = mat(0xd07a3a), am = mat(0xffb02e), tu = mat(0x7ff0e0, 0x3fe0d0, 1.1);
+        e.deux(function (s) { tourne(Z(0.09, 0.44, 0.03, cr, s * 0.1, 1.25, -0.178, c), 0, 0, s * 0.3); Z(0.2, 0.07, 0.38, cu, s * 0.24, 1.47, 0, c); Z(0.05, 0.05, 0.03, cu, s * 0.13, 0.98, -0.18, c); });
+        plaque(c, 'vent', 0.25, 0.14, 1.1, -0.19); e.ceinture(0x8a4e2a, 0xd07a3a);
+        Z(0.4, 0.13, 0.4, am, 0, 1.5, 0, c); Z(0.14, 0.12, 0.08, am, -0.12, 1.43, -0.2, c);
+        // les pans du manteau et de l'écharpe flottent
+        cape(e, 0x1d9c7e, 0.56, 0.66, 0xfff0d0);
+        e.deux(function (s) { var g = new K.Group(); g.position.set(s * 0.11, 1.5, 0.24); g.userData.flotte = 1.15 + s * 0.12; c.add(g); Z(0.13, 1.0 + s * 0.12, 0.035, am, 0, -0.5 - s * 0.06, 0.05, g); Z(0.14, 0.1, 0.045, cr, 0, -0.94 - s * 0.12, 0.05, g); Z(0.14, 0.06, 0.045, cu, 0, -0.8 - s * 0.12, 0.05, g); });
+        e.b(function (g) { Z(0.24, 0.12, 0.26, cu, 0, -0.38, 0, g); Z(0.25, 0.03, 0.27, cr, 0, -0.3, 0, g); });
+        e.j(function (g, s) { if (e.pied) return; Z(0.27, 0.07, 0.29, cr, 0, -0.36, 0, g); Z(0.275, 0.05, 0.295, cu, 0, -0.45, 0, g); for (var i = 0; i < 2; i++) Z(0.02, 0.03, 0.14, tu, s * 0.142, -0.53 - i * 0.06, 0, g); });
+        var t = e.tete; if (!t) return; var v = mat(0x1d9c7e);
+        Z(0.57, 0.17, 0.55, v, 0, 0.52, 0.01, t); Z(0.57, 0.4, 0.17, v, 0, 0.3, 0.2, t); e.deux(function (s) { Z(0.06, 0.34, 0.24, v, s * 0.28, 0.28, 0.07, t); Z(0.05, 0.13, 0.13, cu, s * 0.31, 0.3, 0.05, t); });
+        if (!e.nez) { Z(0.58, 0.05, 0.56, mat(0x6a3a1e), 0, 0.47, 0, t); e.deux(function (s) { Z(0.2, 0.14, 0.06, cu, s * 0.12, 0.49, -0.28, t); Z(0.14, 0.09, 0.03, tu, s * 0.12, 0.49, -0.315, t); }); }
+        Z(0.05, 0.3, 0.05, cu, 0, 0.74, 0, t); Z(0.1, 0.07, 0.1, cu, 0, 0.64, 0, t); Z(0.05, 0.05, 0.5, cu, 0, 0.9, 0, t); tourne(Z(0.045, 0.15, 0.15, am, 0, 0.9, -0.27, t), Math.PI / 4); Z(0.045, 0.2, 0.16, v, 0, 0.92, 0.25, t);
+      },
       sweat: function (e) {
         var n = mat(0x2f2f3c), j = mat(0xffd21f), bl = mat(0xf4f4f4), c = e.corps;
         Z(0.5, 0.14, 0.36, n, 0, 1.49, 0.03, c); Z(0.46, 0.26, 0.16, n, 0, 1.42, 0.24, c); Z(0.36, 0.16, 0.12, mat(0xffd21f), 0, 1.47, 0.21, c);
@@ -958,7 +976,7 @@
   };
   // une ligne de la liste : genre, id, nom, icône, prix, case de la tenue
   P.articles = function () {
-    var o = this.o, l = [], p = this.game.player;
+    var o = this.o, l = [], p = this.game.player, self = this;
     function tous(genre, liste, cas, titre) { if (titre) l.push({ titre: titre }); liste.forEach(function (x) { l.push({ g: genre, id: x[0], nom: x[1], ico: genre === 'teinte' ? null : x[2], rond: genre === 'teinte' ? x[2] : null, prix: genre === 'teinte' ? x[3] : x[3], cas: cas, def: x }); }); }
     if (o === 'chap') { l.push({ g: 'chap', id: null, nom: 'Sans chapeau', ico: '🚫', prix: 0, cas: 'chap' }); tous('chap', CHAPEAUX, 'chap'); }
     else if (o === 'coif') { l.push({ g: 'coif', id: null, nom: 'Ma coiffure de départ', ico: '🙂', prix: 0, cas: 'coif' }); tous('coif', COIFFURES, 'coif'); l.push({ titre: 'La couleur des cheveux' }); l.push({ g: 'teinte', id: null, nom: 'Ma couleur de départ', ico: '🙂', prix: 0, cas: 'teinte' }); tous('teinte', TEINTES, 'teinte'); }
@@ -966,7 +984,7 @@
       l.push({ titre: '😎 Sur le visage' }); l.push({ g: 'lun', id: null, nom: 'Rien', ico: '🚫', prix: 0, cas: 'lun' }); tous('lun', LUNETTES, 'lun');
       l.push({ titre: '🎒 Dans le dos' }); l.push({ g: 'dos', id: null, nom: 'Mon sac de départ', ico: '🎒', prix: 0, cas: 'dos' }); tous('dos', DOS, 'dos');
       l.push({ titre: '👟 Aux pieds' }); l.push({ g: 'pied', id: null, nom: 'Mes chaussures de départ', ico: '🥾', prix: 0, cas: 'pied' }); tous('pied', PIEDS, 'pied');
-    } else if (o === 'tenue') { l.push({ g: 'tenue', id: null, nom: 'Mes habits de départ', ico: '🙂', prix: 0, cas: 'tenue' }); tous('tenue', TENUES, 'tenue'); }
+    } else if (o === 'tenue') { l.push({ g: 'tenue', id: null, nom: 'Mes habits de départ', ico: '🙂', prix: 0, cas: 'tenue' }); tous('tenue', TENUES.filter(function (x) { return !x[4] || self.possede('tenue', x[0]); }), 'tenue'); }
     else if (o === 'armure') {
       l.push({ or: true });
       l.push({ g: 'armure', id: 'jeu', nom: (p.armorTier || p.armor >= 4) ? "L'armure gagnée dans le jeu" : 'Sans armure spéciale', ico: p.armorTier ? '🌟' : '🛡️', prix: 0, cas: 'armure' });
