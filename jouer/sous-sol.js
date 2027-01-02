@@ -225,6 +225,8 @@
       pl.onBlockBroken = function (type, x, y, z) { ob.apply(pl, arguments); if ((type === ids.OR || type === ids.ARLEQUITE) && naturel) try { trouve(type, x, y, z); } catch (e) { console.error('sous-sol', e); } };
       var up = pl.update; pl.update = function (dt, i) { var b = pl.breaking, a = b.p; up.call(pl, dt, i); if (M.s.pioche && b.p > a && b.p < 1) b.p = min(.999, b.p + (b.p - a)); };   // la pioche arlequine
       lampe = new G.bossLight.constructor(0xffe2b8, 0, 17, 1.1); if (!LEGER) G.scene.add(lampe); affichage(); S.degager();
+      // parti dans un autre monde depuis le fond (ce module n'y tourne plus) : on range l'affichage, la vue et la lampe
+      setInterval(function () { if ((!vu && !ferme && !lampe.intensity) || ici(pl.pos.x)) return; vu = false; couche = -1; hud.e.style.display = 'none'; fermer(false); lampe.intensity = 0; if (eclat) eclat.count = 0; }, 300);
     },
     update: function (dt) {
       var p = G.player.pos, prof = bas(22 - p.y), dessous = p.y < -1 && ici(p.x), sombre = p.y < 4 && ici(p.x), cible; tic++;
