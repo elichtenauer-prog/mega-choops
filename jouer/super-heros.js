@@ -330,8 +330,8 @@
   (window.MCCarteAjouts = window.MCCarteAjouts || []).push(function (A) {
     A.lieu({ id: 'hautes-tours', ico: '🏙️', nom: 'Les Hautes-Tours', x: -172, z: -338, y: 22, genre: 'ville', etage: 'bas', r: 60, si: function () { return true; } });
     A.quete({ id: 'heros-toits', ico: '🌬️', nom: 'Le mystère des toits', gain: 'une tenue et le pouvoir de grimper', etat: function () { return S().n >= 7 ? 3 : S().n > 0 ? 2 : 1; },
-      quoi: function () { return String(S().n === 1 ? 'Photographie le héros des toits. Lève les yeux dans les Hautes-Tours : il passe rarement !' : S().n < 7 ? ETAPES[S().n].txt() : 'Tu es le gardien des toits').replace(/<[^>]+>/g, ''); },
-      ou: function () { var b = S().n !== 1 && S().n < 7 && ETAPES[S().n].but && ETAPES[S().n].but(); return b ? { x: b.x, y: b.y, z: b.z } : { x: -172, y: 22, z: -338 }; },
+      quoi: function () { return String(S().n === 1 ? 'Photographie le héros des toits. Lève les yeux dans les Hautes-Tours : il passe rarement !' : S().n < 1 ? 'Va voir Lili Scoop à son kiosque, dans les Hautes-Tours : elle a vu quelqu\'un sur les toits !' : S().n < 7 ? ETAPES[S().n].txt() : 'Tu es le gardien des toits').replace(/<[^>]+>/g, ''); },
+      ou: function () { var b = S().n < 1 ? { x: -179.3, y: 22, z: -351.6 } : S().n !== 1 && S().n < 7 && ETAPES[S().n].but && ETAPES[S().n].but(); return b ? { x: b.x, y: b.y, z: b.z } : { x: -172, y: 22, z: -338 }; },
       combien: function () { return min(S().n, 7) + ' / 7'; } });
   });
   OC.courant = M; OC.module(M);
