@@ -16,6 +16,7 @@
   };
   var X = REG.X, ZC = REG.Z, P = REG.P, FM = 0x9fe8ff, OR = 0xffd070;
   var A = OC.atlantide = { REG: REG };
+  function V() { return A.haut && A.haut.palette ? A.haut : null; }   // la suite dans le ciel : ocean-envol.js
   function w(x, y, z) { return [X + x, y, ZC + z]; }
   function FX(n, p, o) { var C = window.MCCine; if (C && C.FX && C.FX[n]) try { C.FX[n](p, o); } catch (e) { } }
 
@@ -37,11 +38,14 @@
       L.push(function () { sols(C, v); });
       TOURS.forEach(function (t, i) { L.push(function () { gratte(C, v, t[0], t[1], t[2], t[3], t[4], i); }); });
       L.push(function () { gare(C, v); }, function () { place(C, v); }, function () { machinerie(C, v); }, function () { savants(C, v); }, function () { galerie(C, v); }, function () { theatre(C, v); }, function () { serre(C, v); }, function () { palais(C, v); }, function () { tunnels(C, v); }, function () { dehors(C, v); });
+      if (V() && V().vol()) L.push(function () { V().batir(C, v); });   // la ville vole déjà : ses îlots et sa rambarde
       return L;
     },
-    niveauDe: function () { return M.s && M.s.q >= 12 ? REG.MER : AB.REG.HAUT; },
+    avant: function () { if (V()) V().terrain(); },
+    niveauDe: function () { return M.s && M.s.q >= 12 ? (V() ? V().niveau() : REG.MER) : AB.REG.HAUT; },
     jour: function () { return Z.niveau < 150; },
     palette: function (q, c, O, p) {
+      if (V() && V().palette(q)) return;
       var s = AB.secteur(bas(c.x), bas(c.y), bas(c.z)), sec = s && c.y >= AB.niv[s], on = M.s && M.s.q >= 2, j = c.y > Z.niveau;
       if (sec && Z.niveau > 150) { var f = M.noir ? .35 : 1; q.fog.set(on ? 0x2a2018 : 0x0c1a24).multiplyScalar(f); q.top.copy(q.fog); q.bottom.copy(q.fog); q.sun.set(on ? 0xffe0b0 : 0xa8c4d8); q.hs.set(on ? 0xffeccc : 0xb4c8d8); q.hg.set(on ? 0x7a5a3c : 0x384a58); q.near = 14; q.far = 130; q.sunI = (on ? 1.2 : .6) * f; q.hi = (on ? 2.1 : 1.5) * f; q.bloom = 1.05; return; }
       if (j) {   // au soleil : toujours beau au-dessus d'Atlantide
@@ -195,7 +199,7 @@
     g.corps = []; for (i = 0; i < NS; i++) { var r = 1.95 * Math.pow(1 - i / (NS + 1), .62), f = AB.forme(K, 1.3); f.tube([[0, 0, -1.7, r * .96], [0, 0, -.6, r * 1.08], [0, 0, .7, r * 1.03], [0, 0, 1.9, r * .84]], 14, function (a, j) { return j > 8 ? V2 : j > 0 && j < 8 && (a * 5 + j * 3 + i * 4) % 9 === 0 ? J : V1; }); f.tri([0, r, -1], [0, r + 1.2 * (1 - i / NS), .2], [0, r, 1.2], 0xff5ac8); if (i === NS - 1) f.tri([0, 0, .2], [0, 1.6, 2.6], [0, -1.6, 2.6], 0xff5ac8); var s = f.mesh(AB.mat(K, 'mat')); g.add(s); g.corps.push(s); }
     g.zap = new K.Mesh(new K.Sphere(1, 14, 10), new K.Basic({ color: 0xff9aff, transparent: true, opacity: .22, depthWrite: false, blending: 2 })); g.zap.visible = false; g.add(g.zap); g.userData = { height: 4 }; return g;
   }
-  A.COQ = COQ; A.modeles = { statue: statue, archimede: archimede, gardien: gardien, rouille: rouille, morgane: morgane };
+  A.COQ = COQ; A.TOURS = TOURS; A.placer = placer; A.modeles = { statue: statue, archimede: archimede, gardien: gardien, rouille: rouille, morgane: morgane };
 
   // =====================================================================================
   //  3. LES MISSIONS
@@ -206,7 +210,7 @@
   var GEN = [-62, P, 0], GAR = [17, P, -38], ARENE = [0, P, -102], COEUR = [0, 84, PZ], SPHERE = [0, P, 95];
   var M = A.module = OC.module({
     id: 'atlantide',
-    etat: function () { return { q: 0, fus: [0, 0, 0], pom: [0, 0, 0], not: [0, 0, 0, 0], lev: 0, vag: 0, mir: [0, 0, 0, 0], ser: 0, lan: [0, 0, 0], ren: 0, anc: [0, 0, 0, 0], coq: {}, cache: 0, cof: 0, pal: 0, film: 0, vu: {} }; },
+    etat: function () { var e = V() ? V().etat() : {}, b = { q: 0, fus: [0, 0, 0], pom: [0, 0, 0], not: [0, 0, 0, 0], lev: 0, vag: 0, mir: [0, 0, 0, 0], ser: 0, lan: [0, 0, 0], ren: 0, anc: [0, 0, 0, 0], coq: {}, cache: 0, cof: 0, pal: 0, film: 0, vu: {} }; for (var k in e) b[k] = e[k]; return b; },
     nb: function (L) { var n = 0; for (var k in L) if (L[k]) n++; return n; },
     init: function (O) {
       var K = O.K, m = this, g = O.game; this.O = O;
@@ -215,20 +219,20 @@
       // si on tombe dans la cité, on se réveille à la gare
       var rs = g.player.respawn.bind(g.player); g.player.respawn = function (x) { var ici = AB.act === Z; rs(x); if (ici) { var q = m.reveil(); O.tp(q[0], q[1], q[2], q[3] || 0); O.s.air = O.airMax(); } };
     },
-    reveil: function () { var q = this.s.q; return q === 10 ? w(.5, P, PZ - 11).concat(0) : q >= 2 ? w(9, P, 3).concat(PI) : w(.5, P, 88).concat(0); },
+    reveil: function () { var q = this.s.q; return V() && V().vol() ? w(-35.5, P, 24).concat(0) : q === 10 ? w(.5, P, PZ - 11).concat(0) : q >= 2 ? w(9, P, 3).concat(PI) : w(.5, P, 88).concat(0); },
     descendre: function (O) {
       var m = this, s = this.s; if (AB.charge) return; if (O.game.player.vehicle) O.game.vehicles.exit(true);
-      AB.aller('atlantide', O, w(.5, P + .1, 90).concat(0), function () { O.sauver(); O.game.applySky && O.game.applySky(1); if (!s.vu.arrivee) { m.filmArrivee(O); } else O.toast(s.q >= 12 ? '☀️ Atlantide, la ville revenue à la lumière' : '🏛️ Atlantide, la Cité perdue', '#ffd34d', true); });
+      AB.aller('atlantide', O, w(.5, P + .1, 90).concat(0), function () { O.sauver(); O.game.applySky && O.game.applySky(1); if (!s.vu.arrivee) { m.filmArrivee(O); } else O.toast(V() && V().vol() ? '🎈 Atlantide, la cité du ciel' : s.q >= 12 ? '☀️ Atlantide, la ville revenue à la lumière' : '🏛️ Atlantide, la Cité perdue', '#ffd34d', true); });
     },
     remonter: function (O) { var a = this.asc; O.son('wave', { pitch: 1.2 }); O.fondu(function () { O.tp(a.x, a.y + .2, a.z + 3, 0); O.s.air = O.airMax(); O.toast('🐠 De retour au petit dôme d\'Atlantis', '#7fe0ff', true); }); },
 
     entrer: function (O) {
-      var K = O.K; Z.g = Z.g || new K.Group(); if (!Z.g.parent) O.racine.add(Z.g); if (!this.pret) { this.pret = true; this.meubler(O); } this.verres(O);
+      var K = O.K; Z.g = Z.g || new K.Group(); if (!Z.g.parent) O.racine.add(Z.g); if (!this.pret) { this.pret = true; this.meubler(O); if (V()) V().meubler(O); } this.verres(O);
       AB.lumieres(O, LUMS); AB.niv[1] = -1; AB.boites = { 2: [X - 23, ZC - 23, X + 24, ZC + 24, P, P + 5], 3: [X - 14, ZC - 14, X + 15, ZC + 15, 4, 11.5], 4: [X + 54, ZC - 8, X + 71, ZC + 9, P, P + 14], 5: [X - 5, ZC + PZ - 5, X + 6, ZC + PZ + 6, P, 83] }; var s = this.s; AB.niv[2] = this.n2(); AB.niv[3] = this.n3(); AB.niv[4] = s.q <= 3 ? P + 9.4 : -1; AB.niv[5] = -1; AB.mouv = {}; Z.niveau = Z.niveauDe(); this.eclat = s.q >= 2 ? 1.6 : .55; this.montee = 0; this.noir = 0; this.ciel = 14;
-      this.tous.forEach(function (n) { if (O.pnjs.indexOf(n) < 0) O.pnjs.push(n); }); this.synchro(O);
+      this.tous.forEach(function (n) { if (O.pnjs.indexOf(n) < 0) O.pnjs.push(n); }); this.synchro(O); if (V()) V().entrer(O);
       if (OC.betes && s.q < 12) OC.betes.nids([[X + 40, ZC + 22, 'gonfleur'], [X - 44, ZC + 26, 'meduse'], [X + 74, ZC + 56, 'crabe'], [X - 78, ZC + 50, 'anguille'], [X + 60, ZC - 88, 'crevette'], [X - 60, ZC - 84, 'seche'], [X + 82, ZC - 84, 'lanterne'], [X - 84, ZC - 84, 'gonfleur'], [X + 88, ZC + 72, 'anguille'], [X - 88, ZC + 82, 'crabe'], [X + 24, ZC + 60, 'crabe']]);
     },
-    quitter: function (O) { this.tous.forEach(function (n) { n.visible = false; }); if (OC.betes) OC.betes.vider(O); (this.L || []).forEach(function (e) { if (!e.dead) e.die(true); }); this.L = null; if (this.boss && !this.boss.dead) this.boss.die(true); this.boss = null; AB.cible = null; AB.texte = ''; if (this.gv) { Z.g.remove(this.gv); this.gv = null; } },
+    quitter: function (O) { this.tous.forEach(function (n) { n.visible = false; }); if (V()) V().quitter(O); if (OC.betes) OC.betes.vider(O); (this.L || []).forEach(function (e) { if (!e.dead) e.die(true); }); this.L = null; if (this.boss && !this.boss.dead) this.boss.die(true); this.boss = null; AB.cible = null; AB.texte = ''; if (this.gv) { Z.g.remove(this.gv); this.gv = null; } },
     n2: function () { var s = this.s; return s.q === 2 && s.vu.inonde ? P + 2.6 - this.nb(s.pom) * .9 : -1; }, n3: function () { var s = this.s; return s.q > 2 ? -1 : 11.4 - (this.nb(s.pom) > 2 ? 9 : 0); },
 
     // les verrières : de vraies courbes de verre et leurs nervures dorées
@@ -285,16 +289,17 @@
       var ouv = { gare: q >= 2, tour: q >= 3, galerie: q >= 4, serre: q >= 5, theatre: q >= 6, palais: q >= 8, nord: q >= 9, mer: q >= 2 }; for (var k in POR) O.blocs(POR[k], ouv[k] ? 0 : null); if (A.cache) O.blocs(A.cache, s.cache ? 0 : null);
       if (this.v2 !== this.n2() && !(q === 2 && !s.vu.inonde)) { this.v2 = this.n2(); AB.regler(2, this.v2, .5); } if (this.v3 !== this.n3()) { this.v3 = this.n3(); AB.regler(3, this.v3, .8); } if (q > 3 && AB.niv[4] > 0) AB.regler(4, -1, 1.5);
       this.vannes.forEach(function (v, i) { v.tour = s.pom[i]; }); this.cristaux.forEach(function (c, i) { c.visible = q >= 9; void i; }); this.gard.m.lanternes.forEach(function (l, i) { l.visible = i < s.ren; }); this.ancres.forEach(function (a, i) { a.lib = s.anc[i] >= 1; });
-      if (q >= 12 && Z.niveau > 150 && !m.finale) { Z.niveau = REG.MER; } this.statue.globe.visible = true;
+      if (q >= 12 && Z.niveau > 150 && !m.finale) { Z.niveau = REG.MER; } if (V()) V().synchro(O); this.statue.globe.visible = true;
     },
     sync: function (O) { this.synchro(O); },
 
     // ---------- les dialogues ----------
     suite: function (n, L, fin) { n.q = L.slice(1); n.fin = fin || null; n.dire(L[0]); if (!n.q.length && n.fin) { var f = n.fin; n.fin = null; f(); } },
-    attend: function () { var s = this.s, q = s.q; return q === 0 || q === 1 && this.nb(s.fus) >= 3 || (q === 2 && this.nb(s.pom) >= 3) || (q === 3 && s.lev >= 4) || (q === 4 && s.vag >= 3) || (q === 5 && s.ser) || (q === 6 && s.film) || (q === 9 && this.nb(s.anc) >= 4) || (q === 11 && s.vu.morgane && !s.vu.adieu); },
+    attend: function () { var s = this.s, q = s.q; return q === 0 || q === 12 && !!V() || q === 1 && this.nb(s.fus) >= 3 || (q === 2 && this.nb(s.pom) >= 3) || (q === 3 && s.lev >= 4) || (q === 4 && s.vag >= 3) || (q === 5 && s.ser) || (q === 6 && s.film) || (q === 9 && this.nb(s.anc) >= 4) || (q === 11 && s.vu.morgane && !s.vu.adieu); },
     passe: function (O, q, o, pieces, raison) { this.s.q = max(this.s.q, q); if (pieces) O.bravo(o, pieces, raison); else { O.popup(o); O.sync(); O.sauver(); } this.synchro(O); },
     parler: function (n, O) {
       var s = this.s, m = this, q = s.q, r; if (AB.enFilm()) return; if (n.q && n.q.length) { n.dire(n.q.shift()); if (!n.q.length && n.fin) { var f = n.fin; n.fin = null; f(); } return; }
+      if (q >= 12 && V() && V().archi(n, O)) return;
       if (q === 0) this.suite(n, ['Bienvenue à... tic... Atlantide ! Archimède, majordome. J\'attends un visiteur depuis 3 000 ans. J\'ai un peu rouillé des genoux. (Appuie encore sur E)', 'C\'était la plus belle ville du monde. Une nuit, elle a sombré tout au fond, et tout le monde est parti se réfugier dans un petit dôme. Moi, j\'avais oublié mon chapeau.', 'Mais une ville qui est descendue... peut remonter ! Il faut réveiller le Cœur, en haut du palais. D\'abord, un peu de lumière : trouve les 3 fusibles perdus dans la gare.'], function () { m.passe(O, 1, { title: 'RÉVEILLER ATLANTIDE', text: '🔌 Trouve les 3 fusibles dans la Gare des Sphères', color: '#8ff0ff', legendary: true }); });
       else if (q === 1) { if (this.nb(s.fus) < 3) n.dire('Il manque ' + (3 - this.nb(s.fus)) + ' fusible' + (this.nb(s.fus) < 2 ? 's' : '') + '. Regarde derrière les colonnes et près des guichets. Moi, je tiens mon chapeau.'); else this.suite(n, ['Parfait ! Je les branche... tic, tac... Attention les yeux !'], function () { m.filmLumieres(O); }); }
       else if (q === 2) { if (this.nb(s.pom) < 3) n.dire(s.vu.inonde ? 'Mes engrenages prennent l\'eau ! Descends dans la Machinerie, par l\'escalier derrière la statue, et tourne les 3 grandes vannes bleues !' : 'Avance, avance ! La Grande Place est juste là.'); else this.suite(n, ['Ouf. Plus une goutte, sauf dans mon oreille gauche.', 'Pour réveiller le Cœur, il faut 3 cristaux. Le bleu est dans le coffre de la Tour des Savants, au dernier étage. Le code est écrit sur 4 notes, une à chaque étage. Le bas de la tour est noyé, il faudra nager !'], function () { m.passe(O, 3, { title: 'LA TOUR DES SAVANTS', text: '🔬 Trouve les 4 notes, puis baisse les 4 leviers dans le bon ordre, tout en haut', sub: 'À l\'est de la Grande Place', color: '#4a8aff' }, REG.PIECES.pompes, 'La Place est au sec'); }); }
@@ -318,10 +323,10 @@
 
     // ---------- chaque image ----------
     vivre: function (dt, O) {
-      var s = this.s, m = this, t = O.t, q = s.q, pl = O.game.player, p = pl.pos, px = p.x - X, pz = p.z - ZC, c = null, nom = '', txt = '', i, n, film = AB.enFilm(), but = q >= 2 ? 1.6 : .55; if (this.ciel > 0) { this.ciel--; O.game.applySky && O.game.applySky(1); }
+      var s = this.s, m = this, t = O.t, q = s.q, pl = O.game.player, p = pl.pos, px = p.x - X, pz = p.z - ZC, c = null, nom = '', txt = '', i, n, ile = -1, film = AB.enFilm(), but = q >= 2 ? 1.6 : .55; if (this.ciel > 0) { this.ciel--; O.game.applySky && O.game.applySky(1); }
       this.eclat += (but - this.eclat) * min(1, dt * .8); if (q < 2) this.eclat = .5 + (sin(t * 13) * sin(t * 7.3) > .6 ? .25 : 0);
       // la remontée vers le petit dôme
-      if (hyp(px - SPHERE[0], pz - SPHERE[2]) < 3.2 && p.y < P + 3 && !film && O.pressE('remonter au petit dôme 🐠')) { this.remonter(O); return; }
+      if (hyp(px - SPHERE[0], pz - SPHERE[2]) < 3.2 && p.y < P + 3 && !film && O.pressE(q >= 17 ? 'redescendre au petit dôme 🐠' : 'remonter au petit dôme 🐠')) { this.remonter(O); return; }
       if (q === 0) { c = this.apos(); nom = '🎩 Archimède'; txt = '🏛️ Atlantide<small>parle au vieux majordome</small>'; }
       else if (q === 1) { n = this.nb(s.fus); txt = '🔌 Fusibles<small>' + n + ' / 3</small>'; for (i = 0; i < 3 && !c; i++) if (!s.fus[i]) { c = FUS[i]; nom = '🔌 Fusible'; } if (!c) { c = this.apos(); nom = '🎩 Archimède'; } }
       else if (q === 2) {
@@ -341,12 +346,13 @@
       else if (q === 9) { n = this.nb(s.anc); if (n < 4) { var dm = 1e9; for (i = 0; i < 4; i++) if (!s.anc[i]) { var d = hyp(px - ANC[i][0], pz - ANC[i][1]); if (d < dm) { dm = d; c = [ANC[i][0], P + 3, ANC[i][1]]; nom = '⚓ Ancre'; } if (O.pres(X + ANC[i][0] + .5, P + 2, ZC + ANC[i][1] + .5, 5, 9) && !film && O.pressE('tirer sur l\'ancre ⚓')) { var co = this.coups || (this.coups = [0, 0, 0, 0]); co[i]++; O.game.effects.addShake(.25); AB.grince(O, .16); O.eclat(X + ANC[i][0], P + 3, ZC + ANC[i][1], [0xffb04a, 0x8a6a4a], 20); if (co[i] >= 3) { s.anc[i] = 1; O.son('slam'); O.toast('⚓ Ancre libérée ! ' + this.nb(s.anc) + ' / 4', '#ffd34d', true); if (this.nb(s.anc) >= 4) O.bravo({ title: 'LES 4 ANCRES !', text: '⚓ La ville frémit : elle est prête à remonter', sub: 'Retourne voir Archimède', color: '#ffd34d' }, REG.PIECES.ancres, 'Les 4 ancres'); O.sync(); O.sauver(); } else O.toast('💪 Encore ! ' + co[i] + ' / 3', '#ffe0a0', true); break; } } txt = '⚓ Ancres géantes<small>' + n + ' / 4</small>'; } else { c = this.apos(); nom = '🎩 Archimède'; txt = '🎩 Va voir Archimède, sur la Grande Place'; } }
       else if (q === 10) { c = this.boss ? { x: this.boss.pos.x, y: this.boss.pos.y, z: this.boss.pos.z } : ARENE; nom = '🐍 Morgane'; if (this.boss) { var k = max(0, this.boss.hp / this.boss.hpMax), bar = ''; for (i = 0; i < 12; i++) bar += i < k * 12 ? '█' : '░'; txt = '🐍 Morgane<small>' + bar + '</small>'; if (hyp(px, pz + 102) > 95) { this.boss.die(true); this.boss = null; } } else { txt = '🐍 Affronte Morgane<small>derrière le palais</small>'; if (!film && hyp(px - ARENE[0], pz - ARENE[2]) < 21) this.filmMorgane(O); } }
       else if (q === 11) { c = COEUR; nom = '💠 Grand levier'; txt = '💠 Baisse le grand levier du Cœur'; if (p.y < 60 && hyp(px, pz - PZ) > 9) c = [0, P, PZ + 5]; if (p.y > 83 && this.geste(O, COEUR, 4.5, 'baisser le grand levier 💠')) this.filmFinale(O); }
+      else if (q >= 12 && V() && V().pret) { var he = V().etape(dt, O, px, pz); c = he[0]; nom = he[1]; txt = he[2]; ile = he[3]; }
       // l'ascenseur du palais, les cachettes
       if (q >= 9 && !film) { if (this.geste(O, [0, P, PZ + 4], 2.4, 'monter au Cœur 🛗')) O.fondu(function () { O.tp(X + .5, 84.1, ZC + PZ + 6.5 - 1, 0); }); else if (this.geste(O, [0, 84, PZ + 5], 2.4, 'redescendre 🛗')) O.fondu(function () { O.tp(X + .5, P + .1, ZC + PZ + 9, PI); }); }
       if (!s.cache && q >= 4 && this.geste(O, [-75, P, 0], 2, 'pousser la vieille étagère 📚')) { s.cache = 1; O.son('gate', { pitch: .6 }); O.game.effects.addShake(.25); O.toast('🤫 Une cachette secrète derrière l\'étagère !', '#ffe0a0', true); O.sync(); O.sauver(); }
       if (s.cache && !s.cof && this.geste(O, [-83, P, -2], 2.6, 'ouvrir le trésor des contrebandiers 💰')) { s.cof = 1; O.eclat(X - 83, P + 1, ZC - 2, [0xffd34d, 0xffffff], 60); O.bravo({ title: 'LA CACHETTE !', text: '💰 Le trésor oublié des contrebandiers', color: '#ffd34d' }, REG.PIECES.cachette, 'La cachette de la Galerie'); }
       if (c && c.length) c = { x: X + c[0] + .5, y: c[1], z: ZC + c[2] + .5 }; if (c) c.nom = nom; AB.cible = c; AB.texte = txt; if (txt !== this.txt) { this.txt = txt; O.bandeau(txt); }
-      this.decor(dt, O, px, pz, film);
+      this.decor(dt, O, px, pz, film); if (V() && V().pret) V().vivre(dt, O, px, pz, film, ile);
     },
 
     // les sources de bulles, les poissons, les objets qui bougent
@@ -357,11 +363,11 @@
       this.gene.boule.rotation.y = t * 3; this.gene.boule.scale.setScalar(q > 4 || s.vag >= 3 || this.defense ? 1 + sin(t * 9) * .1 : .5); this.coeur.rotation.y = t * .8; this.coeur.scale.setScalar(q >= 9 ? 1 + max(0, sin(t * 4)) * .1 : .7); this.cristaux.forEach(function (c) { c.rotation.y = t * 1.5; });
       this.miroirs.forEach(function (g, i) { var but = m.angle(i, s.mir[i]); g.t.rotation.y += Math.atan2(sin(but - g.t.rotation.y), cos(but - g.t.rotation.y)) * min(1, dt * 8); }); this.fleur.pet.forEach(function (pe) { var b = s.ser ? 1.15 : .05 + sin(t) * .03; pe.rotation.x += (b - pe.rotation.x) * min(1, dt * 1.2); }); this.rayons();
       this.ancres.forEach(function (g) { var b = g.lib ? -7 : 0; g.dy = (g.dy || 0) + (b - (g.dy || 0)) * min(1, dt * .8); g.position.y = P + 1.9 + g.dy; g.rotation.z = g.lib ? .3 : sin(t * .7) * .02; }); this.archi.m.bras.forEach(function (b, i) { b.rotation.x = -.2 + sin(t * 2 + i * 2) * .15 - (m.archi.talkT > 0 ? abs(sin(t * 6 + i)) * .6 : 0); }); var gm = this.gard.m; gm.pattes.forEach(function (b, i) { b.rotation.x = sin(t * 1.2 + i * 1.6) * .06; });
-      this.bancs.forEach(function (g, i) { g.visible = !haut; var r = 36 + i * 13, an = t * (.09 + i * .008) * (i % 2 ? 1 : -1) + i, y = P + 14 + i * 6 + sin(t * .3 + i) * 4; g.position.set(X + cos(an) * r, y, ZC + sin(an) * r); g.rotation.y = -an + (i % 2 ? PI : 0); }); this.raies.forEach(function (g, i) { g.visible = !haut; var an = t * .06 + i * 2.1, r = 46 + i * 20; g.position.set(X + cos(an) * r, P + 30 + i * 9 + sin(t * .4 + i) * 3, ZC + sin(an) * r); g.rotation.set(0, -an + PI, .15); g.ai.forEach(function (a, k) { a.rotation.z = (k ? 1 : -1) * sin(t * 1.4 + i) * .4; }); }); this.algues.visible = !haut;
+      this.bancs.forEach(function (g, i) { g.visible = !haut; var r = 36 + i * 13, an = t * (.09 + i * .008) * (i % 2 ? 1 : -1) + i, y = P + 14 + i * 6 + sin(t * .3 + i) * 4; g.position.set(X + cos(an) * r, y, ZC + sin(an) * r); g.rotation.y = -an + (i % 2 ? PI : 0); }); this.raies.forEach(function (g, i) { g.visible = !haut || Z.niveau < -400; var an = t * .06 + i * 2.1, r = (haut ? 92 : 46) + i * 20; g.position.set(X + cos(an) * r, P + (haut ? 62 : 30) + i * 9 + sin(t * .4 + i) * 3, ZC + sin(an) * r); g.rotation.set(0, -an + PI, .15); g.ai.forEach(function (a, k) { a.rotation.z = (k ? 1 : -1) * sin(t * 1.4 + i) * .4; }); }); this.algues.visible = !haut;
       // l'ombre de Morgane : elle passe entre les tours, au loin
       var o = this.ombre, vu = !haut && q > 0 && q < 10 && !this.ombreF; if (vu) { var an2 = t * .1, r2 = 62 + sin(t * .17) * 22; placer(o, X + cos(an2) * r2, P + 34 + sin(t * .23) * 12, ZC + sin(an2) * r2, dt, t); o.tete.machoire.rotation.x = .1 + sin(t) * .08; } o.visible = vu || !!this.ombreF; if (this.ombreF) this.ombreF(dt, o);
       // la mer et les cascades
-      this.mer.visible = haut || !!this.merF; this.mer.position.y = Z.niveau + sin(t * .8) * .06; var tc = this.cascT || 0; if (tc > 0) this.cascT = tc - dt; this.chutes.forEach(function (c, i) { c.visible = tc > 0; if (tc > 0) { var b = max(P, Z.niveau), top = P + c.h, h = top - b; if (h < 1) { c.visible = false; return; } c.position.y = b; c.scale.set(min(1, tc / 6) * (1 + sin(t * 9 + i) * .06), h / c.h, 1); if (alea() < dt * 6 && fx.puff) fx.puff(new O.K.V3(c.position.x, b + 1, c.position.z), { n: 2, color: 0xffffff, size: 1.4, grow: 2.4, life: 1.6, rise: 1.2, spread: 2, alpha: .6 }); } });
+      this.mer.visible = haut && Z.niveau > -400 || !!this.merF; this.mer.position.y = Z.niveau + sin(t * .8) * .06; var tc = this.cascT || 0; if (tc > 0) this.cascT = tc - dt; this.chutes.forEach(function (c, i) { c.visible = tc > 0; if (tc > 0) { var b = max(P, Z.niveau), top = P + c.h, h = top - b; if (h < 1) { c.visible = false; return; } c.position.y = b; c.scale.set(min(1, tc / 6) * (1 + sin(t * 9 + i) * .06), h / c.h, 1); if (alea() < dt * 6 && fx.puff) fx.puff(new O.K.V3(c.position.x, b + 1, c.position.z), { n: 2, color: 0xffffff, size: 1.4, grow: 2.4, life: 1.6, rise: 1.2, spread: 2, alpha: .6 }); } });
       this.ecran.material.color.setHex(q === 6 && !s.film ? 0xf4e8c8 : 0x6a6050); void film;
     },
     angle: function (i, n) { return [PI, PI / 2, 0, -PI / 2][i] + (n - BON[i]) * PI / 2 + PI / 4; },
@@ -478,11 +484,11 @@
         { duree: 4.6, de: { p: w(-10, P + 3, 17), l: w(4, P + 5, 0), f: 60 }, a: { p: w(-12, P + 4, 15), l: w(2, P + 10, 0), f: 62 }, qui: 'Archimède', texte: 'Le soleil... Je l\'avais imaginé plus petit. Merci, Éclaireur. Bienvenue chez toi.' }
       ], function () {
         m.finale = 0; m.merF = 0; m.ombreF = null; Z.niveau = REG.MER; s.q = max(s.q, 12); AB.regler(5, -1, 8); if (OC.betes) OC.betes.vider(O); O.tp(X + 3.5, P + .1, ZC + 14.5, .2); O.game.applySky && O.game.applySky(1);
-        O.medaille('atl-lumiere', 'Celui qui a fait remonter Atlantide', '🏛️', 'Finir les 12 missions d\'Atlantide'); m.passe(O, 12, { title: 'ATLANTIDE EST SAUVÉE !', text: '☀️ La Cité perdue brille de nouveau au soleil, grâce à toi', sub: 'Elle restera là. Promène-toi, et cherche les 12 coquilles d\'or', color: '#ffd34d' }, REG.PIECES.coeur, 'La cité sauvée');
+        O.medaille('atl-lumiere', 'Celui qui a fait remonter Atlantide', '🏛️', 'Finir les 12 missions d\'Atlantide'); m.passe(O, 12, { title: 'ATLANTIDE EST SAUVÉE !', text: '☀️ La Cité perdue brille de nouveau au soleil, grâce à toi', sub: 'Archimède regarde déjà plus haut... Va lui parler', color: '#ffd34d' }, REG.PIECES.coeur, 'La cité sauvée');
       });
     },
     update: function (dt, O) {   // l'ascenseur du petit dôme
-      if (AB.act || AB.charge) return; var a = this.asc, p = O.game.player.pos, d = hyp(p.x - a.x, p.z - a.z), v = d < 60 && p.y < 20; this.sphere1.visible = d < 90; this.lab.visible = v; if (!v) return; this.sphere1.children[0].rotation.y = O.t * .3; if (d < 3 && abs(p.y - a.y) < 3 && !O.game.player.vehicle && O.pressE('descendre à la Cité perdue 🏛️')) this.descendre(O);
+      if (AB.act || AB.charge) return; var a = this.asc, p = O.game.player.pos, d = hyp(p.x - a.x, p.z - a.z), v = d < 60 && p.y < 20; this.sphere1.visible = d < 90; this.lab.visible = v; if (!v) return; this.sphere1.children[0].rotation.y = O.t * .3; if (d < 3 && abs(p.y - a.y) < 3 && !O.game.player.vehicle && O.pressE(V() && V().vol() ? 'monter à la cité du ciel 🎈' : 'descendre à la Cité perdue 🏛️')) this.descendre(O);
     }
   });
   // la sphère de voyage : une grosse bulle de verre cerclée d'or

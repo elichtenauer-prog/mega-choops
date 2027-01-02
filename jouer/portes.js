@@ -23,7 +23,7 @@
     if (window.MCEpoques) a('epoques', '🚗', 'Le Passé (chevaliers, Romains, dinosaures)', { x: -347, y: 23, z: -420 }, 'la voiture à voyager dans le temps, au nord de Choops-sur-Mer');
     if (cap) a('lune', '🚀', 'L\'Espace et la Lune', { x: cap.x, y: 23, z: cap.z }, 'la fusée du Cap Choops, chez le Professeur Comète');
     a('titanic', '🚢', 'Le Titanic', { x: -520, y: 22, z: -582 }, 'la plateforme de la Fosse, en pleine mer, chez le Commandant Hublot');
-    a('atlantide', '🏛️', 'Atlantide, la Cité perdue', { x: (c ? c.X : 64) + 13, y: 22, z: (c ? c.Z : 640) + 11.5 }, 'sous l\'eau, l\'ascenseur dans le petit dôme d\'Atlantis');
+    a('atlantide', '🏛️', 'Atlantide, la Cité perdue', { x: (c ? c.X : 64) + 13, y: 22, z: (c ? c.Z : 640) + 11.5 }, 'l\'ascenseur doré dans le petit dôme d\'Atlantis, sous l\'eau. Il mène à la cité, même quand elle vole dans le ciel');
     return L;
   }
   // aller à une porte : c'est la carte qui guide (carte.js)
