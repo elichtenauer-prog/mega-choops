@@ -20,7 +20,7 @@
   };
   var D = -.74, AV = -1.52, NOIR = 0x17181d, GOMME = 0x1c1d21, ACIER = 0x9aa3ae, FONTE = 0x3b3f47, CHROME = 0xe6ebf1, CUIR = 0x2b2422, RAKE = .519, PIV = [0, .92, -.46];
   // les mains sur le guidon, par rapport au siège du pilote : pareil sur les trois motos (la pose est dans heros-mouvements.js)
-  var SIEGE = { x: 0, y: .88, z: .1 + D }, DERRIERE = [0, .97, .62 + D], PANIER = [1.0, .66, .27 + D, 'panier'];
+  var SIEGE = { x: 0, y: .88, z: .1 + D }, DERRIERE = [0, .74, .62 + D], PANIER = [1.0, .43, .27 + D, 'panier'];
   var MC = window.MCMotos = { actif: true, REG: REG, SORTES: SORTES, liste: [] }, O, K, I, game, tel = false, GEO = {}, tv1, tv2, tq;
   function mel(a, b, t) { return a + (b - a) * t; }
   function borne(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -284,7 +284,7 @@
   function qui() { var j = game.player.character || 0; return j === 1 ? 0 : 1; }
   function inviter(b) {
     var i = qui(), c = MC.copain; if (!c || c.i !== i) { if (c && c.m.parent) c.m.parent.remove(c.m); c = MC.copain = { i: i, m: K.hero(game.textures, i), sur: null }; c.m.userData.mcMonte = { selle: 'moto', v: null }; if (c.m.userData.hand) c.m.userData.hand.visible = false; }
-    var s = b.passagers[0], m = c.m; c.sur = b; m.userData.mcMonte.v = b; m.userData.mcMonte.selle = s[3] || 'moto'; m.position.set(s[0], s[1] - .78, s[2]); m.rotation.set(0, 0, 0); b.model.add(m); m.visible = true; if (window.MCHeros && window.MCHeros.chercher) window.MCHeros.chercher(); return c;
+    var s = b.passagers[0], m = c.m; c.sur = b; m.userData.mcMonte.v = b; m.userData.mcMonte.selle = s[3] || 'moto'; m.position.set(s[0], s[1] - .55, s[2]); m.rotation.set(0, 0, 0); b.model.add(m); m.visible = true; if (window.MCHeros && window.MCHeros.chercher) window.MCHeros.chercher(); return c;
   }
   function renvoyer(muet) { var c = MC.copain; if (!c || !c.sur) return; var p = c.sur.pos; c.sur.model.remove(c.m); c.sur = null; if (!muet) { O.eclat(p.x, p.y + 1.2, p.z, [0xffffff, 0xffd34d], 8); O.son('jump'); } }
   function basculer(b) { if (passagersVrais(b)) return; var c = MC.copain; if (c && c.sur === b) { veutCopain = false; renvoyer(); O.toast('👋 ' + NOMS[c.i] + ' descend', '#bfe6ff'); } else { veutCopain = true; c = inviter(b); O.son('enter'); O.toast('🏍️ ' + NOMS[c.i] + ' monte ' + (b.kind === 'moto-side' ? 'à côté' : 'derrière') + ' toi !', '#7fe6ff'); } }
@@ -334,7 +334,7 @@
       ['moto', comete, 0xd3222f, 0xf7f3e8, C[0] && { x: C[0].x + 4, y: C[0].y, z: C[0].z + 3, yaw: C[0].yaw }],
       ['moto-cross', sauterelle, 0x37b34a, 0x23262e, C[0] && { x: C[0].x + 7, y: C[0].y, z: C[0].z + 4, yaw: C[0].yaw }],
       ['moto-side', equipage, 0x1f7f8c, 0xf3e6c4, { x: -40, z: 22.5, yaw: 0 }],
-      ['moto', comete, 0x1f5fd0, 0xffffff, { x: 66, z: -45.5, yaw: PI }],
+      ['moto', comete, 0x1f5fd0, 0xffffff, { x: 58.5, z: -45.5, yaw: PI }],
       ['moto-cross', sauterelle, 0xff7a1a, 0x22304e, { x: 62, z: -45.5, yaw: PI }],
       ['moto', comete, 0xf2b705, 0x1b1c20, po && { x: po.x, y: po.y, z: po.z, yaw: Math.atan2(-po.tx, -po.tz) }],
       ['moto-side', equipage, 0xb5322c, 0xf3e6c4, po && { x: po.x + 5, y: po.y, z: po.z + 2, yaw: Math.atan2(-po.tx, -po.tz) }]
