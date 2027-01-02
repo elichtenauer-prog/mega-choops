@@ -17,11 +17,11 @@
     a('grisaille', '🌀', 'Royaume Grisaille et Abysses', p2.faille, 'la Faille, au centre de Grand-Ville. Les Abysses : en sous-marin, depuis le port de Grisaille');
     a('abime', '🕳️', 'L\'Abîme', r, 'la rivière souterraine : laisse-toi emporter par le courant', 22);
     if (f && f.PORTE) a('futur', '🤖', 'Le Futur, an 2226', { x: f.PORTE[0], y: f.PORTE[1], z: f.PORTE[2] }, f.porteOuverte && f.porteOuverte() ? 'la porte de Bip, à Choops-sur-Mer' : 'la porte de Bip, à Choops-sur-Mer. Elle s\'allume quand le Grand Cœur est réparé');
+    if (window.MCMetro) { a('metro', '🚇', 'Le Métro des Choops', { x: -48, y: 23, z: 13 }, 'une bouche de métro dans chaque ville ; la plus proche du départ est à Grand-Ville'); a('egouts', '🐀', 'Les Égouts', window.MCMetro.decouvert('egouts') && { x: -351, y: 22, z: -277 }, 'une plaque d\'égout dans une rue de Choops-sur-Mer'); a('cryptroi', '👑', 'Catacombes et crypte du roi', window.MCMetro.decouvert('crypte') && { x: 148, y: 23, z: 119 }, 'la dalle entrouverte, au fond du cimetière'); }
     if (window.MCEpoques) a('epoques', '🚗', 'Le Passé (chevaliers, Romains, dinosaures)', { x: -347, y: 23, z: -420 }, 'la voiture à voyager dans le temps, au nord de Choops-sur-Mer');
     if (cap) a('lune', '🚀', 'L\'Espace et la Lune', { x: cap.x, y: 23, z: cap.z }, 'la fusée du Cap Choops, chez le Professeur Comète');
     a('titanic', '🚢', 'Le Titanic', { x: -520, y: 22, z: -582 }, 'la plateforme de la Fosse, en pleine mer, chez le Commandant Hublot');
     a('atlantide', '🏛️', 'Atlantide, la Cité perdue', { x: (c ? c.X : 64) + 13, y: 22, z: (c ? c.Z : 640) + 11.5 }, 'sous l\'eau, l\'ascenseur dans le petit dôme d\'Atlantis (il faut un masque)');
-    if (window.MCMetro) { a('metro', '🚇', 'Le Métro des Choops', { x: -48, y: 23, z: 13 }, 'une bouche de métro dans chaque ville ; la plus proche du départ est à Grand-Ville'); a('egouts', '🐀', 'Les Égouts', window.MCMetro.decouvert('egouts') && { x: -351, y: 22, z: -277 }, 'une plaque d\'égout dans une rue de Choops-sur-Mer'); a('cryptroi', '👑', 'Catacombes et crypte du roi', window.MCMetro.decouvert('crypte') && { x: 148, y: 23, z: 119 }, 'la dalle entrouverte, au fond du cimetière'); }
     return L;
   }
   function viser(l) { but = l; ray.position.set(l.x, Math.max(20, (l.y || 23) - 2), l.z); O.toast(l.ico + ' ' + l.nom + ' : ' + l.ou, '#c9b3ff', true); }
