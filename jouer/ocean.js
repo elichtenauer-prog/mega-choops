@@ -527,7 +527,7 @@
       if (q.y > 30.5 && OC.vol && OC.vol.has((bas(q.x) >> 5) + ',' + (bas(q.z) >> 5))) { var b = this.bon; if (b) { q.x = b.x; q.z = b.z; if (e.vel) { e.vel.x *= -.4; e.vel.z *= -.4; } if (vh && vh.yaw != null) vh.yaw += Math.PI * .5; } dire('🌫️ Une brume mystérieuse te repousse... On dit qu\'elle cache des mondes secrets.'); }
       else (this.bon || (this.bon = { x: 0, z: 0 })).x = q.x, this.bon.z = q.z;
     }
-    if (vh && !vh.marin && vh.kind !== 'sub' && OC.eau(q.x, q.y + (vh.kind === 'plane' || vh.kind === 'jet' || vh.kind === 'heli' ? .2 : 1.1), q.z)) {
+    if (vh && !vh.marin && !vh.seche && vh.kind !== 'sub' && OC.eau(q.x, q.y + (vh.kind === 'plane' || vh.kind === 'jet' || vh.kind === 'heli' ? .2 : 1.1), q.z)) {
       g.vehicles.exit(true); if (vh.reset) vh.reset(); pl.vel.y = 3; g.effects.burst(new K.V3(q.x, REG.MER, q.z), [0xffffff, 0x9fdcff, 0x3aa6e6], 40, 6, 1, .2); if (g.audio) g.audio.play('wave');
       K.toast('💦 PLOUF ! ' + (vh.name ? vh.name.charAt(0).toUpperCase() + vh.name.slice(1) : 'Ce véhicule') + ' ne sait pas nager. Il est rentré tout seul à sa place.', '#7fe0ff', true);
     }

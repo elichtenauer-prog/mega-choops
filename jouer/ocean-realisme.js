@@ -280,12 +280,14 @@
   function creerKit() {
     var cv = document.createElement('canvas'); cv.width = cv.height = 64; var c = cv.getContext('2d'), gr = c.createRadialGradient(32, 40, 2, 32, 34, 31);
     gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.5, 'rgba(255,255,255,.4)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, 64, 64);
-    var cone = new K.Cone(1.5, 6.5, 10, 1, true); cone.rotateX(PI / 2); cone.translate(0, 0, -3.25);
+    var cone = new K.Cone(1.5, 6.5, 20, 1, true); cone.rotateX(PI / 2); cone.translate(0, 0, -3.25);
+    // le faisceau s'efface en s'éloignant (sinon son bout fait une grosse forme jaune quand on passe à côté)
+    var po = cone.attributes.position, te = new Float32Array(po.count * 3); for (var t = 0; t < po.count; t++) te[t * 3] = te[t * 3 + 1] = te[t * 3 + 2] = max(0, 1 + po.getZ(t) / 6.5); cone.setAttribute('color', new po.constructor(te, 3));
     var sol = new K.Plan(5.5, 8); sol.rotateX(-PI / 2);
     KIT = {
       gLampe: new K.Box(0.3, 0.17, 0.06), gCone: cone, gSol: sol, gStop: new K.Box(0.34, 0.15, 0.07),
       mLampe: new K.Basic({ color: 0xfff6d0 }),
-      mCone: new K.Basic({ color: 0xfff0b0, transparent: true, opacity: 0.055, blending: 2, depthWrite: false, side: 2 }),
+      mCone: new K.Basic({ color: 0xfff0b0, transparent: true, opacity: 0.075, vertexColors: true, blending: 2, depthWrite: false, side: 2 }),
       mSol: new K.Basic({ color: 0xffeeb0, map: new K.CanvasTex(cv), transparent: true, opacity: 0.3, blending: 2, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }),
       mStop1: new K.Basic({ color: 0xff2414 }), mStopNuit: new K.Basic({ color: 0xa01410 })
     };
