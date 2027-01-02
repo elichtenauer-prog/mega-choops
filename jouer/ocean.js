@@ -124,7 +124,7 @@
     }
     // ---- la presqu'île de la ville ----
     var dv = 1e9; for (i = 0; i < L.length; i++) { l = L[i]; if (!l.terre) continue; d = dTerre(x, z, l); if (d < dv) dv = d; if (d < 0 && di > 9) {
-      var fa = falaise(x, z, l.x, l.z) * lisse((dm - 14) / 22), ev = -d; h = l.terre.h; T.t = 2; T.d = d; T.m = ev < 15 + 4 * bruit(x * .05, z * .05) ? 3 : 5;
+      var fa = l.terre.plate ? 0 : falaise(x, z, l.x, l.z) * lisse((dm - 14) / 22), ev = -d; h = l.terre.h; T.t = 2; T.d = d; T.m = ev < 15 + 4 * bruit(x * .05, z * .05) ? 3 : 5;
       if (fa > .05) { h += fa * (ev < 4 ? 5 + ev * .6 : ev < 14 ? 7.4 : 7.4 * lisse((28 - ev) / 14)) + (ev < 24 ? fa * bruit(x * .15, z * .15) : 0); if (fa > .3) T.m = ev < 5 ? 1 : 5; }
       T.h = max(22, min(31, rond(h))); return T; } }
     // ---- le bord du monde : plages et falaises ----
