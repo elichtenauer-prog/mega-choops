@@ -86,7 +86,7 @@
 
   // ---------- décoller, prévoir, retomber ----------
   function decoller(vel, vert, lib) {
-    var p = R.B.pos; R.mode = 1; R.vel = vel; R.vert = vert || null; R.ta = 0; R.tour = 0; R.main = 0; R.y0 = lib == null ? p.y : lib; R.ym = p.y; R.auto = 0; R.sal = null; R.flip = 0; R.saltos = 0; R.prevT = 0; R.ch = R.ch > 0 ? R.ch : 0; R.avA = R.avB = false; R.man = 0; if (dot(aplat(R.f, R.n), R.f) < .99) R.f = aplat(R.f, R.n); R.f = tourne(R.f, R.n, R.dec); R.dec = 0; prevoir();
+    var p = R.B.pos; R.mode = 1; R.vel = vel; R.vert = vert || null; R.ta = 0; R.tour = 0; R.main = 0; R.y0 = lib == null ? p.y : lib; R.ym = p.y; R.auto = R.camS = 0; R.sal = null; R.flip = 0; R.saltos = 0; R.prevT = 0; R.ch = R.ch > 0 ? R.ch : 0; R.avA = R.avB = false; R.man = 0; if (dot(aplat(R.f, R.n), R.f) < .99) R.f = aplat(R.f, R.n); R.f = tourne(R.f, R.n, R.dec); R.dec = 0; prevoir();
     if (vert) { var l = R.f[0] * R.n[2] - R.f[2] * R.n[0]; R.sens = abs(l) > .04 ? (l > 0 ? 1 : -1) : M.sens || 1; }
   }
   // où et quand on va toucher : sert à tourner l'engin juste comme il faut
@@ -231,12 +231,12 @@
   // ---------- la caméra : derrière, un peu plus bas sous les grands envols pour sentir la hauteur ----------
   function camera(B, cam, dt) {
     var m = B.model.position, v = R ? (R.mode === 1 ? R.vel : [R.f[0] * R.v, R.f[1] * R.v, R.f[2] * R.v]) : [0, 0, 0], h = hyp(v[0], v[2]), vx = v[0], vz = v[2], cd = M.cd || (M.cd = [-sin(B.yaw), -cos(B.yaw)]), t = 0;
-    if (R) { if (R.mode === 1 && R.vert) { var d = [0, 0]; SK.bord(R.vert, B.pos.x - SK.X, B.pos.z - SK.Z, d); if (R.vel[1] < -2) { vx = -d[0]; vz = -d[1]; t = 1.3; } else { vx = d[0]; vz = d[1]; t = 2; } h = 1; } else if (h > 1) t = R.mode === 1 ? 2 : R.n[1] < .6 ? 1.5 : 3.4; else if (R.mode === 0 && R.n[1] > .9) { vx = R.f[0]; vz = R.f[2]; h = hyp(vx, vz); t = 2.6; } }
+    if (R) { if (R.mode === 1 && R.vert) { var d = [0, 0]; SK.bord(R.vert, B.pos.x - SK.X, B.pos.z - SK.Z, d); if (R.vel[1] < -2) { vx = -d[0]; vz = -d[1]; t = 2; } else { var cs = R.camS || (R.camS = R.sens || 1); vx = d[0] * .35 + d[1] * cs; vz = d[1] * .35 - d[0] * cs; t = 2.6; } h = 1; } else if (h > 1) t = R.mode === 1 ? 2 : R.n[1] < .6 ? 1.5 : 3.4; else if (R.mode === 0 && R.n[1] > .9) { vx = R.f[0]; vz = R.f[2]; h = hyp(vx, vz); t = 2.6; } }
     if (t && h > .1) { var a = Math.atan2(vx, vz), b = Math.atan2(cd[0], cd[1]), e = ang(a - b); b += borne(e * min(1, dt * t), -3.6 * dt, 3.6 * dt); cd[0] = sin(b); cd[1] = cos(b); }
-    var ca = B.camYaw, fx = cd[0] * cos(ca) + cd[1] * sin(ca), fz = cd[1] * cos(ca) - cd[0] * sin(ca), vh = R && R.mode === 1 ? borne((B.pos.y - R.y0) * (R.vert ? 1 : .6), 0, 9) : 0, haut = M.hc = mix(M.hc || 0, vh, min(1, dt * 5)), di = 3.7 + haut * .42 + min(1.4, (R ? R.v : 0) * .07), y = m.y + 1.75 - B.aimPitch * 2.2 - .2 + haut * .5, x = m.x - fx * di, z = m.z - fz * di;
+    var ca = B.camYaw, fx = cd[0] * cos(ca) + cd[1] * sin(ca), fz = cd[1] * cos(ca) - cd[0] * sin(ca), vh = R && R.mode === 1 ? borne((B.pos.y - R.y0) * (R.vert ? 1 : .6), 0, 9) : 0, haut = M.hc = mix(M.hc || 0, vh, min(1, dt * 5)), di = 3.7 + haut * .28 + min(1.4, (R ? R.v : 0) * .07), y = m.y + 1.75 - B.aimPitch * 2.2 - .2 + haut * .36, x = m.x - fx * di, z = m.z - fz * di;
     if (SK.dans(x, z)) y = max(y, SK.SOL + SK.H(x - SK.X, z - SK.Z).h + .75); else if (O.W.solid(x, y, z)) { var n = 0; while (O.W.solid(x, y, z) && n++ < 6) y += .8; }
     var but = M.c1.set(x, y, z); if (B._camD == null) { cam.position.copy(but); B._camD = 1; M.vis = null; } cam.position.lerp(but, min(1, dt * 8)); var ec = cam.position.distanceTo(but); if (ec > 3) cam.position.lerp(but, 1 - 3 / ec); if (SK.dans(cam.position.x, cam.position.z)) cam.position.y = max(cam.position.y, SK.SOL + SK.H(cam.position.x - SK.X, cam.position.z - SK.Z).h + .5);
-    cam.up.set(0, 1, 0); cam.fov += (70 + min(12, (R ? R.v : 0) * .6) + haut * .8 - cam.fov) * min(1, dt * 3); cam.updateProjectionMatrix(); M.c2.set(m.x + fx * .8, m.y + 1.0 - haut * .22, m.z + fz * .8); if (!M.vis || M.vis.distanceTo(M.c2) > 8) M.vis = M.c2.clone(); M.vis.lerp(M.c2, min(1, dt * 14)); cam.lookAt(M.vis); B.camPos.copy(cam.position); B.camDir.copy(M.vis).sub(cam.position).normalize();
+    cam.up.set(0, 1, 0); cam.fov += (70 + min(12, (R ? R.v : 0) * .6) + haut * .8 - cam.fov) * min(1, dt * 3); cam.updateProjectionMatrix(); M.c2.set(m.x + fx * .8, m.y + 1.0 - haut * .16, m.z + fz * .8); if (!M.vis || M.vis.distanceTo(M.c2) > 8) M.vis = M.c2.clone(); M.vis.lerp(M.c2, min(1, dt * 26)); cam.lookAt(M.vis); B.camPos.copy(cam.position); B.camDir.copy(M.vis).sub(cam.position).normalize();
   }
 
   // ---------- le bruit des roulettes ----------
