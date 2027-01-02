@@ -296,6 +296,7 @@
       e.goal = function () { return P; }; e.untargetable = false; if (e.kind === 'squelette') { e.state = 'walk'; e.buryOff = 0; }
       if (nb(m[8])) e.hp = borne(m[8], 0, 1) * e.def.hp;
       if (typeof m[9] === 'string' && g.assaut && g.assaut.armer) try { g.assaut.armer(e, motPropre(m[9])); } catch (x) { }
+      vetir(e, typeof m[10] === 'string' ? m[10] : '');
       e.update = suivre; e.damage = frapperCopie; copies.set(id, e);
       if (e.isBoss && (!E.boss || E.boss.dead)) { E.boss = e; K.emit('hud:boss', { hp: e.hp, max: e.def.hp, name: e.B ? e.B.name : '' }); }
     }
@@ -359,7 +360,10 @@
       var f = (e.chasing ? 1 : 0) | (e.windup >= 0 ? 2 : 0) | (e.fuse >= 0 ? 4 : 0) | (e.slow > 0 ? 8 : 0) | (e.shield > 0 ? 16 : 0) | (e.untargetable ? 32 : 0);
       f |= ((e.phase || 1) & 7) << 8; f |= (Math.max(0, ETATS.indexOf(e.state || '')) & 7) << 11; if (e.isBoss && e.mv) f |= (Math.max(0, GESTES.indexOf(e.mv.kind)) & 7) << 14; return f;
     }
-    function annoncerMonstre(e, pour) { X.envoyer(['mn', e.duoId, e.type, r2(e.pos.x), r2(e.pos.y), r2(e.pos.z), e.home || '', e.tag == null ? '' : String(e.tag), Math.round(borne(e.hp / e.def.hp, 0, 1) * 1000) / 1000, e.arme && typeof e.arme.id === 'string' ? e.arme.id : ''], pour); }
+    // casque ou plaque de porte-bouclier (assaut.js) : le même chez tous
+    function tenueDe(e) { return e.mcT && typeof e.mcT.nom === 'string' ? e.mcT.nom : ''; }
+    function vetir(e, n) { var a = tenueDe(e); if (a === n || !g.assaut || !g.assaut.tenue) return; if (e.mcT) { e.model.remove(e.mcT.g); e.mcT = null; } if (n === 'casque' || n === 'bouclier') try { g.assaut.tenue(e, n); } catch (x) { } }
+    function annoncerMonstre(e, pour) { e.duoTenue = tenueDe(e); X.envoyer(['mn', e.duoId, e.type, r2(e.pos.x), r2(e.pos.y), r2(e.pos.z), e.home || '', e.tag == null ? '' : String(e.tag), Math.round(borne(e.hp / e.def.hp, 0, 1) * 1000) / 1000, e.arme && typeof e.arme.id === 'string' ? e.arme.id : '', e.duoTenue], pour); }
     function causeMort(e) { return e.duoCede ? -1 : e.kind === 'boumeur' && e.fuse <= 0 && e.fuse > -1 && e.hp > 0 ? 2 : e.hp <= 0 ? 1 : 0; }
 
     function monstres() {
@@ -373,7 +377,7 @@
         if (!e.duoId) e.duoId = D.moi + (++numero);
         if (!e.duoNe) e.duoNe = e.pos.clone();
         var d = 1e9; pr.forEach(function (a) { var q = cibleDe(a).pos; d = Math.min(d, Math.hypot(e.pos.x - q.x, e.pos.z - q.z)); });
-        if (!miens.has(e.duoId)) { if (e.isBoss || d < 100) { miens.set(e.duoId, e); annoncerMonstre(e); } }
+        if (!miens.has(e.duoId)) { if (e.isBoss || d < 100) { miens.set(e.duoId, e); annoncerMonstre(e); } } else if (e.duoTenue !== tenueDe(e)) { e.duoTenue = tenueDe(e); X.envoyer(['mt', e.duoId, e.duoTenue]); }
         else if (!e.isBoss && d > 130) { miens.delete(e.duoId); X.envoyer(['mx', e.duoId, 0]); }
       }
       if (tic % REG.IMAGES === 0 && miens.size) {
@@ -660,6 +664,7 @@
       if (t === 'mq0') { var qui = X.ami().id; miens.forEach(function (x) { if (!x.dead) annoncerMonstre(x, qui); }); return true; }   // l'ami vient d'arriver près de moi : je lui montre tout
       if (t === 'mq') { if (ens && Array.isArray(m[1])) m[1].slice(0, 40).forEach(function (id) { var x = miens.get(id); if (x && !x.dead) annoncerMonstre(x, X.ami().id); else X.envoyer(['mx', String(id).slice(0, 12), 0], X.ami().id); }); return true; }
       if (t === 'mx') { if (m[2] === 0 && miens.has(m[1])) { e = miens.get(m[1]); miens.delete(m[1]); if (!e.dead) { e.duoCede = true; e.die(true); if (E.boss === e) E.boss = null; } } else finirCopie(m[1], m[2] | 0); return true; }
+      if (t === 'mt') { e = copies.get(m[1]); if (e && typeof m[2] === 'string') vetir(e, m[2]); return true; }
       if (t === 'md') {
         e = miens.get(m[1]); if (!e || e.dead || !nb(m[2]) || m[2] <= 0) return true;
         var f = m[6] | 0; tmp.set(nb(m[3]) ? borne(m[3], -1, 1) : 0, 0, nb(m[4]) ? borne(m[4], -1, 1) : 0);
